@@ -24,8 +24,10 @@ No backend server, authentication service, external AI API, paid mapping service
 
 ## Installation
 
+Node.js 22 or later is recommended (tested with 22.24).
+
 ```bash
-npm install
+npm ci            # installs exactly what package-lock.json lists
 ```
 
 ## Development commands
@@ -42,14 +44,14 @@ npm run lint      # Lint with oxlint
 | Route | Purpose | Status |
 | --- | --- | --- |
 | `/` | Landing page introducing ParkSync and the three experiences | ✅ Redesigned and approved (Part 6A.2a) |
-| `/app` | Introduction to the parking assistant | ✅ Designed and approved (Part 6A.2b) |
-| `/app/start` | Role and vehicle selection | Designed, saves preferences |
-| `/app/map` | Campus map and destination search | Designed, demonstration data |
-| `/app/parking/:destinationId` | Parking results | Designed, demonstration data |
-| `/app/parking/:destinationId/:areaId` | Parking details and predictions | Designed, demonstration data |
-| `…/bays`, `…/drive`, `…/parked`, `…/walk`, `…/arrived` | Bay choice, navigation and arrival | Designed, demonstration data |
-| `/campus` | Interactive Campus: views, landmarks, parking and layers | Designed (Part 6A.2c), awaiting design approval. Conceptual stills until Part 7 |
-| `/showcase` | Director Mode — scenarios, camera, timeline and recording mode | Designed (Part 6A.2c), awaiting design approval. Preview playback until Part 8 |
+| `/app` | Introduction to the parking assistant | ✅ Designed and approved (Part 6A.2b), demonstration data |
+| `/app/start` | Role and vehicle selection | ✅ Approved, saves preferences |
+| `/app/map` | Campus map and destination search | ✅ Approved, demonstration data |
+| `/app/parking/:destinationId` | Parking results | ✅ Approved, demonstration data |
+| `/app/parking/:destinationId/:areaId` | Parking details and predictions | ✅ Approved, demonstration data |
+| `…/bays`, `…/drive`, `…/parked`, `…/walk`, `…/arrived` | Bay choice, navigation and arrival | ✅ Approved, demonstration data |
+| `/campus` | Interactive Campus: views, landmarks, parking and layers | ✅ Approved (Part 6A.2c). Conceptual stills until Part 7 |
+| `/showcase` | Director Mode — scenarios, camera, timeline and recording mode | ✅ Approved (Part 6A.2c). Preview playback until Part 8 |
 | `*` | 404 fallback | ✅ Implemented |
 
 Routing uses `BrowserRouter` and will need a Vercel rewrite (`/.*` → `/index.html`) at deployment so direct navigation and refreshes work.
@@ -72,7 +74,6 @@ parksync/
 │   │       └── map/ overlay/ navigation/ parking/  # Parking application components
 │   ├── campus/           # Interactive Campus: scene data, viewport, layers, panels
 │   ├── showcase/         # Director Mode: scenarios, playback, overlays, phone
-│   ├── simulation/       # Occupancy/sensor simulation engine (Part 6B)
 │   ├── stores/           # Zustand shared state
 │   ├── data/             # Placeholder data (demo/ holds the parking application data)
 │   ├── hooks/
@@ -82,21 +83,28 @@ parksync/
 │   ├── App.tsx           # Router
 │   └── main.tsx
 ├── docs/
+│   ├── CLAUDE_HANDOVER.md           # Start here when taking over
+│   ├── SIMULATION_INTEGRATION.md    # Parts 6B to 6D
+│   ├── CAMPUS_3D_INTEGRATION.md     # Phase 7
+│   ├── DIRECTOR_MODE_INTEGRATION.md # Phase 8
+│   ├── KNOWN_LIMITATIONS.md
+│   ├── DEVELOPMENT_PROGRESS.md
 │   ├── PROJECT_SPEC.md
-│   └── DEVELOPMENT_PROGRESS.md
-├── tools/illustrations/  # Blender source for the 3D artwork
-└── tests/
+│   └── design-references/           # Approved reference images
+└── tools/illustrations/  # Blender source for the 3D artwork
 ```
+
+Part 6B adds `src/simulation/` for the engine. There is no `tests/` folder and no test runner yet.
 
 ## Current implementation status
 
-**Part 6A.2c — Interactive Campus and Director Mode (awaiting design approval).** The foundation (6A), the landing page (6A.2a) and the parking application (6A.2b) are complete. See `docs/DEVELOPMENT_PROGRESS.md` for the full roadmap.
+**Part 6A.2d — final visual polish and handover (built, awaiting approval).** The foundation (6A), landing page (6A.2a), parking application (6A.2b), and Interactive Campus and Director Mode (6A.2c) are approved. Development continues in ILMUcode with Part 6B. Read `docs/CLAUDE_HANDOVER.md` first, and see `docs/DEVELOPMENT_PROGRESS.md` for the roadmap.
 
 - Project scaffolded with Vite + React + TypeScript + Tailwind CSS v4.
 - Soft Cloud Mobility design system in `src/theme/`: `tokens.css` (colour, type, gradients, shadows, radii, spacing, glass, timings), `effects.css` (surfaces), `motion.css` (animation) and `index.ts` (TypeScript mirror). `src/index.css` exposes the tokens to Tailwind and sets the breakpoints.
 - Typography: Manrope (headings) and Inter (body) with system fallbacks.
 - Four routes configured with React Router + 404 fallback.
-- Reusable UI components: BrandLogo, LogoMark, Button, ButtonLink, GlassPanel, IconTile, ParkingBadge, MapPin, Cloud, Reveal, Card, Badge, StatusIndicator, PageHeader, AppShell, LoadingState, EmptyState, ErrorState.
+- Reusable UI components: BrandLogo, LogoMark, Button, ButtonLink, GlassPanel, IconTile, ParkingBadge, MapPin, Cloud, Reveal, Badge, FloatingBar, AppShell, LoadingState, PageLoading, EmptyState, ErrorState, ErrorBoundary.
 - Shared domain types in `src/types/index.ts`.
 - Zustand store with LocalStorage persistence of user preferences (`parksync-preferences` key).
 - Branding: approved ParkSync logo in `public/branding/`.

@@ -5,7 +5,7 @@ import { ChartFrame, ChartTooltip, LegendKey } from './ChartFrame'
 
 const PEAK = 0.7
 const OFF_PEAK = '#93B4EA'
-const tick = { fontSize: 12, fill: '#46587D', fontFamily: fonts.body }
+const tick = { fontSize: 13, fill: '#46587D', fontFamily: fonts.body }
 const hourText = (hour: number) => `${hour % 12 || 12} ${hour >= 12 ? 'PM' : 'AM'}`
 
 /** The longest run of busy hours, as text. */
@@ -54,7 +54,7 @@ export function TypicalDayChart({ data, now }: { data: HourlyOccupancy[]; now: n
             isAnimationActive={false}
             shape={(props) => <Rectangle {...props} radius={[4, 4, 0, 0]} fill={((props.payload as { occupancy: number }).occupancy) >= PEAK ? brand.royal : OFF_PEAK} />}
           />
-          <ReferenceLine x={Math.floor(now / 60)} stroke={brand.navy} strokeWidth={1.5} strokeDasharray="6 4" label={{ value: 'Now', position: 'top', fill: brand.navy, fontSize: 12, fontWeight: 700 }} />
+          <ReferenceLine x={Math.floor(now / 60)} stroke={brand.navy} strokeWidth={1.5} strokeDasharray="6 4" label={{ value: 'Now', position: 'top', fill: brand.navy, fontSize: 13, fontWeight: 700 }} />
         </BarChart>
       </ResponsiveContainer>
     </ChartFrame>

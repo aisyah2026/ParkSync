@@ -1,15 +1,16 @@
 import { Camera, LogIn, LogOut, MonitorPlay, RotateCcw, SlidersHorizontal, X, type LucideIcon } from 'lucide-react'
+import { useShallow } from 'zustand/react/shallow'
 import { viewpoint } from '../../campus/data/viewpoints'
 import { destinations } from '../../hooks/useParkingData'
 import type { ParkingArea } from '../../types/parkingView'
 import { availabilityLevel, formatClock, freeSpaces } from '../../utils/availability'
 import { cameraPresets } from '../data/cameraPresets'
-import { overlayOptions } from '../data/overlayOptions'
 import { pillars } from '../data/pillars'
 import type { Pillar } from '../types'
 import type { Director } from '../useDirector'
 import { useShowcaseStore, type ToolTab } from '../useShowcaseStore'
 import { Group, Slider, Toggle } from './controls'
+import { OverlaySwitches } from './OverlaySwitches'
 
 const tabs: { id: ToolTab; label: string; Icon: LucideIcon }[] = [
   { id: 'scene', label: 'Scene', Icon: SlidersHorizontal },
@@ -22,7 +23,7 @@ const small = 'flex min-h-11 flex-1 items-center justify-center gap-2 rounded-fu
 
 function SceneTab({ director, areas }: { director: Director; areas: ParkingArea[] }) {
   const { scenario, scene } = director
-  const { controls, setControls, nudge } = useShowcaseStore()
+  const { controls, setControls, nudge, overlays, setOverlays } = useShowcaseStore(useShallow(({ controls, setControls, nudge, overlays, setOverlays }) => ({ controls, setControls, nudge, overlays, setOverlays })))
   const area = areas.find((item) => item.id === (scene.areaId ?? scenario.areaId))!
   const known = availabilityLevel(area) !== 'unverified'
   return (
@@ -41,10 +42,10 @@ function SceneTab({ director, areas }: { director: Director; areas: ParkingArea[
       </Group>
       <Group title="System">
         <Toggle label="Sensors connected" note={`Off stops readings from ${areas.find((item) => item.id === scenario.areaId)?.name}`} checked={controls.sensorsOnline} onChange={(sensorsOnline) => setControls({ sensorsOnline })} />
-        <Toggle label="Sensor visualisation" checked={controls.showSensors} onChange={(showSensors) => setControls({ showSensors })} />
-        <Toggle label="Cloud data transmission" checked={controls.showData} onChange={(showData) => setControls({ showData })} />
-        <Toggle label="Routes" checked={controls.showRoutes} onChange={(showRoutes) => setControls({ showRoutes })} />
-        <Toggle label="App overlay" checked={controls.showApp} onChange={(showApp) => setControls({ showApp })} />
+        <Toggle label="Sensor visualisation" checked={controls.showSensors && overlays.sensors} onChange={(showSensors) => { setControls({ showSensors }); if (showSensors) setOverlays({ sensors: true }) }} />
+        <Toggle label="Cloud data transmission" checked={controls.showData && overlays.sensors} onChange={(showData) => { setControls({ showData }); if (showData) setOverlays({ sensors: true }) }} />
+        <Toggle label="Routes" checked={overlays.route} onChange={(route) => setOverlays({ route })} />
+        <Toggle label="App overlay" checked={overlays.phone} onChange={(phone) => setOverlays({ phone })} />
       </Group>
     </>
   )
@@ -52,7 +53,8 @@ function SceneTab({ director, areas }: { director: Director; areas: ParkingArea[
 
 function CameraTab({ director, areas }: { director: Director; areas: ParkingArea[] }) {
   const { scenario, scene } = director
-  const { camera, setCamera } = useShowcaseStore()
+  const camera = useShowcaseStore((state) => state.camera)
+  const setCamera = useShowcaseStore((state) => state.setCamera)
   const shot = camera.shot ?? scene.shot
   const preset = cameraPresets.find((item) => item.id === shot.preset)!
   return (
@@ -66,7 +68,7 @@ function CameraTab({ director, areas }: { director: Director; areas: ParkingArea
               <label key={item.id} className={`relative cursor-pointer rounded-2xl p-1 has-focus-visible:outline-3 has-focus-visible:outline-royal ${active ? 'bg-[image:var(--ps-gradient-royal)] text-white' : 'hover:bg-white'}`}>
                 <input type="radio" name="camera-preset" value={item.id} checked={active} onChange={() => setCamera({ shot: { preset: item.id } })} className="absolute inset-0 cursor-pointer appearance-none outline-none!" />
                 <img src={viewpoint(item.thumb).image.thumb} width={320} height={200} alt="" className="h-11 w-full rounded-xl object-cover" />
-                <span className="mt-1 block text-center text-[0.7rem] leading-[1.15] font-semibold text-balance">{item.label}</span>
+                <span className="mt-1 block text-center text-xs leading-[1.15] font-semibold text-balance">{item.label}</span>
               </label>
             )
           })}
@@ -88,25 +90,27 @@ function CameraTab({ director, areas }: { director: Director; areas: ParkingArea
         <Slider label="Camera speed" min={0.25} max={2} step={0.25} value={camera.speed} text={`${camera.speed}×`} onChange={(speed) => setCamera({ speed })} />
         <Slider label="Transition" min={0.3} max={3} step={0.1} value={camera.transition} text={`${camera.transition.toFixed(1)} s`} onChange={(transition) => setCamera({ transition })} />
         <Slider label="Camera angle" later min={10} max={80} step={1} value={camera.angle} text={`${camera.angle}°`} onChange={(angle) => setCamera({ angle })} />
-        <p className="mt-2 text-[0.78rem] leading-snug text-ink-muted">Presets show still pictures with a slow push. A camera that moves through the campus comes later.</p>
+        <p className="mt-2 text-sm leading-snug text-ink-muted">Presets show still pictures with a slow push. A camera that moves through the campus comes later.</p>
       </Group>
     </>
   )
 }
 
 function OverlaysTab() {
-  const { overlays, setOverlay, pillar, setPillar } = useShowcaseStore()
+  const pillar = useShowcaseStore((state) => state.pillar)
+  const setPillar = useShowcaseStore((state) => state.setPillar)
+  const setOverlays = useShowcaseStore((state) => state.setOverlays)
   const options: [Pillar | 'auto', string][] = [['auto', 'Match the scene'], ...Object.entries(pillars).map(([id, item]) => [id as Pillar, item.title] as [Pillar, string])]
   return (
     <>
-      <Group title="Shown while presenting and recording">
-        {overlayOptions.map((item) => <Toggle key={item.id} label={item.label} checked={overlays[item.id]} onChange={(on) => setOverlay(item.id, on)} />)}
+      <Group title="Shown over the campus">
+        <OverlaySwitches />
       </Group>
       <Group title="Industry 5.0 explanation">
         <div role="radiogroup" aria-label="Industry 5.0 explanation" className="space-y-0.5">
           {options.map(([id, label]) => (
             <label key={id} className="flex min-h-10 cursor-pointer items-center gap-2.5 text-sm font-semibold">
-              <input type="radio" name="pillar" checked={(pillar ?? 'auto') === id} onChange={() => { setPillar(id === 'auto' ? null : id); setOverlay('industry', true) }} className="size-4.5 accent-[var(--ps-royal)]" />
+              <input type="radio" name="pillar" checked={(pillar ?? 'auto') === id} onChange={() => { setPillar(id === 'auto' ? null : id); setOverlays({ industry: true }) }} className="size-4.5 accent-[var(--ps-royal)]" />
               {label}
             </label>
           ))}
@@ -118,7 +122,7 @@ function OverlaysTab() {
 
 /** Icon rail with one open drawer at a time, so the picture keeps most of the screen. */
 export function ToolPanel({ director, areas }: { director: Director; areas: ParkingArea[] }) {
-  const { tab, setTab, resetControls } = useShowcaseStore()
+  const { tab, setTab, resetControls } = useShowcaseStore(useShallow(({ tab, setTab, resetControls }) => ({ tab, setTab, resetControls })))
   const current = tabs.find((item) => item.id === tab)
   return (
     <div className="flex items-start gap-2.5">
@@ -138,9 +142,9 @@ export function ToolPanel({ director, areas }: { director: Director; areas: Park
           </div>
         </section>
       )}
-      <div role="group" aria-label="Tools" className="ps-panel flex w-[4.4rem] shrink-0 flex-col gap-1 rounded-card p-1.5">
+      <div role="group" aria-label="Tools" className="ps-panel flex w-[4.8rem] shrink-0 flex-col gap-1 rounded-card p-1.5">
         {tabs.map(({ id, label, Icon }) => (
-          <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(tab === id ? null : id)} className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-[1.25rem] text-[0.75rem] font-bold transition-colors ${tab === id ? 'bg-[image:var(--ps-gradient-royal)] text-white shadow-soft' : 'text-navy hover:bg-white'}`}>
+          <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(tab === id ? null : id)} className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-[1.25rem] text-xs font-bold transition-colors ${tab === id ? 'bg-[image:var(--ps-gradient-royal)] text-white shadow-soft' : 'text-navy hover:bg-white'}`}>
             <Icon size={20} strokeWidth={2.3} aria-hidden="true" />{label}
           </button>
         ))}

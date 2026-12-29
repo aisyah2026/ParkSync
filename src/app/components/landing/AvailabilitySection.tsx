@@ -8,17 +8,10 @@ import { Cloud } from '../Cloud'
 import { GlassPanel } from '../GlassPanel'
 import { MapPin } from '../MapPin'
 import { ParkingBadge } from '../ParkingBadge'
+import { availabilityStyle } from '../parking/availabilityStyle'
 import { Reveal } from '../Reveal'
 
-const levelStyle = {
-  available: { label: 'Available', tone: 'info', color: 'var(--ps-status-available)' },
-  filling: { label: 'Filling', tone: 'warning', color: 'var(--ps-status-warning)' },
-  busy: { label: 'Busy', tone: 'accent', color: 'var(--ps-status-occupied)' },
-  full: { label: 'Full', tone: 'accent', color: 'var(--ps-status-error)' },
-  unverified: { label: 'Not verified', tone: 'neutral', color: 'var(--ps-status-unverified)' },
-} as const
-
-const level = (zone: ParkingZone) => levelStyle[availabilityLevel(zone)]
+const level = (zone: ParkingZone) => availabilityStyle[availabilityLevel(zone)]
 
 /** Illustrated car park with a selectable list of simulated zones. */
 export function AvailabilitySection() {

@@ -12,7 +12,7 @@ export default function Predictions({ option }: { option: ParkingOption }) {
     <>
       {availabilityLevel(area) === 'unverified' ? (
         <section className="flex flex-col">
-          <h3 className="font-heading text-[1.05rem] font-extrabold tracking-tight">When you arrive</h3>
+          <h2 className="font-heading text-[1.05rem] font-extrabold tracking-tight">When you arrive</h2>
           <p className="mt-2 flex gap-3 rounded-2xl bg-[var(--ps-tint-unverified)] p-4 text-[0.95rem] leading-relaxed text-[var(--ps-unverified-text)]">
             <CircleHelp size={20} className="mt-0.5 shrink-0" aria-hidden="true" />
             No prediction. It needs a verified reading to start from, and this area has not sent one recently.

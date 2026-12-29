@@ -7,8 +7,7 @@ import { BayMap } from '../../app/components/parking/BayMap'
 import { DestinationSearch } from '../../app/components/parking/DestinationSearch'
 import { OccupancyMeter } from '../../app/components/parking/OccupancyMeter'
 import { paths } from '../../app/pages/parking/paths'
-import { nearbyAreas } from '../../data/demo/nearby'
-import { DEMO_NOW, destinations, searchDestinations } from '../../hooks/useParkingData'
+import { DEMO_NOW, destinations, nearbyAreas, searchDestinations } from '../../hooks/useParkingData'
 import type { ParkingBay } from '../../types'
 import type { ParkingArea } from '../../types/parkingView'
 import { availabilityLevel, formatClock, formatDistance, freeSpaces, kindLabel, permissionText } from '../../utils/availability'
@@ -28,7 +27,7 @@ function AreaRow({ area, onOpen, note }: { area: ParkingArea; onOpen: () => void
       <button type="button" onClick={onOpen} className="group flex min-h-14 w-full items-center gap-3 rounded-2xl px-2 py-2 text-left transition-colors hover:bg-white">
         <span className="min-w-0 flex-1">
           <span className="block leading-tight font-semibold">{area.name}</span>
-          <span className="block text-[0.82rem] text-ink">{note ?? kindLabel[area.kind]}</span>
+          <span className="block text-sm text-ink">{note ?? kindLabel[area.kind]}</span>
         </span>
         <span className="text-right leading-none"><strong className="font-heading text-xl font-extrabold tabular-nums">{unknown ? '?' : freeSpaces(area)}</strong><span className="block pt-1 text-xs text-ink">{unknown ? 'not verified' : 'free'}</span></span>
         <ChevronRight size={18} className="shrink-0 text-royal" aria-hidden="true" />
@@ -52,7 +51,7 @@ function OverviewPanel({ explorer }: { explorer: CampusExplorer }) {
                 <img src={viewpoint(landmarkView(item.id)).image.thumb} width={320} height={200} loading="lazy" alt="" className="h-13 w-[5.2rem] shrink-0 rounded-xl border-2 border-white object-cover shadow-soft" />
                 <span className="min-w-0 flex-1">
                   <span className="block text-[0.95rem] leading-snug font-semibold">{item.name}</span>
-                  <span className="block text-[0.82rem] text-ink">{item.category}</span>
+                  <span className="block text-sm text-ink">{item.category}</span>
                 </span>
               </button>
             </li>
@@ -139,7 +138,7 @@ function BayPanel({ explorer, bay, onBay }: { explorer: CampusExplorer; bay: Par
         ))}
       </div>
       <BayMap layout={area.layout} section={section} selectedBayId={bay?.id ?? null} onSelect={onBay} portrait />
-      <p className="text-[0.82rem] leading-relaxed text-ink-muted">The picture beside this plan is an illustration of a sensor in a bay. It does not show this exact area.</p>
+      <p className="text-sm leading-relaxed text-ink-muted">The picture beside this plan is an illustration of a sensor in a bay. It does not show this exact area.</p>
     </div>
   )
 }
@@ -166,7 +165,7 @@ function RoutePanel({ explorer }: { explorer: CampusExplorer }) {
         <div className="flex items-center gap-3 py-3"><CarFront size={22} className="text-royal" aria-hidden="true" /><dt className="flex-1 font-semibold">Drive</dt><dd className="font-heading text-xl font-extrabold">{drive ? formatDistance(lineMetres(conceptScene, drive)) : 'No route'}</dd></div>
         <div className="flex items-center gap-3 py-3"><Footprints size={22} className="text-rose-deep" aria-hidden="true" /><dt className="flex-1 font-semibold">Walk</dt><dd className="font-heading text-xl font-extrabold">{walk ? formatDistance(lineMetres(conceptScene, walk)) : 'No route'}</dd></div>
       </dl>
-      <p className="text-[0.82rem] leading-relaxed text-ink-muted">Illustrative routes on an invented street layout. These are not directions.</p>
+      <p className="text-sm leading-relaxed text-ink-muted">Illustrative routes on an invented street layout. These are not directions.</p>
     </div>
   )
 }

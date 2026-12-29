@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { Menu, Search, SlidersHorizontal, X } from 'lucide-react'
 import { ActiveMark } from './ActiveMark'
@@ -10,13 +10,26 @@ import { navItems } from './navItems'
  * container and footer. Keyboard accessible and responsive.
  */
 export function AppShell({ children }: { children: ReactNode }) {
-  const [menuOpen, setMenuOpen] = useState(false)
-  const location = useLocation()
+  const { pathname } = useLocation()
+  // The menu remembers the page it was opened on, so going anywhere else closes it.
+  const [menuPath, setMenuPath] = useState<string | null>(null)
+  const menuOpen = menuPath === pathname
+  const menuButton = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
-    setMenuOpen(false)
     window.scrollTo({ top: 0, behavior: 'instant' })
-  }, [location.pathname])
+  }, [pathname])
+
+  useEffect(() => {
+    if (!menuOpen) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      setMenuPath(null)
+      menuButton.current?.focus()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [menuOpen])
 
   return (
     <div className="flex min-h-screen flex-col bg-[var(--ps-surface-alt)] font-body text-navy">
@@ -78,12 +91,13 @@ export function AppShell({ children }: { children: ReactNode }) {
               </div>
 
               <button
+                ref={menuButton}
                 type="button"
                 className="ps-tile grid size-11 place-items-center rounded-full text-navy md:hidden"
                 aria-expanded={menuOpen}
                 aria-controls="mobile-menu"
                 aria-label={menuOpen ? 'Close menu' : 'Open menu'}
-                onClick={() => setMenuOpen((open) => !open)}
+                onClick={() => setMenuPath(menuOpen ? null : pathname)}
               >
                 {menuOpen ? <X size={20} /> : <Menu size={20} />}
               </button>
@@ -97,6 +111,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                       <NavLink
                         to={item.to}
                         end={item.to === '/'}
+                        onClick={() => setMenuPath(null)}
                         className={({ isActive }) =>
                           `block rounded-2xl px-4 py-3 text-base font-semibold ${
                             isActive

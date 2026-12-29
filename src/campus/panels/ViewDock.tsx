@@ -16,7 +16,7 @@ export function ViewDock({ value, onChange, className = '' }: { value: CampusVie
       {viewModes.map(({ id, label, Icon }) => {
         const active = id === value
         return (
-          <label key={id} className={`relative flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full px-3.5 text-[0.9rem] font-semibold transition-colors has-focus-visible:outline-3 has-focus-visible:outline-royal lg:px-4 ${active ? 'bg-[image:var(--ps-gradient-royal)] text-white shadow-soft' : 'text-navy hover:bg-white'}`}>
+          <label key={id} className={`relative flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full px-3.5 text-[0.95rem] font-semibold transition-colors has-focus-visible:outline-3 has-focus-visible:outline-royal lg:px-4 ${active ? 'bg-[image:var(--ps-gradient-royal)] text-white shadow-soft' : 'text-navy hover:bg-white'}`}>
             <input type="radio" name="campus-view" value={id} checked={active} onChange={() => onChange(id)} className="absolute inset-0 cursor-pointer appearance-none rounded-full outline-none!" />
             <Icon size={18} strokeWidth={2.4} aria-hidden="true" />
             {label}

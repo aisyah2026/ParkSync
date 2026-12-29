@@ -71,7 +71,9 @@ export function DirectorViewport(props: DirectorViewportProps) {
 
 function SceneViewport({ director, areas, clock, insets, dusk, zoom, markerSize, camera }: DirectorViewportProps) {
   const { scenario, scene: current, playing } = director
-  const { controls, camera: settings } = useShowcaseStore()
+  const controls = useShowcaseStore((state) => state.controls)
+  const settings = useShowcaseStore((state) => state.camera)
+  const overlays = useShowcaseStore((state) => state.overlays)
   const shot = settings.shot ?? current.shot
   const seconds = useShowcaseStore((state) => (shot.preset === 'flythrough' ? Math.floor(state.time) : 0))
   const detection = controls.sensorsOnline ? current.detection : current.detection && 'offline'
@@ -84,8 +86,8 @@ function SceneViewport({ director, areas, clock, insets, dusk, zoom, markerSize,
   const focusArea = shot.preset === 'area' ? (shot.target ?? scenario.areaId) : null
   const landmarkId = shot.preset === 'landmark' ? (shot.target ?? scenario.destinationId) : null
   const focus: ScenePoint | undefined = closeUp ? scene.closeUp.focusSensor : focusArea ? scene.areas[focusArea]?.centre : landmarkId ? scene.landmarks[landmarkId] : shot.preset === 'follow' ? FOLLOWED_CAR : undefined
-  const network = controls.showData || current.flow === 3 || (scenario.id === 'sensor' && view.wide)
-  const sensors = controls.showSensors || network || current.flow === 4
+  const network = overlays.sensors && (controls.showData || current.flow === 3 || (scenario.id === 'sensor' && view.wide))
+  const sensors = overlays.sensors && (controls.showSensors || network || current.flow === 4)
 
   return (
     <CampusViewport
@@ -100,21 +102,21 @@ function SceneViewport({ director, areas, clock, insets, dusk, zoom, markerSize,
       camera={camera}
       ground={(at) => (
         <>
-          {!closeUp && !roadLevel && (focusArea || scenario.id === 'peak') && <AreaLayer scene={scene} view={at.view} scale={at.scale} areas={focusArea ? areas.filter((area) => area.id === focusArea) : areas} focusId={focusArea} />}
-          {controls.showRoutes && !closeUp && <PlayedRoute director={director} shot={at} />}
+          {overlays.availability && !closeUp && !roadLevel && (focusArea || scenario.id === 'peak') && <AreaLayer scene={scene} view={at.view} scale={at.scale} areas={focusArea ? areas.filter((area) => area.id === focusArea) : areas} focusId={focusArea} />}
+          {overlays.route && !closeUp && <PlayedRoute director={director} shot={at} />}
           {at.view.wide && <TrafficLayer scene={scene} view={at.view} clock={clock} density={controls.traffic ?? scenario.traffic} />}
           {sensors && !closeUp && !roadLevel && <SensorLayer scene={scene} view={at.view} scale={at.scale} areas={areas} />}
           {network && at.view.wide && <ConnectivityLayer scene={scene} view={at.view} scale={at.scale} areas={areas} />}
-          {closeUp && <DetectionLayer scene={scene} view={at.view} scale={at.scale} state={detection ?? 'free'} sending={(current.flow === 2 || controls.showData) && detection !== 'offline'} />}
+          {overlays.sensors && closeUp && <DetectionLayer scene={scene} view={at.view} scale={at.scale} state={detection ?? 'free'} sending={(current.flow === 2 || controls.showData) && detection !== 'offline'} />}
         </>
       )}
       markers={(at) => (
         <>
-          {!closeUp && !roadLevel && <LandmarkLabels shot={at} scene={scene} destinations={destinations} selectedId={landmarkId ?? scenario.destinationId} only />}
-          {!closeUp && !roadLevel && <AreaMarkers shot={at} scene={scene} areas={focusArea ? areas.filter((area) => area.id === focusArea) : areas.filter((area) => area.kind !== 'motorcycle')} selectedId={current.areaId} />}
+          {overlays.labels && !closeUp && !roadLevel && <LandmarkLabels shot={at} scene={scene} destinations={destinations} selectedId={landmarkId ?? scenario.destinationId} only />}
+          {overlays.availability && !closeUp && !roadLevel && <AreaMarkers shot={at} scene={scene} areas={focusArea ? areas.filter((area) => area.id === focusArea) : areas.filter((area) => area.kind !== 'motorcycle')} selectedId={current.areaId} />}
           {network && at.view.wide && <HubMarker shot={at} at={HUB} icon={current.flow === 3 ? <CloudCog size={18} /> : <Wifi size={18} strokeWidth={2.6} />} label={current.flow === 3 ? 'Cloud processing' : 'Network hub'} />}
-          {closeUp && <SensorNote shot={at} at={scene.closeUp.focusSensor} offline={detection === 'offline'}>{detection === 'offline' ? 'No signal' : detection === 'occupied' ? 'Vehicle detected' : 'Bay is free'}</SensorNote>}
-          {closeUp && current.flow === 2 && <GatewayNote shot={at} />}
+          {overlays.sensors && closeUp && <SensorNote shot={at} at={scene.closeUp.focusSensor} offline={detection === 'offline'}>{detection === 'offline' ? 'No signal' : detection === 'occupied' ? 'Vehicle detected' : 'Bay is free'}</SensorNote>}
+          {overlays.sensors && closeUp && current.flow === 2 && <GatewayNote shot={at} />}
         </>
       )}
     />
@@ -133,7 +135,9 @@ const FOLLOWED_CAR: ScenePoint = [19.1, 7.3, 0.2]
 /** Two copies of the same view, so the two trips can be watched side by side. */
 function CompareViewport({ director, areas, clock, insets, dusk, markerSize }: DirectorViewportProps) {
   const { scenario } = director
-  const { controls, camera } = useShowcaseStore()
+  const controls = useShowcaseStore((state) => state.controls)
+  const camera = useShowcaseStore((state) => state.camera)
+  const overlays = useShowcaseStore((state) => state.overlays)
   const view = shotView(camera.shot?.preset === 'isometric' ? camera.shot : { preset: 'aerial' }, scenario, false, 0)
   const cars = areas.filter((area) => [...searchStops, scenario.areaId].includes(area.id))
   const centre: ScenePoint = [19.5, 11.5]
@@ -152,20 +156,20 @@ function CompareViewport({ director, areas, clock, insets, dusk, markerSize }: D
             ground={(at) => (
               <>
                 <TrafficLayer scene={scene} view={at.view} clock={clock} density={(controls.traffic ?? scenario.traffic) * 0.6} />
-                {controls.showRoutes && <PlayedTrip kind={kind} shot={at} />}
+                {overlays.route && <PlayedTrip kind={kind} shot={at} />}
               </>
             )}
             markers={(at) => (
               <>
-                <LandmarkLabels shot={at} scene={scene} destinations={destinations} selectedId={scenario.destinationId} only />
-                {kind === 'searching' && <FoundFull shot={at} areas={cars} />}
-                {kind === 'guided' && <AreaMarkers shot={at} scene={scene} areas={cars} selectedId={scenario.areaId} />}
+                {overlays.labels && <LandmarkLabels shot={at} scene={scene} destinations={destinations} selectedId={scenario.destinationId} only />}
+                {overlays.availability && kind === 'searching' && <FoundFull shot={at} areas={cars} />}
+                {overlays.availability && kind === 'guided' && <AreaMarkers shot={at} scene={scene} areas={cars} selectedId={scenario.areaId} />}
               </>
             )}
           />
-          <p className="absolute z-10 flex min-h-11 items-center rounded-full px-5 font-bold text-white shadow-float" style={{ top: insets.top + 8, ...(i ? { right: insets.right + 16 } : { right: 16 }), background: i ? 'var(--ps-gradient-royal)' : '#4f6083' }}>
+          {overlays.title && <p className="absolute z-10 flex min-h-11 items-center rounded-full px-5 font-bold text-white shadow-float" style={{ top: insets.top + 8, ...(i ? { right: insets.right + 16 } : { right: 16 }), background: i ? 'var(--ps-gradient-royal)' : '#4f6083' }}>
             {kind === 'searching' ? 'Searching by eye' : 'With ParkSync'}
-          </p>
+          </p>}
         </section>
       ))}
     </div>

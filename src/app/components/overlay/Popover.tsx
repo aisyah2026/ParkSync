@@ -47,6 +47,8 @@ export function Popover({ trigger, triggerClassName, triggerLabel, title, align 
           id={id}
           role="group"
           aria-label={title}
+          // Solid, because glass cannot blur the glass panels behind it.
+          style={{ background: 'var(--ps-gradient-solid)' }}
           className={`ps-panel ps-enter ps-scroll absolute z-50 max-h-[70dvh] w-[min(20rem,calc(100vw-1.5rem))] overflow-y-auto rounded-card p-5 text-left ${align === 'right' ? 'right-0' : 'left-0'} ${side === 'bottom' ? 'top-full mt-3' : 'bottom-full mb-3'}`}
         >
           {children(() => setOpen(false))}

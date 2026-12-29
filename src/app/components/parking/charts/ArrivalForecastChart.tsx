@@ -5,7 +5,7 @@ import { formatClock } from '../../../../utils/availability'
 import { ChartFrame, ChartTooltip, LegendKey } from './ChartFrame'
 import { forecastAt } from './forecastAt'
 
-const tick = { fontSize: 12, fill: '#46587D', fontFamily: fonts.body }
+const tick = { fontSize: 13, fill: '#46587D', fontFamily: fonts.body }
 
 interface ArrivalForecastChartProps {
   data: ForecastPoint[]
@@ -55,7 +55,7 @@ export function ArrivalForecastChart({ data, total, now, arrivalMinutes }: Arriv
           />
           <Area dataKey="range" type="monotone" stroke="none" fill={brand.royal} fillOpacity={0.14} isAnimationActive={false} activeDot={false} />
           <Line dataKey="free" type="monotone" stroke={brand.royal} strokeWidth={2} strokeDasharray="6 5" dot={false} isAnimationActive={false} />
-          <ReferenceLine x={arrivalMinutes} stroke={brand.rose} strokeWidth={1.5} strokeDasharray="6 4" label={{ value: 'You arrive', position: arrivalMinutes < 12 ? 'insideTopLeft' : 'top', offset: 6, fill: brand.navy, fontSize: 12, fontWeight: 700 }} />
+          <ReferenceLine x={arrivalMinutes} stroke={brand.rose} strokeWidth={1.5} strokeDasharray="6 4" label={{ value: 'You arrive', position: arrivalMinutes < 12 ? 'insideTopLeft' : 'top', offset: 6, fill: brand.navy, fontSize: 13, fontWeight: 700 }} />
           <ReferenceDot x={0} y={data[0]?.free ?? 0} r={5} fill={brand.navy} stroke={brand.white} strokeWidth={2} />
           <ReferenceDot x={arrivalMinutes} y={arrival.free} r={6} fill={brand.rose} stroke={brand.white} strokeWidth={2} />
         </ComposedChart>

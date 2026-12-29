@@ -17,7 +17,7 @@ export function ChartFrame({ title, tag, summary, children, table, legend }: Cha
   return (
     <section aria-labelledby={id} className="flex h-full min-w-0 flex-col">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <h3 id={id} className="font-heading text-[1.05rem] font-extrabold tracking-tight">{title}</h3>
+        <h2 id={id} className="font-heading text-[1.05rem] font-extrabold tracking-tight">{title}</h2>
         <span className="rounded-full border border-dashed border-royal px-2.5 py-0.5 text-xs font-semibold text-royal-deep">{tag}</span>
       </div>
       <p className="mt-1.5 text-[0.95rem] leading-snug text-ink">{summary}</p>

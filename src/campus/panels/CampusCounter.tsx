@@ -21,7 +21,7 @@ export function CampusCounter({ areas }: { areas: ParkingArea[] }) {
           return count > 0 && <span key={level} className={`h-full rounded-[3px] ${level === 'unverified' ? 'ps-hatch' : ''}`} style={{ flex: count, backgroundColor: availabilityStyle[level].color }} />
         })}
       </div>
-      <ul className="mt-2.5 flex flex-wrap gap-x-3.5 gap-y-1 text-[0.82rem] text-ink">
+      <ul className="mt-2.5 flex flex-wrap gap-x-3.5 gap-y-1 text-sm text-ink">
         {levels.map((level) => {
           const count = areas.filter((area) => availabilityLevel(area) === level).length
           const { Icon, color, label } = availabilityStyle[level]
@@ -33,7 +33,7 @@ export function CampusCounter({ areas }: { areas: ParkingArea[] }) {
           )
         })}
       </ul>
-      <p className="mt-2 text-[0.82rem] leading-relaxed text-ink-muted">
+      <p className="mt-2 text-sm leading-relaxed text-ink-muted">
         Simulated, across {areas.length} invented areas.{unverified > 0 && ` ${unverified} without a verified reading ${unverified === 1 ? 'is' : 'are'} not counted.`}
       </p>
     </div>

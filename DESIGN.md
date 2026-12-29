@@ -7,9 +7,9 @@
 - Design version: 2.0
 - Visual direction: Soft Cloud Mobility
 - Appearance: Light mode
-- Current development stage: Part 6A.2c, Interactive Campus and Director Mode (built, awaiting design approval)
+- Current development stage: Part 6A.2d, final visual polish and handover (built, awaiting approval)
 - The approved landing page (Part 6A.2a) is the master visual reference for every other screen.
-- The parking application (Part 6A.2b) is approved.
+- The parking application (Part 6A.2b), and the Interactive Campus and Director Mode (Part 6A.2c), are approved.
 
 This document supersedes the previous Vibrant Transit visual specification. All future visual development must follow this document and the approved reference images.
 
@@ -89,6 +89,8 @@ Body and interface: Inter.
 Use confident headlines, clear hierarchy, comfortable spacing and readable supporting text.
 
 Avoid excessive text and unnecessarily dense layouts.
+
+The smallest interface text is 13 px (`--ps-text-small`, `text-xs` in Tailwind). The phone inside Director Mode is a scaled picture of the application, so its text follows the size of the phone.
 
 ## 6. Art Direction
 
@@ -209,6 +211,9 @@ The interface should resemble a professional creative production tool while main
 - The campus fills the whole screen. Tools float at the edges, with one drawer open at a time.
 - Director Mode stages a demonstration. It does not manage parking.
 - Recording mode shows only the campus and the chosen overlays. The exit button fades after three seconds and returns when the pointer moves. Esc always leaves.
+- Every overlay has its own switch, and the same switches appear in the Overlays panel and the Record menu.
+- The simulated-data notice stays on screen while any simulated overlay is shown. Its switch is locked until then.
+- Choosing another scenario clears the manual scene and camera choices of the one before. Overlay switches are kept.
 - Overlay text grows with the screen, so it stays readable in a recording.
 - Any distance in the comparison is labelled illustrative. Industry 5.0 texts say "could" or "potentially" for benefits that have not been measured.
 - A control that does nothing yet is labelled with the phase that brings it.
@@ -216,6 +221,8 @@ The interface should resemble a professional creative production tool while main
 ### System States
 
 Provide matching 404, loading, empty, error, full-parking and unverified-availability states.
+
+Every route has a loading state and an error state with a way back (`PageLoading`, `ErrorBoundary`).
 
 ## 8. Campus Landmarks
 
@@ -310,6 +317,8 @@ Campus and director components added in Part 6A.2c:
 - `src/campus/panels/`: CampusPanel, CampusCounter, LayerPanel, ViewDock, ViewControls.
 - `src/showcase/`: DirectorViewport, `panels/` (ScenarioRail, ToolPanel, Timeline, Transport, Slider, Toggle), `overlays/` (PresentationOverlays, FlowStrip), `phone/` (ScenarioPhone).
 
+Shared components added in Part 6A.2d: `ErrorBoundary` and `PageLoading` in `src/app/components/`, and `OverlaySwitches` in `src/showcase/panels/`. `Card`, `PageHeader` and `StatusIndicator` were removed because nothing used them.
+
 ## 12. Responsive Design
 
 The parking application must support mobile, tablet and desktop.
@@ -341,7 +350,7 @@ Visual development will proceed incrementally:
 - 6A.2a: Design system and landing page.
 - 6A.2b: Parking application screens.
 - 6A.2c: Interactive Campus and Director Mode.
-- 6A.2d: Responsive layouts, system states and visual polish.
+- 6A.2d: Final visual polish and Claude handover.
 
 Stop for approval after each stage.
 
@@ -366,3 +375,5 @@ Version 2.0: Replaced the original palette with the Soft Cloud Mobility directio
 Part 6A.2b (29 December 2026): Landing page approved. Designed the parking application, its notices and its system states. Added application layout rules, availability symbols and the violet unverified colour.
 
 Part 6A.2c (29 December 2026): Parking application approved. Designed the Interactive Campus and Director Mode. Added campus layout rules, director layout rules and the evening colour grade.
+
+Part 6A.2d (29 December 2026): Interactive Campus and Director Mode approved. Raised the smallest text to 13 px, redesigned the 404 page, gave every Director Mode overlay its own switch, and removed the old token names. No change to the palette, artwork or layouts.

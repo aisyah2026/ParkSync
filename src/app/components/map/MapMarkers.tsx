@@ -76,13 +76,13 @@ export function LandmarkMarker({ destination, point, selected = false, onSelect 
       <button
         type="button"
         onClick={onSelect}
-        aria-label={`${destination.name}. Find parking nearby`}
+        aria-label={`${destination.shortName === destination.name ? '' : `${destination.shortName}, `}${destination.name}. Find parking nearby`}
         className="group absolute top-0 left-0 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1 p-2.5"
       >
         <span className="grid size-6 place-items-center rounded-full border-[3px] border-white bg-rose shadow-float transition-transform duration-300 group-hover:scale-125" aria-hidden="true">
           <span className="size-1.5 rounded-full bg-white" />
         </span>
-        <span className="ps-landmark-label rounded-full bg-white/90 px-2.5 py-0.5 text-[0.8rem] font-bold whitespace-nowrap text-navy shadow-soft group-hover:bg-white group-hover:text-rose-deep">
+        <span className="ps-landmark-label rounded-full bg-white/90 px-2.5 py-0.5 text-xs font-bold whitespace-nowrap text-navy shadow-soft group-hover:bg-white group-hover:text-rose-deep">
           {destination.shortName}
         </span>
       </button>

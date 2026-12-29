@@ -129,7 +129,7 @@ function PhoneContent({ screen, scenario, areaId, chosenId, clock }: PhoneConten
           <p className="font-heading text-[1.7rem] font-extrabold tracking-tight">Choose your bay</p>
           <p className="mb-3 text-lg text-ink">{first.area.name}, {section?.label}</p>
           {layout && section && <BayMap layout={layout} section={section} selectedBayId={bay?.id ?? null} onSelect={() => undefined} portrait />}
-          <Card><span className="flex items-center gap-3 text-[1.35rem] font-bold"><span className="grid size-13 place-items-center rounded-2xl bg-[image:var(--ps-gradient-action)] text-white"><Check size={28} strokeWidth={3} /></span>Bay {bay?.label} is your choice</span><Action>Confirm bay {bay?.label}</Action></Card>
+          <Card><span className="flex items-center gap-3 text-[1.35rem] font-bold"><span className="grid size-13 place-items-center rounded-2xl bg-[image:var(--ps-gradient-action)] text-white"><Check size={28} strokeWidth={3} /></span>Bay {bay?.label} is your choice</span><p className="mt-2 text-lg text-ink">Not reserved. It may be taken.</p><Action>Confirm bay {bay?.label}</Action></Card>
         </div>
       )
     }

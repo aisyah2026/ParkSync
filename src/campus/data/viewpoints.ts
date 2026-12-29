@@ -1,4 +1,4 @@
-import { findDestination } from '../../data/demo/destinations'
+import { findDestination } from '../../hooks/useParkingData'
 import type { CameraMatrix, Viewpoint } from '../types'
 import stills from './geometry/viewpoints.json'
 import { conceptScene } from './scene'

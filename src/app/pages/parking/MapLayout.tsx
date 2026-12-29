@@ -89,7 +89,7 @@ export function MapLayout() {
   const demoArea = selectedArea ?? options.recommended?.area ?? null
 
   return (
-    <div ref={ref} className="relative h-dvh overflow-hidden">
+    <main ref={ref} className="relative h-dvh overflow-hidden">
       <CampusMap
         source={source}
         focus={focus}
@@ -170,7 +170,7 @@ export function MapLayout() {
           End preview
         </button>
       )}
-    </div>
+    </main>
   )
 }
 

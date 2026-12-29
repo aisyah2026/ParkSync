@@ -59,10 +59,10 @@ function RouteLine({ path, kind, faded, scale }: Omit<MapRouteLayer, 'id'> & { s
 export function CampusMap({
   source, focus, focusKey, insets, edge = insets.bottom, maxScale, fill, routes = [], children, currentLocation, onLocationUnavailable, controls = true,
 }: CampusMapProps) {
-  const { ref, width, height } = useElementSize<HTMLDivElement>()
+  const { ref, node, width, height } = useElementSize<HTMLDivElement>()
   const { image } = source
   const { camera, transform, handlers, zoomIn, zoomOut, refit, centreOn } = useMapCamera({
-    viewport: ref, view: { width, height }, image, focus, focusKey, insets, maxScale, fill,
+    viewport: node, view: { width, height }, image, focus, focusKey, insets, maxScale, fill,
   })
 
   return (

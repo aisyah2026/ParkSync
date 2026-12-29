@@ -7,7 +7,7 @@ import type { CampusScene, ScenePoint } from '../types'
 import type { Shot } from '../viewport/shot'
 
 /** Pins anything to a scene position. */
-export function SceneAnchor({ shot, at, front, children }: { shot: Shot; at: ScenePoint; front?: boolean; children: ReactNode }) {
+function SceneAnchor({ shot, at, front, children }: { shot: Shot; at: ScenePoint; front?: boolean; children: ReactNode }) {
   const point = project(shot.view, at)
   return point && inShot(shot.view, at) ? <MapAnchor point={point} front={front}>{children}</MapAnchor> : null
 }
@@ -56,7 +56,7 @@ export function LandmarkLabels({ shot, scene, destinations, selectedId, onSelect
       : `bg-white/92 text-navy ${onSelect ? 'group-hover:bg-white group-hover:text-rose-deep' : ''}`
     const body = (
       <>
-        <span className={`flex h-8 items-center gap-1.5 rounded-full px-3 text-[0.82rem] font-bold whitespace-nowrap shadow-float ${look}`}>
+        <span className={`flex h-8 items-center gap-1.5 rounded-full px-3 text-sm font-bold whitespace-nowrap shadow-float ${look}`}>
           <span className={`size-2.5 rounded-full border-2 ${selected ? 'border-white bg-white/30' : 'border-rose bg-white'}`} aria-hidden="true" />
           {item.shortName}
         </span>
@@ -70,7 +70,7 @@ export function LandmarkLabels({ shot, scene, destinations, selectedId, onSelect
       <div key={item.id} className={selected ? undefined : 'isolate'}>
       <SceneAnchor shot={shot} at={at} front={selected}>
         {onSelect ? (
-          <button type="button" aria-label={`Look at ${item.name}`} aria-pressed={selected} onClick={() => onSelect(item.id)} style={{ bottom: -slide }} className={`${place} after:absolute after:-inset-x-1 after:-top-2 after:h-11 rounded-full`}>{body}</button>
+          <button type="button" aria-label={`${item.shortName === item.name ? '' : `${item.shortName}, `}${item.name}. Look at this landmark`} aria-pressed={selected} onClick={() => onSelect(item.id)} style={{ bottom: -slide }} className={`${place} after:absolute after:-inset-x-1 after:-top-2 after:h-11 rounded-full`}>{body}</button>
         ) : (
           <span className={place} style={{ bottom: -slide }}>{body}</span>
         )}

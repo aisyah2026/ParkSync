@@ -33,7 +33,7 @@ Deployment target: GitHub + Vercel. No backend server, authentication service, e
 
 Light mode application. Accessible neutral text colours and semantic status colours are derived in `src/theme/tokens.css`. Typography: **Manrope** for headings, **Inter** for interface/body, with system fallbacks. All tokens centralised as CSS custom properties plus a shared TS theme config; no hardcoded brand colours in components.
 
-The attached logo and design board are the master visual references. The logo is not to be redesigned; a clearly identified temporary branding component is used until a clean transparent logo asset is available.
+The attached logo and design board are the master visual references. The logo is not to be redesigned; the approved SVG is in `public/branding/` since Part 6A.2a.
 
 ## 4. Website routes
 
@@ -49,10 +49,10 @@ The attached logo and design board are the master visual references. The logo is
 
 Modular structure separating pages, 3D campus modules, showcase modules, simulation logic, geographical data and shared state:
 
-- `src/app` — pages + reusable UI library (BrandLogo, Button, Card, Badge, StatusIndicator, PageHeader, AppShell, LoadingState, EmptyState, ErrorState)
-- `src/campus` — buildings, roads, parking, vehicles, environment (Part 7)
-- `src/showcase` — scenes, animations, controls (Part 8)
-- `src/simulation` — occupancy/sensor engine (Part 6B)
+- `src/app` — pages + reusable UI library (listed in `DESIGN.md`, section 11)
+- `src/campus` — campus scene, viewport, layers and panels (conceptual stills until Part 7)
+- `src/showcase` — Director Mode scenarios, playback, overlays and phone (preview until Part 8)
+- `src/simulation` — occupancy/sensor engine (created in Part 6B)
 - `src/stores` — Zustand; single shared store across all experiences; only user preferences persisted to LocalStorage
 - `src/types` — shared domain types
 - `src/theme` — design tokens
@@ -75,7 +75,7 @@ Zustand store holds: selected user role, vehicle type, destination, parking zone
 
 ## 8. Roadmap
 
-6A foundation → 6B core simulation engine → 6C application interface → 6D advanced application features → 7A campus geographical foundation → 7B 3D environment → 7C interactive campus → 8A IoT simulation → 8B cinematic showcase → 8C visual polish → 9A testing & audit → 9B deployment → 10 presentation production.
+6A foundation → 6A.1 initial visual refinement → 6A.2a to 6A.2d visual design and Claude handover → GitHub review and merge → 6B core simulation engine → 6C functional parking application integration → 6D recommendations and predictions → 7A accurate UM geographical foundation → 7B recognisable UM 3D modelling → 7C interactive campus and navigation → 8A IoT sensor simulations → 8B extravagant cinematic simulations → 8C accurate campus asset replacement → 9 testing and deployment → 10 presentation production.
 
 ## 9. Constraints
 

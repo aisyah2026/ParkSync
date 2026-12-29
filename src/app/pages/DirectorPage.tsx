@@ -1,14 +1,14 @@
 import { Circle, Maximize, Minimize, Monitor, Presentation, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useShallow } from 'zustand/react/shallow'
 import { useSceneClock } from '../../campus/layers/useSceneClock'
 import { ParkingScenarioContext } from '../../hooks/ParkingScenarioContext'
 import { useElementSize } from '../../hooks/useElementSize'
 import { useFullscreen } from '../../hooks/useFullscreen'
 import { useMediaQuery, useReducedMotion } from '../../hooks/useMediaQuery'
-import { overlayOptions } from '../../showcase/data/overlayOptions'
 import { DirectorViewport } from '../../showcase/DirectorViewport'
 import { PresentationOverlays } from '../../showcase/overlays/PresentationOverlays'
-import { Toggle } from '../../showcase/panels/controls'
+import { OverlaySwitches } from '../../showcase/panels/OverlaySwitches'
 import { ScenarioRail } from '../../showcase/panels/ScenarioRail'
 import { Timeline, Transport } from '../../showcase/panels/Timeline'
 import { ToolPanel } from '../../showcase/panels/ToolPanel'
@@ -34,7 +34,8 @@ export function DirectorPage() {
   const director = useDirector()
   const { scenario, scene, playing, speed, select } = director
   const areas = useScenarioAreas(director)
-  const { stage, setStage, tab, controls, camera, overlays, setOverlay } = useShowcaseStore()
+  // Leaves out the playhead, so playing does not redraw the whole page thirty times a second.
+  const { stage, setStage, tab, controls, camera, overlays } = useShowcaseStore(useShallow(({ stage, setStage, tab, controls, camera, overlays }) => ({ stage, setStage, tab, controls, camera, overlays })))
   usePlayback(director)
   const clockRef = useSceneClock(playing && !reduced, speed)
 
@@ -66,7 +67,7 @@ export function DirectorPage() {
   // Overlays grow with the picture, so they stay readable in a recording.
   const size = editing ? Math.min(1, Math.max(0.8, room.height / 640)) : Math.min(1.9, Math.max(0.85, Math.min(width / 1440, height / 810)))
   const phoneHeight = Math.min(room.height, (editing ? 540 : 700 * size))
-  const showPhone = controls.showApp && scene.phone && !compare && room.width > 560
+  const showPhone = overlays.phone && scene.phone && !compare && room.width > 560
   const phoneWidth = showPhone ? phoneHeight * 0.508 : 0
   const chosenId = scenario.alternativeId && scene.route?.areaId === scenario.alternativeId ? scenario.alternativeId : scenario.areaId
 
@@ -106,7 +107,7 @@ export function DirectorPage() {
               </button>
               <Popover
                 title="Recording"
-                triggerLabel="Recording options"
+                triggerLabel="Record options"
                 triggerClassName="flex min-h-11 items-center gap-2 rounded-full bg-[image:var(--ps-gradient-action)] px-4 text-[0.95rem] font-bold text-white shadow-action"
                 trigger={<><Circle size={14} fill="currentColor" aria-hidden="true" />Record</>}
               >
@@ -114,9 +115,11 @@ export function DirectorPage() {
                   <>
                     <p className="font-heading text-lg font-extrabold tracking-tight">Clean recording mode</p>
                     <p className="mt-1 mb-3 text-sm leading-relaxed text-ink">Hides every control, so screen-recording software such as OBS Studio sees only the campus and what you keep here. ParkSync does not record by itself.</p>
-                    {overlayOptions.map((item) => <Toggle key={item.id} label={item.label} checked={overlays[item.id]} onChange={(on) => setOverlay(item.id, on)} />)}
-                    <Button variant="accent" fullWidth className="mt-3" onClick={() => { close(); start('record') }}>Start recording mode</Button>
-                    <p className="mt-2.5 text-center text-xs text-ink-muted">Press Esc to come back. Space plays and pauses.</p>
+                    <OverlaySwitches />
+                    <div className="sticky -bottom-5 -mx-5 -mb-5 border-t border-line bg-[#f5f8fe] px-5 pt-3 pb-4">
+                      <Button variant="accent" fullWidth onClick={() => { close(); start('record') }}>Start recording mode</Button>
+                      <p className="mt-2 text-center text-sm text-ink">Press Esc to come back. Space plays and pauses.</p>
+                    </div>
                   </>
                 )}
               </Popover>

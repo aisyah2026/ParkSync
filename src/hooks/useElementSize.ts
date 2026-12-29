@@ -1,17 +1,23 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 
-/** Tracks the rendered size of an element. */
+/**
+ * Tracks the rendered size of an element. `ref` is a callback, so an element
+ * that is removed and later comes back is measured again. Read the element
+ * itself from `node`.
+ */
 export function useElementSize<T extends HTMLElement>() {
-  const ref = useRef<T>(null)
+  const node = useRef<T>(null)
   const [size, setSize] = useState({ width: 0, height: 0 })
-  useLayoutEffect(() => {
-    const node = ref.current
-    if (!node) return
-    const measure = () => setSize({ width: node.clientWidth, height: node.clientHeight })
+  const ref = useCallback((element: T) => {
+    node.current = element
+    const measure = () => setSize({ width: element.clientWidth, height: element.clientHeight })
     measure()
     const observer = new ResizeObserver(measure)
-    observer.observe(node)
-    return () => observer.disconnect()
+    observer.observe(element)
+    return () => {
+      observer.disconnect()
+      node.current = null
+    }
   }, [])
-  return { ref, ...size }
+  return { ref, node, ...size }
 }

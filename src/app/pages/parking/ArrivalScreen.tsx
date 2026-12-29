@@ -33,15 +33,15 @@ export function ArrivalScreen({ stage }: { stage: 'parked' | 'arrived' }) {
         <p className="ps-rise ps-rise-2 mt-2 text-lg text-ink text-balance">{parked ? 'Nice and easy. Just a short walk to go.' : 'Have a good day on campus.'}</p>
 
         <dl className="ps-panel ps-rise ps-rise-3 mt-6 w-full rounded-card p-5 text-left">
-          <div className="flex items-center gap-4">
-            <ParkingBadge className="size-12" />
-            <div className="flex-1"><dt className="text-sm text-ink">Parked at</dt><dd className="text-lg leading-snug font-bold">{area.name}</dd></div>
-            {bay && <span className="rounded-xl bg-[image:var(--ps-gradient-royal)] px-3 py-2 font-heading text-lg font-extrabold text-white">{bay.label}</span>}
+          <div className={`relative min-h-12 content-center pl-16 ${bay ? 'pr-16' : ''}`}>
+            <dt className="text-sm text-ink"><span className="absolute top-1/2 left-0 -translate-y-1/2" aria-hidden="true"><ParkingBadge className="size-12" /></span>Parked at</dt>
+            <dd className="text-lg leading-snug font-bold">{area.name}</dd>
+            {bay && <dd className="absolute top-1/2 right-0 -translate-y-1/2 rounded-xl bg-[image:var(--ps-gradient-royal)] px-3 py-2 font-heading text-lg font-extrabold text-white"><span className="sr-only">Bay </span>{bay.label}</dd>}
           </div>
           <div className="my-2 ml-[1.4rem] h-6 border-l-[3px] border-dotted border-rose" aria-hidden="true" />
-          <div className="flex items-center gap-4">
-            <span className="grid size-12 shrink-0 place-items-center rounded-[26%] bg-[var(--ps-tint-rose)]" aria-hidden="true"><img src="/images/landing/pin-destination.webp" alt="" width={360} height={484} className="h-9 w-auto" /></span>
-            <div className="flex-1"><dt className="text-sm text-ink">{parked ? 'Going to' : 'You are at'}</dt><dd className="text-lg leading-snug font-bold">{destination.name}</dd></div>
+          <div className="relative min-h-12 content-center pl-16">
+            <dt className="text-sm text-ink"><span className="absolute top-1/2 left-0 grid size-12 -translate-y-1/2 place-items-center rounded-[26%] bg-[var(--ps-tint-rose)]" aria-hidden="true"><img src="/images/landing/pin-destination.webp" alt="" width={360} height={484} className="h-9 w-auto" /></span>{parked ? 'Going to' : 'You are at'}</dt>
+            <dd className="text-lg leading-snug font-bold">{destination.name}</dd>
           </div>
         </dl>
 

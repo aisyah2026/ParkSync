@@ -20,4 +20,3 @@ export function useFullscreen(target: RefObject<HTMLElement | null>) {
   }, [])
   return { active, supported: document.fullscreenEnabled, enter, exit, toggle: () => (document.fullscreenElement ? exit() : enter()) }
 }
-

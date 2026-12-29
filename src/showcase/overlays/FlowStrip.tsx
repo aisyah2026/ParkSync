@@ -23,7 +23,7 @@ export function FlowStrip({ stage }: { stage: FlowStage }) {
               {active && <span className="ps-pulse-ring absolute -inset-3 rounded-full bg-rose/50" aria-hidden="true" />}
               <Icon size={20} strokeWidth={2.4} className="relative" aria-hidden="true" />
             </span>
-            <span className={`mt-1.5 px-1 text-[0.8rem] leading-tight font-bold ${active ? 'text-rose-deep' : 'text-navy'}`}>{item.label}</span>
+            <span className={`mt-1.5 px-1 text-sm leading-tight font-bold ${active ? 'text-rose-deep' : 'text-navy'}`}>{item.label}</span>
           </li>
         )
       })}

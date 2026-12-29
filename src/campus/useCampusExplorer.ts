@@ -1,7 +1,6 @@
 import { useCallback } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { destinations, findDestination, useParkingAreas } from '../hooks/useParkingData'
-import { nearbyAreas } from '../data/demo/nearby'
+import { destinations, findDestination, nearbyAreas, useParkingAreas } from '../hooks/useParkingData'
 import { areaView, landmarkView, viewpoint } from './data/viewpoints'
 import type { CampusViewMode } from './types'
 import { viewModes } from './viewModes'

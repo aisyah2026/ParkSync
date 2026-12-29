@@ -23,12 +23,22 @@ export function useParkingAreas(): ParkingArea[] {
   return scenario?.areas ?? areas
 }
 
+/**
+ * The shared figures without the design-preview switches of the app. Director
+ * Mode stages its scenarios on these, so nothing carries over from `/app`.
+ */
+export const useStagingAreas = (): ParkingArea[] => demoAreas
+
 export function useParkingArea(id: string | undefined) {
   return useParkingAreas().find((area) => area.id === id)
 }
 
 export const useCampusMapSource = () => conceptMap
 
+/** Areas near each destination, in the order the screens show them. */
+export { nearbyAreas } from '../data/demo/nearby'
+/** Staging helpers for Director Mode and the design previews. */
+export { withOccupied, withPreview } from '../data/demo/areas'
 /** Destinations, their search, and the demonstration clock. */
 export { destinations, findDestination, searchDestinations } from '../data/demo/destinations'
 export { DEMO_NOW } from '../data/demo/predictions'

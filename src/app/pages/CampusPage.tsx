@@ -1,5 +1,5 @@
 import { Info, PanelLeftClose, PanelLeftOpen, Smartphone, Wifi } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { conceptScene as scene } from '../../campus/data/scene'
 import { AreaLayer } from '../../campus/layers/AreaLayer'
 import { DetectionLayer } from '../../campus/layers/DetectionLayer'
@@ -54,6 +54,12 @@ export function CampusPage() {
   const [sheet, setSheet] = useState<{ mode: CampusViewMode; snap: SheetSnap }>({ mode, snap: 'peek' })
   const [bay, setBay] = useState<ParkingBay | null>(null)
   const snap: SheetSnap = sheet.mode === mode ? sheet.snap : mode === 'overview' || mode === 'street' || mode === 'aerial' ? 'peek' : 'half'
+  useEffect(() => {
+    if (!layersOpen) return
+    const onKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') setLayersOpen(false) }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [layersOpen])
   const clock = useSceneClock(layers.vehicles && !reduced)
 
   const inspected = bay?.zoneId === area.id ? bay : null
@@ -96,7 +102,7 @@ export function CampusPage() {
 
   return (
     <div ref={root} className="ps-parking-app bg-powder font-body text-navy">
-      <div ref={frame} className="relative h-dvh overflow-hidden">
+      <main ref={frame} className="relative h-dvh overflow-hidden">
         <FloatingBar>
           <ButtonLink to="/app/map" variant="accent" size="sm" className="min-h-11! whitespace-nowrap">
             <Smartphone size={18} aria-hidden="true" />
@@ -141,6 +147,7 @@ export function CampusPage() {
             <CampusPanelBody explorer={explorer} bay={inspected} onBay={setBay} />
           </JourneyPanel>
         )}
+        {side && !panelOpen && <h1 className="sr-only">{title}</h1>}
         {side && !panelOpen && (
           <button type="button" onClick={() => setPanelOpen(true)} className="ps-panel absolute top-[calc(var(--ps-appbar)+1.75rem)] left-4 z-30 flex min-h-12 items-center gap-2.5 rounded-full px-5 font-bold">
             <PanelLeftOpen size={20} className="text-royal" aria-hidden="true" />{title}
@@ -157,7 +164,7 @@ export function CampusPage() {
           {wide && layers.parking && view.wide && !(mode === 'overview' && panelOpen) && (
             <div className="ps-panel rounded-full px-5 py-2"><StatusLegend items={availabilityLegend.map(({ id, label, symbol }) => ({ id, label, symbol }))} className="flex gap-5 whitespace-nowrap" /></div>
           )}
-          <p className="ps-panel flex min-h-9 items-center gap-2 rounded-full px-4 py-1.5 text-[0.82rem] leading-tight text-ink">
+          <p className="ps-panel flex min-h-9 items-center gap-2 rounded-full px-4 py-1.5 text-sm leading-tight text-ink">
             <Info size={15} className="shrink-0 text-royal" aria-hidden="true" />
             <span className="lg:hidden">Conceptual campus, still view</span>
             <span className="hidden lg:inline">Conceptual campus with simulated data. Each view is a still picture you can pan and zoom.</span>
@@ -165,7 +172,7 @@ export function CampusPage() {
         </div>
 
         {(side || snap !== 'full') && (
-          <div className="absolute right-3 z-30 flex items-start gap-2.5 max-md:bottom-[var(--edge)] md:top-[calc(var(--ps-appbar)+1.75rem)] md:right-4" style={{ '--edge': `${insets.bottom + 12}px` } as React.CSSProperties}>
+          <div className="absolute right-3 z-30 flex items-start gap-2.5 max-md:bottom-[var(--edge)] md:top-[calc(var(--ps-appbar)+1.75rem)] md:right-4" style={{ '--edge': `${insets.bottom + 12}px` } as CSSProperties}>
             {layersOpen && side && <div className="max-h-[calc(100dvh-7.5rem)] overflow-hidden rounded-card"><LayerPanel layers={layers} idle={idle} onChange={(id, on) => setLayers((current) => ({ ...current, [id]: on }))} onClose={() => setLayersOpen(false)} /></div>}
             <ViewControls
               onZoomIn={() => camera.current?.zoomIn()}
@@ -184,7 +191,7 @@ export function CampusPage() {
             <div className="flex max-h-[80dvh]"><LayerPanel layers={layers} idle={idle} onChange={(id, on) => setLayers((current) => ({ ...current, [id]: on }))} onClose={() => setLayersOpen(false)} /></div>
           </div>
         )}
-      </div>
+      </main>
     </div>
   )
 }

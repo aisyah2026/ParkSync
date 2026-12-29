@@ -29,14 +29,14 @@ export interface ShotLayerProps {
 
 /** One camera view with everything drawn on it. Pans and zooms inside the still. */
 export function ShotLayer({ view, focus, zoom, insets, dusk, bare, drift, interactive, label, markerSize = 1, camera: handle, ground, markers }: ShotLayerProps) {
-  const { ref, width, height } = useElementSize<HTMLDivElement>()
+  const { ref, node, width, height } = useElementSize<HTMLDivElement>()
   const at = focus && project(view, focus)
   const x = at ? at.x : view.width / 2
   const y = at ? at.y : view.height / 2
   const points = useMemo(() => [{ x, y }], [x, y])
   const cover = useMemo(() => ({ zoom }), [zoom])
   const { camera, transform, handlers, zoomIn, zoomOut, refit } = useMapCamera({
-    viewport: ref, view: { width, height }, image: view, focus: points, focusKey: `${view.id}-${x}-${y}-${zoom}`, insets, cover,
+    viewport: node, view: { width, height }, image: view, focus: points, focusKey: `${view.id}-${x}-${y}-${zoom}`, insets, cover,
   })
   useImperativeHandle(handle, () => ({ zoomIn, zoomOut, refit }))
 

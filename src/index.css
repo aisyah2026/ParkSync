@@ -21,6 +21,7 @@
   --text-title: var(--ps-text-title);
   --text-subtitle: var(--ps-text-subtitle);
   --text-lead: var(--ps-text-lead);
+  --text-xs: var(--ps-text-small);
   --radius-card: var(--ps-radius-lg);
   --radius-panel: var(--ps-radius-xl);
   --shadow-soft: var(--ps-shadow-sm);

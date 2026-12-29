@@ -56,6 +56,7 @@
   --ps-gradient-royal: linear-gradient(145deg, #57a0ff 0%, #2f71e4 100%);
   --ps-gradient-ink: linear-gradient(96deg, #3f80e6 0%, #2f6bdc 100%);
   --ps-gradient-glass: linear-gradient(150deg, rgb(255 255 255 / 0.95) 0%, rgb(244 248 255 / 0.8) 100%);
+  --ps-gradient-solid: linear-gradient(165deg, #fcfdff 0%, #f1f6fe 100%);
   --ps-gradient-tile: linear-gradient(150deg, #f7faff 0%, #dfe9fb 100%);
   --ps-gradient-swoosh: linear-gradient(90deg, var(--ps-rose) 0%, #7d8ee6 55%, transparent 100%);
 
@@ -95,6 +96,8 @@
   --ps-text-title: clamp(2rem, 3.35vw, 3.5rem);
   --ps-text-subtitle: clamp(1.2rem, 1.45vw, 1.5rem);
   --ps-text-lead: clamp(1.03rem, 1.28vw, 1.32rem);
+  /* The smallest text anywhere in the interface: 13px. */
+  --ps-text-small: 0.8125rem;
 
   /* ---------- Motion ---------- */
   --ps-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -105,16 +108,6 @@
   --ps-duration-float: 7s;
   --ps-duration-drift: 34s;
   --ps-duration-route: 3.6s;
-
-  /*
-   * Legacy names used by the pages that are redesigned in 6A.2b to 6A.2d.
-   * They resolve to the new palette. Remove them once those pages move over.
-   */
-  --ps-platinum: var(--ps-cloud);
-  --ps-soft-pink: #e8718c;
-  --ps-bold-pink: var(--ps-rose-deep);
-  --ps-cerulean: var(--ps-royal-deep);
-  --ps-blue-green: var(--ps-royal);
 }
 
 /* Parking app only. Deeper shades keep small white and tinted text at 4.5:1 or better. The landing page keeps its approved values. */

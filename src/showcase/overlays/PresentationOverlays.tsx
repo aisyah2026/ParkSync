@@ -8,6 +8,7 @@ import { lineMetres } from '../../campus/projection'
 import type { ParkingArea } from '../../types/parkingView'
 import { availabilityLevel, formatClock, formatDistance, freeSpaces } from '../../utils/availability'
 import { comparison } from '../data/comparison'
+import { needsDisclosure } from '../data/overlayOptions'
 import { pillars } from '../data/pillars'
 import type { Scene } from '../types'
 import type { Director } from '../useDirector'
@@ -49,7 +50,7 @@ function IndustryCard({ scene }: { scene: Scene }) {
         <span className="grid size-9 place-items-center rounded-xl bg-[image:var(--ps-gradient-action)] text-white" aria-hidden="true"><Icon size={19} strokeWidth={2.4} /></span>
         {title}
       </p>
-      <ul className="mt-2.5 space-y-1.5 text-[0.92rem] leading-snug text-ink">
+      <ul className="mt-2.5 space-y-1.5 text-[0.95rem] leading-snug text-ink">
         {points.map((point) => <li key={point} className="flex gap-2"><span className="mt-[0.45em] size-1.5 shrink-0 rounded-full bg-rose" aria-hidden="true" />{point}</li>)}
       </ul>
       <p className="mt-2 text-xs text-ink-muted">Industry 5.0 principle. Benefits are possible, not measured.</p>
@@ -69,9 +70,9 @@ interface PresentationOverlaysProps {
 export function PresentationOverlays({ director, areas, clock, showBrand }: PresentationOverlaysProps) {
   const { scenario, scene, index } = director
   const overlays = useShowcaseStore((state) => state.overlays)
-  const showRoutes = useShowcaseStore((state) => state.controls.showRoutes)
   const compare = scenario.id === 'compare'
   const area = areas.find((item) => item.id === scene.areaId)
+  const flow = overlays.sensors ? scene.flow : undefined
   const events = scenario.scenes.slice(0, index + 1).flatMap((item) => (item.event ? [item.event] : [])).slice(-2)
   const route = scene.route && (scene.route.kind === 'driving' ? conceptScene.driving[scene.route.areaId] : conceptScene.walking[`${scenario.destinationId}|${scene.route.areaId}`])
 
@@ -89,21 +90,21 @@ export function PresentationOverlays({ director, areas, clock, showBrand }: Pres
             })}
           </ul>
         )}
-        {overlays.route && showRoutes && scene.route && route && (
+        {overlays.route && scene.route && route && (
           <Pill>{scene.route.kind === 'driving' ? <Route size={16} strokeWidth={2.5} className="text-royal" aria-hidden="true" /> : <Footprints size={16} strokeWidth={2.5} className="text-rose-deep" aria-hidden="true" />}{formatDistance(lineMetres(conceptScene, route))} {scene.route.kind === 'driving' ? 'drive' : 'walk'}, illustrative</Pill>
         )}
         {overlays.industry && <div className="w-full"><IndustryCard scene={scene} /></div>}
       </div>
 
       <div className={`flex flex-col ${compare ? '' : 'max-w-[44rem]'} items-start gap-2.5`}>
-        {overlays.title && (
-          <div className={`ps-panel rounded-card px-6 py-4 ${compare ? 'flex w-full flex-wrap items-center justify-between gap-x-10 gap-y-3' : scene.flow === undefined ? 'max-w-[31rem]' : 'w-full'}`}>
-            {scene.flow !== undefined && <div className="mb-3 border-b border-line pb-3"><FlowStrip stage={scene.flow} /></div>}
-            <div key={scene.title} className="ps-enter" role="status">
+        {(overlays.caption || flow !== undefined) && (
+          <div className={`ps-panel rounded-card px-6 py-4 ${compare ? 'flex w-full flex-wrap items-center justify-between gap-x-10 gap-y-3' : flow === undefined ? 'max-w-[31rem]' : 'w-full'}`}>
+            {flow !== undefined && <div className={overlays.caption ? 'mb-3 border-b border-line pb-3' : ''}><FlowStrip stage={flow} /></div>}
+            {overlays.caption && <div key={scene.title} className="ps-enter" role="status">
               <p className="font-heading text-[1.5rem] leading-tight font-extrabold tracking-tight">{scene.title}</p>
               <p className="mt-1 text-base leading-snug text-ink">{scene.caption}</p>
-            </div>
-            {compare && index > 0 && (
+            </div>}
+            {overlays.caption && compare && index > 0 && (
               <dl className="flex items-end gap-7">
                 <div><dt className="text-sm text-ink">Searching</dt><dd className="font-heading text-xl font-extrabold">{formatDistance(comparison.searchMetres)}</dd></div>
                 <div><dt className="text-sm text-ink">With ParkSync</dt><dd className="font-heading text-xl font-extrabold text-royal">{formatDistance(comparison.guidedMetres)}</dd></div>
@@ -112,7 +113,7 @@ export function PresentationOverlays({ director, areas, clock, showBrand }: Pres
             )}
           </div>
         )}
-        {overlays.disclosure && <span className="ps-panel rounded-full px-3.5 py-1.5 text-xs font-semibold text-ink">Simulated data on a conceptual campus</span>}
+        {(overlays.disclosure || needsDisclosure(overlays)) && <span className="ps-panel rounded-full px-4 py-1.5 text-sm font-semibold text-ink">Simulated data on a conceptual campus</span>}
       </div>
     </div>
   )

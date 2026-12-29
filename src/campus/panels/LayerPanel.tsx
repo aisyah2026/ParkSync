@@ -25,7 +25,7 @@ export function LayerPanel({ layers, idle, onChange, onClose }: LayerPanelProps)
               <span className={`grid size-9 shrink-0 place-items-center rounded-xl transition-colors ${layers[id] ? 'bg-[image:var(--ps-gradient-royal)] text-white' : 'bg-powder text-ink'}`} aria-hidden="true"><Icon size={18} strokeWidth={2.4} /></span>
               <span className="min-w-0 flex-1">
                 <span className="block text-[0.95rem] leading-tight font-semibold">{label}</span>
-                <span className="block text-[0.8rem] leading-snug text-ink-muted">{idle.includes(id) ? 'Nothing to show in this view' : note}</span>
+                <span className="block text-sm leading-snug text-ink-muted">{idle.includes(id) ? 'Nothing to show in this view' : note}</span>
               </span>
               <input type="checkbox" role="switch" checked={layers[id]} onChange={(event) => onChange(id, event.target.checked)} className="ps-switch" />
             </label>

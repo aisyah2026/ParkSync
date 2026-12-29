@@ -1,10 +1,9 @@
 import { create } from 'zustand'
-import type { CameraShot, OverlayId, Pillar } from './types'
+import { defaultOverlays } from './data/overlayOptions'
+import type { CameraShot, OverlaySet, Pillar } from './types'
 
 export type Stage = 'edit' | 'present' | 'record'
 export type ToolTab = 'scene' | 'camera' | 'overlays'
-
-export const defaultOverlays: Record<OverlayId, boolean> = { brand: true, title: true, availability: true, sensors: true, route: true, industry: false, disclosure: true }
 
 const cameraDefaults = { shot: null as CameraShot | null, speed: 1, angle: 38, zoom: 1, transition: 1.1 }
 
@@ -17,14 +16,12 @@ const sceneDefaults = {
   sensorsOnline: true,
   /** Cars added or removed by hand, for each area. */
   nudges: {} as Record<string, number>,
-  showRoutes: true,
   showSensors: false,
   showData: false,
-  showApp: true,
 }
 
-export type SceneControls = typeof sceneDefaults
-export type CameraControls = typeof cameraDefaults
+type SceneControls = typeof sceneDefaults
+type CameraControls = typeof cameraDefaults
 
 interface ShowcaseStore {
   /** Seconds into the scenario. */
@@ -34,7 +31,7 @@ interface ShowcaseStore {
   tracksOpen: boolean
   controls: SceneControls
   camera: CameraControls
-  overlays: Record<OverlayId, boolean>
+  overlays: OverlaySet
   /** Null shows the explanation that belongs to the scene. */
   pillar: Pillar | null
   setTime: (time: number) => void
@@ -44,10 +41,13 @@ interface ShowcaseStore {
   setControls: (change: Partial<SceneControls>) => void
   nudge: (areaId: string, cars: number) => void
   setCamera: (change: Partial<CameraControls>) => void
-  setOverlay: (id: OverlayId, on: boolean) => void
+  /** Changes some switches, or applies a whole saved set. */
+  setOverlays: (change: Partial<OverlaySet>) => void
   setPillar: (pillar: Pillar | null) => void
   /** Drops manual changes, so the scenario plays as written. */
   resetControls: () => void
+  /** Clears whatever belonged to the scenario before. Overlay switches and camera pacing are kept. */
+  startScenario: () => void
 }
 
 /**
@@ -72,7 +72,8 @@ export const useShowcaseStore = create<ShowcaseStore>()((set) => ({
   setControls: (change) => set((state) => ({ controls: { ...state.controls, ...change } })),
   nudge: (areaId, cars) => set((state) => ({ controls: { ...state.controls, nudges: { ...state.controls.nudges, [areaId]: (state.controls.nudges[areaId] ?? 0) + cars } } })),
   setCamera: (change) => set((state) => ({ camera: { ...state.camera, ...change } })),
-  setOverlay: (id, on) => set((state) => ({ overlays: { ...state.overlays, [id]: on } })),
+  setOverlays: (change) => set((state) => ({ overlays: { ...state.overlays, ...change } })),
   setPillar: (pillar) => set({ pillar }),
-  resetControls: () => set({ controls: sceneDefaults, camera: cameraDefaults }),
+  resetControls: () => set((state) => ({ controls: sceneDefaults, camera: cameraDefaults, overlays: { ...state.overlays, route: true, phone: true } })),
+  startScenario: () => set((state) => ({ time: 0, controls: sceneDefaults, camera: { ...state.camera, shot: null, zoom: 1 }, pillar: null })),
 }))

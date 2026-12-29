@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useMemo } from 'react'
-import { withOccupied, withPreview } from '../data/demo/areas'
-import { useParkingAreas } from '../hooks/useParkingData'
+import { useStagingAreas, withOccupied, withPreview } from '../hooks/useParkingData'
 import { useParkSyncStore } from '../stores/useParkSyncStore'
 import type { ParkingArea } from '../types/parkingView'
 import { availabilityLevel } from '../utils/availability'
-import { findScenario, scenarios } from './data/scenarios'
+import { findScenario } from './data/scenarios'
 import { sceneIndexAt } from './timeline'
 import type { AreaChange, ScenarioId } from './types'
 import { useShowcaseStore } from './useShowcaseStore'
@@ -35,11 +34,8 @@ export function useDirector() {
   )
   const select = useCallback((id: ScenarioId) => {
     const next = findScenario(id)
-    const { setTime, setCamera, setControls } = useShowcaseStore.getState()
     const running = useParkSyncStore.getState().simulationStatus === 'running'
-    setTime(0)
-    setCamera({ shot: null })
-    setControls({ nudges: {}, demand: 0, sensorsOnline: true, traffic: null, clock: null })
+    useShowcaseStore.getState().startScenario()
     useParkSyncStore.getState().setScenario({ id, name: next.name, description: next.summary })
     if (running) useParkSyncStore.getState().setSimulationStatus('running')
   }, [])
@@ -90,7 +86,7 @@ function apply(area: ParkingArea, change: AreaChange | undefined): ParkingArea {
  * nothing runs by itself, so this is not a second simulation.
  */
 export function useScenarioAreas({ scenario, index }: Director) {
-  const shared = useParkingAreas()
+  const shared = useStagingAreas()
   const { demand, nudges, sensorsOnline } = useShowcaseStore((state) => state.controls)
   return useMemo(() => {
     const changes: Record<string, AreaChange> = Object.assign({}, ...scenario.scenes.slice(0, index + 1).map((scene) => scene.changes ?? {}))
@@ -103,5 +99,3 @@ export function useScenarioAreas({ scenario, index }: Director) {
     })
   }, [shared, scenario, index, demand, nudges, sensorsOnline])
 }
-
-export { scenarios }

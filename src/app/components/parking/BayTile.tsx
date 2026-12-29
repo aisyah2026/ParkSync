@@ -76,7 +76,7 @@ export function BayTile({ bay, orientation, flipped, recommended, selected, vehi
         className={`absolute top-1/2 left-1/2 -translate-1/2 drop-shadow-[0_5px_4px_rgb(30_45_85/0.35)] ${upright ? 'h-[88%] w-auto max-w-[92%] object-contain' : motorcycle ? 'h-20 w-auto max-w-none' : 'h-[5.4rem] w-auto max-w-none lg:h-[7.4rem]'}`}
         style={{ rotate: `${turn}deg` }}
       />
-      <span className="absolute right-0.5 bottom-0.5 rounded-md bg-navy/60 px-1 py-0.5 text-[0.68rem] leading-none text-white">{bay.label}</span>
+      <span className="absolute right-0.5 bottom-0.5 rounded-md bg-navy/75 px-1 py-0.5 text-xs leading-none text-white">{bay.label}</span>
     </div>
   )
 }

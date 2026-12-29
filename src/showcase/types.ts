@@ -66,5 +66,7 @@ export interface Scenario {
   scenes: Scene[]
 }
 
-export type OverlayId = 'brand' | 'title' | 'availability' | 'sensors' | 'route' | 'industry' | 'disclosure'
+export type OverlayId = 'brand' | 'title' | 'caption' | 'availability' | 'phone' | 'labels' | 'sensors' | 'route' | 'industry' | 'disclosure'
+/** One switch for each overlay. A saved set, such as a cinematic preset, is a value of this type. */
+export type OverlaySet = Record<OverlayId, boolean>
 export type TrackId = 'camera' | 'vehicles' | 'parking' | 'sensors' | 'data' | 'app' | 'transitions' | 'text'

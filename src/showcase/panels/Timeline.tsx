@@ -10,7 +10,7 @@ const round = 'grid size-11 shrink-0 place-items-center rounded-full text-navy t
 
 const Now = ({ total }: { total: number }) => {
   const time = useShowcaseStore((state) => state.time)
-  return <span className="min-w-22 text-center text-sm font-semibold tabular-nums"><span className="text-navy">{formatTime(time)}</span><span className="text-ink-muted"> / {formatTime(total)}</span></span>
+  return <span className="min-w-22 text-center max-sm:min-w-20 text-sm font-semibold tabular-nums"><span className="text-navy">{formatTime(time)}</span><span className="text-ink-muted"> / {formatTime(total)}</span></span>
 }
 
 /** Play, pause, restart, scene steps and speed. */
@@ -27,7 +27,7 @@ export function Transport({ director }: { director: Director }) {
       <button type="button" aria-label="Next scene" title="Next scene (right arrow)" disabled={index === scenario.scenes.length - 1} onClick={() => step(1)} className={round}><SkipForward size={20} fill="currentColor" aria-hidden="true" /></button>
       <Now total={scenario.seconds} />
       <label className="text-sm font-semibold"><span className="sr-only">Playback speed</span>
-        <select value={speed} onChange={(event) => setSpeed(Number(event.target.value))} className="min-h-11 rounded-full border-2 border-sky-soft bg-white px-2.5">
+        <select value={speed} onChange={(event) => setSpeed(Number(event.target.value))} className="min-h-11 rounded-full border-2 border-sky-soft bg-white px-2.5 max-sm:px-1">
           {speeds.map((item) => <option key={item} value={item}>{item}×</option>)}
         </select>
       </label>
@@ -48,12 +48,12 @@ function SceneFill({ director, index }: { director: Director; index: number }) {
 }
 
 const tones: Record<NonNullable<Clip['tone']>, string> = {
-  royal: 'bg-[#4a80d6] text-white [--c:#fff]',
+  royal: 'bg-[#4a80d6] text-white',
   rose: 'bg-[#cf3d65] text-white',
   violet: 'bg-[#7461ae] text-white',
   sky: 'bg-[#c4d8f7] text-navy',
 }
-const gutter = '7.4rem'
+const gutter = '7.8rem'
 
 function Playhead({ total }: { total: number }) {
   const time = useShowcaseStore((state) => state.time)
@@ -75,10 +75,10 @@ function Tracks({ director }: { director: Director }) {
     seek(((event.clientX - box.left) / box.width) * scenario.seconds)
   }
   return (
-    <div className="mt-2 flex border-t border-line pt-2">
+    <div className="ps-scroll mt-2 flex max-h-[calc(50dvh-13rem)] overflow-y-auto border-t border-line pt-2">
       <ul className="shrink-0" style={{ width: gutter }}>
         <li className="h-5" aria-hidden="true" />
-        {tracks.map((track) => <li key={track.id} className="flex h-6 items-center text-[0.78rem] font-semibold text-ink">{track.label}</li>)}
+        {tracks.map((track) => <li key={track.id} className="flex h-7 items-center text-sm font-semibold text-ink">{track.label}</li>)}
       </ul>
       <div
         ref={area}
@@ -86,18 +86,18 @@ function Tracks({ director }: { director: Director }) {
         onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); scrub(event) }}
         onPointerMove={(event) => { if (event.currentTarget.hasPointerCapture(event.pointerId)) scrub(event) }}
       >
-        <div className="relative h-5 text-[0.7rem] text-ink-muted tabular-nums" aria-hidden="true">
+        <div className="relative h-5 text-xs text-ink-muted tabular-nums" aria-hidden="true">
           {Array.from({ length: Math.floor(scenario.seconds / 4) + 1 }, (_, i) => i * 4).filter((at) => at < scenario.seconds - 1).map((at) => <span key={at} className="absolute top-0 border-l border-sky-soft pl-1" style={{ left: place(at) }}>{formatTime(at)}</span>)}
         </div>
         {tracks.map((track) => (
-          <div key={track.id} className="relative h-6 py-[2px]">
+          <div key={track.id} className="relative h-7 py-[2px]">
             <span className="absolute inset-x-0 inset-y-[2px] rounded-md bg-white/70" aria-hidden="true" />
             {track.clips.map((clip) => (
-              <span key={clip.from} title={clip.label} className={`absolute inset-y-[2px] flex items-center overflow-hidden rounded-md border-r-2 border-white px-2 text-[0.72rem] font-semibold whitespace-nowrap ${tones[clip.tone ?? 'royal']}`} style={{ left: place(clip.from), width: place(clip.to - clip.from) }}><span className="truncate">{clip.label}</span></span>
+              <span key={clip.from} title={clip.label} className={`absolute inset-y-[2px] flex items-center overflow-hidden rounded-md border-r-2 border-white px-2 text-xs font-semibold whitespace-nowrap ${tones[clip.tone ?? 'royal']}`} style={{ left: place(clip.from), width: place(clip.to - clip.from) }}><span className="truncate">{clip.label}</span></span>
             ))}
             {track.marks.map((mark) => (
-              <span key={`${mark.at}-${mark.label}`} title={mark.label} className="absolute inset-y-0 flex items-center gap-1.5 text-[0.72rem] font-semibold whitespace-nowrap text-navy" style={{ left: place(mark.at) }}>
-                <span className="size-2.5 rotate-45 rounded-[3px] border-2 border-white bg-rose-deep shadow-soft" aria-hidden="true" />{mark.label}
+              <span key={`${mark.at}-${mark.label}`} title={mark.label} className="absolute inset-y-0 flex items-center gap-1 text-xs font-semibold whitespace-nowrap text-navy" style={{ left: place(mark.at) }}>
+                <span className="size-2.5 rotate-45 rounded-[3px] border-2 border-white bg-rose-deep shadow-soft" aria-hidden="true" /><span className="rounded-md bg-white/90 px-1.5">{mark.label}</span>
               </span>
             ))}
           </div>
@@ -111,7 +111,8 @@ function Tracks({ director }: { director: Director }) {
 /** Bottom dock: transport, scene strip and, when opened, every track. */
 export function Timeline({ director }: { director: Director }) {
   const { scenario, index, seek } = director
-  const { tracksOpen, setTracksOpen } = useShowcaseStore()
+  const tracksOpen = useShowcaseStore((state) => state.tracksOpen)
+  const setTracksOpen = useShowcaseStore((state) => state.setTracksOpen)
   const Icon = tracksOpen ? ChevronDown : ChevronUp
   return (
     <section aria-label="Timeline" className="ps-panel rounded-card px-4 py-2.5">
@@ -122,7 +123,7 @@ export function Timeline({ director }: { director: Director }) {
           <ol className="flex gap-1">
             {scenario.scenes.map((scene, i) => (
               <li key={scene.at} className="min-w-0" style={{ flex: sceneEnd(scenario, i) - scene.at }}>
-                <button type="button" aria-current={i === index ? 'step' : undefined} title={scene.title} onClick={() => seek(scene.at)} className={`relative flex h-9 w-full items-center gap-1.5 overflow-hidden rounded-xl border-2 bg-white px-2.5 text-left text-[0.8rem] font-semibold transition-colors ${i === index ? 'border-royal text-royal-deep' : 'border-white text-navy hover:border-sky-soft'}`}>
+                <button type="button" aria-current={i === index ? 'step' : undefined} title={scene.title} onClick={() => seek(scene.at)} className={`relative flex h-9 w-full items-center gap-1.5 overflow-hidden rounded-xl border-2 bg-white px-2.5 text-left text-sm font-semibold transition-colors ${i === index ? 'border-royal text-royal-deep' : 'border-white text-navy hover:border-sky-soft'}`}>
                   <SceneFill director={director} index={i} />
                   <span className="relative tabular-nums">{i + 1}</span><span className="relative truncate max-sm:sr-only">{scene.title}</span>
                 </button>

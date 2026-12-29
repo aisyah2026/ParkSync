@@ -20,7 +20,7 @@ const swatch = 'grid h-8 w-7 place-items-center rounded-lg'
 const bayLegend: LegendItem[] = [
   { id: 'recommended', label: 'Recommended', symbol: <span className={`${swatch} bg-[image:var(--ps-gradient-royal)] text-white`}><Star size={14} fill="currentColor" /></span> },
   { id: 'selected', label: 'Your choice', symbol: <span className={`${swatch} bg-[image:var(--ps-gradient-action)] text-white`}><Check size={16} strokeWidth={3.4} /></span> },
-  { id: 'available', label: 'Available', symbol: <span className={`${swatch} border-2 border-sky-soft bg-white font-heading text-[0.65rem] font-extrabold text-royal-deep`}>A1</span> },
+  { id: 'available', label: 'Available', symbol: <span className={`${swatch} border-2 border-sky-soft bg-white font-heading text-xs font-extrabold text-royal-deep`}>A1</span> },
   { id: 'occupied', label: 'Occupied', symbol: <span className={`${swatch} ps-asphalt`}><img src="/images/app/top-white.webp" alt="" className="h-6 w-auto" /></span> },
   { id: 'restricted', label: 'Restricted', symbol: <span className={`${swatch} border-2 border-dashed border-white bg-[#5b6b94] text-white`}><Lock size={13} strokeWidth={2.8} /></span> },
   { id: 'unverified', label: 'Not verified', symbol: <span className={`${swatch} border-2 border-dashed border-[var(--ps-status-unverified)] bg-[#e6e1f5] text-[var(--ps-unverified-text)]`}><CircleHelp size={15} strokeWidth={2.6} /></span> },
@@ -130,12 +130,12 @@ export function BaysScreen() {
       </main>
 
       {layout && (
-        <div className="sticky bottom-0 z-30 border-t border-line bg-[#f8fbff]/95 px-4 pt-3 pb-[max(0.9rem,env(safe-area-inset-bottom))] backdrop-blur-md lg:hidden">
+        <section aria-label="Your bay" className="sticky bottom-0 z-30 border-t border-line bg-[#f8fbff]/95 px-4 pt-3 pb-[max(0.9rem,env(safe-area-inset-bottom))] backdrop-blur-md lg:hidden">
           <div className="mx-auto max-w-xl space-y-3">
             {confirm}
             <Button variant="accent" fullWidth disabled={!chosen} onClick={start}><Navigation size={19} fill="currentColor" aria-hidden="true" />Confirm {chosen && `bay ${chosen.label}`}</Button>
           </div>
-        </div>
+        </section>
       )}
     </div>
   )

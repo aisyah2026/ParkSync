@@ -8,28 +8,46 @@
 | **6A.1** | Visual design refinement (Vibrant Transit execution) | ✅ Complete |
 | **6A.2a** | Claude visual redesign — design system & landing page (Soft Cloud Mobility) | ✅ Approved |
 | **6A.2b** | Claude visual redesign — parking application screens | ✅ Approved |
-| **6A.2c** | Claude visual redesign — Interactive Campus & Director Mode | 🟡 Built, awaiting design approval |
-| **6A.2d** | Claude visual redesign — responsive layouts, system states & polish | ⬜ Upcoming (Claude handover) |
+| **6A.2c** | Claude visual redesign — Interactive Campus & Director Mode | ✅ Approved |
+| **6A.2d** | Final visual polish and Claude handover | 🟡 Built, awaiting approval |
+| — | GitHub review and merge | ⬜ Next, needs approval |
 | 6B | Core simulation engine | ⬜ Not started |
-| 6C | Application interface | ⬜ Not started |
-| 6D | Advanced application features | ⬜ Not started |
-| 7A | Campus geographical foundation | ⬜ Not started |
-| 7B | 3D environment | ⬜ Not started |
-| 7C | Interactive campus | ⬜ Not started |
-| 8A | IoT simulation | ⬜ Not started |
-| 8B | Cinematic showcase | ⬜ Not started |
-| 8C | Visual polish | ⬜ Not started |
-| 9A | Testing and audit | ⬜ Not started |
-| 9B | Deployment | ⬜ Not started |
+| 6C | Functional parking application integration | ⬜ Not started |
+| 6D | Recommendations and predictions | ⬜ Not started |
+| 7A | Accurate UM geographical foundation | ⬜ Not started |
+| 7B | Recognisable UM 3D modelling | ⬜ Not started |
+| 7C | Interactive campus and navigation | ⬜ Not started |
+| 8A | IoT sensor simulations | ⬜ Not started |
+| 8B | Extravagant cinematic simulations | ⬜ Not started |
+| 8C | Accurate campus asset replacement | ⬜ Not started |
+| 9 | Testing and deployment | ⬜ Not started |
 | 10 | Presentation production | ⬜ Not started |
 
-> **Design direction change (design v2.0):** The Vibrant Transit visual direction has been **superseded** by the **Soft Cloud Mobility** direction. The approved specification now lives in `DESIGN.md` (project root), with reference images in `docs/design-references/`. The stages 6A.2a–6A.2d above will be executed by Claude as part of the visual handover; functional development (6B onwards) resumes in ILMUcode afterwards.
+> **Design direction change (design v2.0):** The Vibrant Transit visual direction has been **superseded** by the **Soft Cloud Mobility** direction. The approved specification now lives in `DESIGN.md` (project root), with reference images in `docs/design-references/`. The stages 6A.2a–6A.2d above were built by Claude; functional development (6B onwards) resumes in ILMUcode afterwards.
 
 ---
 
-## Part 6A.2c — Interactive Campus and Director Mode 🟡
+## Part 6A.2d — Final visual polish and Claude handover 🟡
 
-Built on `design-refinement`, awaiting design approval:
+Built on `design-refinement`, awaiting approval:
+
+- [x] Smallest interface text raised to 13 px on every screen.
+- [x] One switch for each Director Mode overlay, including landmark labels, scenario title and captions, in both the Overlays panel and the Record menu.
+- [x] The simulated-data notice cannot be hidden while simulated information is on screen.
+- [x] Switching scenario clears manual staging, camera, zoom and Industry 5.0 choices from the scenario before. The `/app` design preview no longer reaches Director Mode.
+- [x] 404 page redesigned. Loading and error screens for the pages that download on demand.
+- [x] Heading order, landmarks, list markup, focus and labels corrected. A tab title for every route.
+- [x] `AppShell.tsx` lint warning resolved at its cause. Unused components, files and old token names removed.
+- [x] Fixed: after leaving recording mode, the caption and the simulated-data notice could sit behind the timeline (`useElementSize.ts`).
+- [x] Playback no longer redraws the whole Director page for every tick.
+- [x] Regression tests in Chromium. Results are in `CLAUDE_HANDOVER.md`.
+- [x] Handover documents: `CLAUDE_HANDOVER.md`, `SIMULATION_INTEGRATION.md`, `CAMPUS_3D_INTEGRATION.md`, `DIRECTOR_MODE_INTEGRATION.md`, `KNOWN_LIMITATIONS.md`.
+
+---
+
+## Part 6A.2c — Interactive Campus and Director Mode ✅
+
+Built on `design-refinement` and approved on 29 December 2026:
 
 - [x] Interactive Campus at `/campus`: seven views, nine landmarks, thirteen parking areas, nine layers, search, campus-wide count, key, camera controls and fullscreen. The view is kept in the address, so it can be shared.
 - [x] Director Mode at `/showcase` (its existing route): seven scenarios, nine camera presets, scene and overlay controls, playback, timeline, presenting and clean recording mode.
@@ -55,33 +73,7 @@ Built on `design-refinement`, awaiting design approval:
 | Camera angle | Stored only. Labelled "From Phase 8" on screen | 8B |
 | Overlays, presenting, recording mode | Working. ParkSync hides its controls and does not record video | Kept |
 
-### Connecting the later phases
-
-- **Geography and 3D (Phase 7).** Provide a `CampusScene` (`src/campus/types.ts`) with real positions, roads, areas and routes. Replace `ShotLayer` with a live camera that supplies the same 3 × 4 camera matrix. Markers, routes, cars and sensors are projected through that matrix and stay as they are.
-- **Simulation (6B, 8A).** `useScenarioAreas` (`src/showcase/useDirector.ts`) is the only place that stages figures. Replace it with the engine's output. The active scenario, playback state and speed already live in the shared `useParkSyncStore`.
-- **Application overlay.** `ParkingScenarioContext` passes the staged figures to `useParkingData`. Remove it when the engine writes to the shared store, because the phone will then read the same state as `/app`.
-- **Cinematics (8B, 8C).** Scenes are plain data in `src/showcase/data/scenarios.ts`. Each names a camera preset, a target, changes, an event and a phone screen.
-
-### Assets still needed for Phase 7
-
-| Asset | Needed |
-| --- | --- |
-| Campus boundary, roads and footpaths | GeoJSON or OSM extract in WGS84, with one-way streets and entrances |
-| Building footprints and heights | GeoJSON polygons, with a height or number of floors |
-| Nine landmark models | glTF (`.glb`), metres, Y up, origin at ground centre, about 50,000 triangles and one 2048 px texture set each. Reference photographs from four sides if no model exists |
-| Terrain | Height map or contour lines at 5 m or better |
-| Parking areas | Verified outline, entrance, bay count, bay positions where they exist, and who may park |
-| Permission | Confirmation that UM names, building likenesses and photographs may be used |
-
-### Known limits
-
-1. The campus is conceptual. Positions and distances do not describe Universiti Malaya.
-2. Vehicle movement shows only in the two wide views, because the close-up stills already contain parked cars.
-3. The landscaping layer can be switched off only in the campus overview.
-4. Some walking lines cross a building or the pond, as in 6A.2b.
-5. Below 1024 px, Director Mode keeps scenarios, playback and recording, and recommends a larger screen for the other controls.
-6. The number of parked cars in a still is not the number in the data. Only Faculty zone A has a second still that shows it full.
-7. iPhone Safari does not allow a page to go fullscreen, so that button is hidden there. Recording mode still works.
+Connecting the later phases, the Phase 7 asset list and the known limits now have their own documents: `SIMULATION_INTEGRATION.md`, `CAMPUS_3D_INTEGRATION.md`, `DIRECTOR_MODE_INTEGRATION.md` and `KNOWN_LIMITATIONS.md`.
 
 ---
 
@@ -130,7 +122,7 @@ Built on `design-refinement` and approved on 29 December 2026:
 
 Notes:
 
-1. The 404 page keeps its layout. It picks up the new colours through legacy token names in `tokens.css`, to be removed when it is redesigned.
+1. The 404 page kept its old layout at this stage. Part 6A.2d redesigned it and removed the old token names.
 2. The demo zones in `src/data/demoZones.ts` are placeholders until the simulation engine (6B). The application reuses them.
 3. The navigation search control opens the campus map at `/app/map`.
 
@@ -159,6 +151,8 @@ Deferred (by design, later parts):
 
 ### Assumptions & deviations
 
+Recorded at the time of Part 6A. The temporary mark and the placeholder graphic below have since been replaced and removed.
+
 1. **Temporary brand mark.** The approved logo image was available only as a screenshot; no clean transparent SVG asset was provided. `BrandLogo.tsx` renders a clearly identified temporary typographic mark and `public/branding/README.md` documents how to swap in the official `logo.svg`.
 2. **Tailwind CSS v4** is used (installed via `@tailwindcss/vite`), the current stable major version at time of setup; configuration is CSS-first rather than a `tailwind.config.js` file.
 3. **Selection ids persisted.** Destination/zone/bay selections are persisted (ids only) so the three experiences share context after refresh; the spec asked to persist "appropriate user preferences" — this was judged appropriate. Simulation status/speed/scenario remain transient.
@@ -168,4 +162,4 @@ Deferred (by design, later parts):
 ### Limitations
 
 - All parking data is placeholder; no real UM capacities, layouts, permissions or coordinates are encoded.
-- No vercel.json yet (deployment is Phase 9B); a SPA rewrite will be required then.
+- No vercel.json yet (deployment is Phase 9); a SPA rewrite will be required then.

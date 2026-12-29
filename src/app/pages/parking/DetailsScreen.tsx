@@ -21,14 +21,11 @@ import { useJourney } from './useJourney'
 
 const Predictions = lazy(() => import('./Predictions'))
 
-function Fact({ icon, label, children }: { icon: ReactNode; label: string; children: ReactNode }) {
+function Fact({ icon, label, wide = false, children }: { icon: ReactNode; label: string; wide?: boolean; children: ReactNode }) {
   return (
-    <div className="flex items-start gap-3">
-      <span className="mt-0.5 text-royal" aria-hidden="true">{icon}</span>
-      <div>
-        <dt className="text-sm text-ink">{label}</dt>
-        <dd className="leading-snug font-semibold">{children}</dd>
-      </div>
+    <div className={`relative pl-8 ${wide ? 'col-span-2' : ''}`}>
+      <dt className="text-sm text-ink"><span className="absolute top-0.5 left-0 text-royal" aria-hidden="true">{icon}</span>{label}</dt>
+      <dd className="leading-snug font-semibold">{children}</dd>
     </div>
   )
 }
@@ -108,7 +105,7 @@ export function DetailsScreen() {
           <Fact icon={<Clock size={20} />} label="Drive">{screenState === 'no-location' ? 'Needs location' : `${option.driveMinutes} min`}</Fact>
           <Fact icon={<Car size={20} />} label="Vehicles">{area.vehicleTypes.map((type) => vehicleLabel[type]).join(', ')}</Fact>
           <Fact icon={<Star size={20} />} label="Type">{kindLabel[area.kind]}</Fact>
-          <div className="col-span-2"><Fact icon={<UsersRound size={20} />} label="Who can park">{area.accessNote}</Fact></div>
+          <Fact wide icon={<UsersRound size={20} />} label="Who can park">{area.accessNote}</Fact>
         </dl>
 
         {!full && !unverified && (

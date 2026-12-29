@@ -117,7 +117,7 @@ export function JourneyPanel({ title, eyebrow, backTo, backLabel = 'Back', child
         </button>
         {heading}
       </header>
-      <div className="ps-scroll min-h-0 flex-1 overflow-y-auto px-5 pb-5">{children}</div>
+      <div tabIndex={0} className="ps-scroll min-h-0 flex-1 overflow-y-auto px-5 pb-5 focus-visible:-outline-offset-4">{children}</div>
       {footer && snap !== 'peek' && <footer className="shrink-0 border-t border-line bg-white/70 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">{footer}</footer>}
     </section>
   )

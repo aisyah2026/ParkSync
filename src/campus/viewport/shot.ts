@@ -1,4 +1,3 @@
-import type { MapPoint } from '../../types/campusMap'
 import type { Viewpoint } from '../types'
 
 /** What an overlay needs to draw itself over one camera view. */
@@ -15,5 +14,3 @@ export interface CameraHandle {
   zoomOut: () => void
   refit: () => void
 }
-
-export const shotCentre = ({ clear }: Shot): MapPoint => ({ x: (clear.left + clear.right) / 2, y: (clear.top + clear.bottom) / 2 })
