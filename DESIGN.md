@@ -7,8 +7,9 @@
 - Design version: 2.0
 - Visual direction: Soft Cloud Mobility
 - Appearance: Light mode
-- Current development stage: Part 6A.2b, parking application (built, awaiting design approval)
+- Current development stage: Part 6A.2c, Interactive Campus and Director Mode (built, awaiting design approval)
 - The approved landing page (Part 6A.2a) is the master visual reference for every other screen.
+- The parking application (Part 6A.2b) is approved.
 
 This document supersedes the previous Vibrant Transit visual specification. All future visual development must follow this document and the approved reference images.
 
@@ -177,6 +178,15 @@ Include:
 - Map legend.
 - Search and filtering.
 
+#### Campus layout rules (Part 6A.2c)
+
+- The campus fills the screen edge to edge. Every panel floats and can be put away.
+- Views change with a slow blend and a gentle push, never a hard cut. With reduced motion they only cross-fade.
+- A visible note says that the campus is conceptual, the data is simulated and each view is a still picture.
+- Landmark names are white. Parking markers use the availability colours, symbols and words of the application.
+- Blue lines are driving, rose dotted lines are walking, as in the application.
+- Clouds may frame the edge of a wide view, never a marker or a route.
+
 ### Director Mode — /showcase
 
 Provide a cinematic simulation interface with:
@@ -193,6 +203,15 @@ Provide a cinematic simulation interface with:
 - Before-and-after comparison.
 
 The interface should resemble a professional creative production tool while maintaining the ParkSync design language.
+
+#### Director layout rules (Part 6A.2c)
+
+- The campus fills the whole screen. Tools float at the edges, with one drawer open at a time.
+- Director Mode stages a demonstration. It does not manage parking.
+- Recording mode shows only the campus and the chosen overlays. The exit button fades after three seconds and returns when the pointer moves. Esc always leaves.
+- Overlay text grows with the screen, so it stays readable in a recording.
+- Any distance in the comparison is labelled illustrative. Industry 5.0 texts say "could" or "potentially" for benefits that have not been measured.
+- A control that does nothing yet is labelled with the phase that brings it.
 
 ### System States
 
@@ -283,6 +302,14 @@ Application components added in Part 6A.2b live in `src/app/components/`:
 - `parking/`: AppBar, DestinationSearch, ParkingResultCard, OccupancyMeter, AvailabilityBadge, StatusLegend, BayMap, BayTile, AggregateAreaView, AlternativesComparison, PreferenceControls, PreferenceMenu, VehicleIcons, PhonePreview.
 - `parking/charts/`: ChartFrame, ArrivalForecastChart, TypicalDayChart.
 
+Campus and director components added in Part 6A.2c:
+
+- `src/app/components/FloatingBar`: the glass bar shared by the application, campus and director pages.
+- `src/campus/viewport/`: CampusViewport, ShotLayer.
+- `src/campus/layers/`: AreaLayer, RouteLayer, TrafficLayer, SensorLayer, ConnectivityLayer, DetectionLayer, and the markers.
+- `src/campus/panels/`: CampusPanel, CampusCounter, LayerPanel, ViewDock, ViewControls.
+- `src/showcase/`: DirectorViewport, `panels/` (ScenarioRail, ToolPanel, Timeline, Transport, Slider, Toggle), `overlays/` (PresentationOverlays, FlowStrip), `phone/` (ScenarioPhone).
+
 ## 12. Responsive Design
 
 The parking application must support mobile, tablet and desktop.
@@ -337,3 +364,5 @@ Version 1.0: Original Vibrant Transit visual direction.
 Version 2.0: Replaced the original palette with the Soft Cloud Mobility direction. Approved the cloud-inspired landing page and full website design board. Added PPUM, UM Sports Centre and Faculty of Law to the planned campus coverage.
 
 Part 6A.2b (29 December 2026): Landing page approved. Designed the parking application, its notices and its system states. Added application layout rules, availability symbols and the violet unverified colour.
+
+Part 6A.2c (29 December 2026): Parking application approved. Designed the Interactive Campus and Director Mode. Added campus layout rules, director layout rules and the evening colour grade.

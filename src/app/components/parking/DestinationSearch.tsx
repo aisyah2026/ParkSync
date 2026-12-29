@@ -3,6 +3,8 @@ import { useId, useRef, useState, type KeyboardEvent } from 'react'
 import type { CampusDestination } from '../../../types/parkingView'
 
 interface DestinationSearchProps {
+  /** Field label and placeholder. */
+  label?: string
   /** Returns matches for the text, or suggestions when it is empty. */
   search: (query: string) => CampusDestination[]
   onSelect: (destination: CampusDestination) => void
@@ -12,7 +14,7 @@ interface DestinationSearchProps {
 }
 
 /** Destination field with suggestions. Follows the ARIA combobox pattern. */
-export function DestinationSearch({ search, onSelect, onQueryChange, className = '' }: DestinationSearchProps) {
+export function DestinationSearch({ label = 'Where are you going?', search, onSelect, onQueryChange, className = '' }: DestinationSearchProps) {
   const listId = useId()
   const input = useRef<HTMLInputElement>(null)
   const [query, setQuery] = useState('')
@@ -53,12 +55,12 @@ export function DestinationSearch({ search, onSelect, onQueryChange, className =
           ref={input}
           type="text"
           role="combobox"
-          aria-label="Where are you going?"
+          aria-label={label}
           aria-expanded={showList}
           aria-controls={listId}
           aria-autocomplete="list"
           aria-activedescendant={showList && active >= 0 ? `${listId}-${active}` : undefined}
-          placeholder="Where are you going?"
+          placeholder={label}
           autoComplete="off"
           value={query}
           onChange={(event) => update(event.target.value)}

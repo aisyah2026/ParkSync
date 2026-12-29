@@ -1,13 +1,13 @@
 # Illustrations
 
-Source for the 3D artwork in `public/images/landing/` and `public/images/app/`. The scenes are modelled
+Source for the 3D artwork in `public/images/landing/`, `public/images/app/` and `public/images/campus/`. The scenes are modelled
 in Python and rendered with Blender Cycles. The website does not need any of
 this to build or run.
 
 The scenes are conceptual. They do not show verified Universiti Malaya geography.
 
 ```bash
-pip install bpy pillow            # Blender 5.3, needs Python 3.13
+pip install bpy numpy pillow            # Blender 5.3, needs Python 3.13
 python phone.py 100 72            # size in percent, then samples
 python pins.py
 python clouds.py
@@ -29,6 +29,16 @@ python export_app.py              # writes the WebP files and src/data/demo/geom
 
 Use a size of 0 to write positions without rendering. Traffic is modelled on the
 right and mirrored on export, because Malaysia drives on the left.
+
+## Interactive Campus and Director Mode
+
+```bash
+python campus_views.py all 100 14 # camera stills, or name views: overview,landmark,area-kk2
+python export_views.py            # writes public/images/campus/ and src/campus/data/geometry/
+```
+
+Each still is saved with its camera matrix, which places markers, routes and
+cars on the picture. Always export after rendering, so the two stay in step.
 
 ## Replacing artwork
 

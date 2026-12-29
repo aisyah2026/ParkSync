@@ -14,3 +14,4 @@ export function useMediaQuery(query: string) {
 /** The map screens use side panels from this width, and bottom sheets below it. */
 export const useSidePanels = () => useMediaQuery('(min-width: 48rem)')
 export const useWideStage = () => useMediaQuery('(min-width: 80rem)')
+export const useReducedMotion = () => useMediaQuery('(prefers-reduced-motion: reduce)')

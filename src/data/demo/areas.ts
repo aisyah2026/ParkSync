@@ -59,6 +59,13 @@ export const demoAreas: ParkingArea[] = specs.map(({ trendPerHour, ...zone }) =>
   }
 })
 
+/** The same area with another count. The bay layout follows the figure. */
+export function withOccupied(area: ParkingArea, occupiedBays: number): ParkingArea {
+  const count = Math.min(area.totalBays, Math.max(0, Math.round(occupiedBays)))
+  const zone: ParkingArea = { ...area, occupiedBays: count, status: count === area.totalBays ? 'occupied' : 'available', updatedMinutesAgo: 0 }
+  return { ...zone, layout: buildLayout(zone, area.vehicleTypes) }
+}
+
 /** The same area after it fills up or its readings stop. Used by the design previews only. */
 export function withPreview(area: ParkingArea, change: 'full' | 'unverified'): ParkingArea {
   const zone: ParkingArea =

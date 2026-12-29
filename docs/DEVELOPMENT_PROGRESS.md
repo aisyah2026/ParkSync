@@ -7,8 +7,8 @@
 | **6A** | Project foundation | ✅ Complete |
 | **6A.1** | Visual design refinement (Vibrant Transit execution) | ✅ Complete |
 | **6A.2a** | Claude visual redesign — design system & landing page (Soft Cloud Mobility) | ✅ Approved |
-| **6A.2b** | Claude visual redesign — parking application screens | 🟡 Built, awaiting design approval |
-| **6A.2c** | Claude visual redesign — Interactive Campus & Director Mode | ⬜ Upcoming (Claude handover) |
+| **6A.2b** | Claude visual redesign — parking application screens | ✅ Approved |
+| **6A.2c** | Claude visual redesign — Interactive Campus & Director Mode | 🟡 Built, awaiting design approval |
 | **6A.2d** | Claude visual redesign — responsive layouts, system states & polish | ⬜ Upcoming (Claude handover) |
 | 6B | Core simulation engine | ⬜ Not started |
 | 6C | Application interface | ⬜ Not started |
@@ -27,9 +27,67 @@
 
 ---
 
-## Part 6A.2b — Parking application UI/UX 🟡
+## Part 6A.2c — Interactive Campus and Director Mode 🟡
 
 Built on `design-refinement`, awaiting design approval:
+
+- [x] Interactive Campus at `/campus`: seven views, nine landmarks, thirteen parking areas, nine layers, search, campus-wide count, key, camera controls and fullscreen. The view is kept in the address, so it can be shared.
+- [x] Director Mode at `/showcase` (its existing route): seven scenarios, nine camera presets, scene and overlay controls, playback, timeline, presenting and clean recording mode.
+- [x] Phone overlay that runs the real application components on the scenario's figures.
+- [x] Before and after comparison, with distances labelled as illustrative.
+- [x] Campus stills modelled and rendered for the project (`tools/illustrations/campus_views.py`).
+- [x] Production build clicked through in Chromium: controls, seven scenarios, nine presets, fullscreen, presenting, recording mode, keyboard and reduced motion. Layouts checked at 390, 820, 1024, 1280, 1440 and 1920 px. Other browsers and real phones were not tested.
+- [x] Landing page and parking application compared with Part 6A.2b, screen by screen. No visible change.
+
+### What works now and what is a preview
+
+| Part | State today | Becomes final in |
+| --- | --- | --- |
+| Campus views and camera presets | Preview. Each is a still picture you can pan and zoom, with a blend between them. No camera moves through a 3D scene | 7B, 7C, 8B |
+| Pan, zoom, recenter, fullscreen, search, panels, layer switches | Working | Kept |
+| Moving cars | Preview. Sprites that follow the drawn roads | 8B |
+| Driving and walking routes | Preview. Drawn by hand on the conceptual campus | 7A, 7C |
+| Sensor waves, network lines, data flow | Preview animation. No sensor exists | 8A |
+| Scenario selection, play, pause, restart, scenes, speed, scrubbing, keyboard | Working. They drive a fixed script, not a simulation | 8B |
+| Parking figures in a scenario | Staged changes on top of the shared parking data | 6B |
+| Traffic density, time of day, occupancy, arrivals, departures, sensor connection | Preview. They change the picture and the staged figures of this page only | 6B, 8A |
+| Zoom, camera speed, focus target, transition length | Preview, applied to the stills | 8B |
+| Camera angle | Stored only. Labelled "From Phase 8" on screen | 8B |
+| Overlays, presenting, recording mode | Working. ParkSync hides its controls and does not record video | Kept |
+
+### Connecting the later phases
+
+- **Geography and 3D (Phase 7).** Provide a `CampusScene` (`src/campus/types.ts`) with real positions, roads, areas and routes. Replace `ShotLayer` with a live camera that supplies the same 3 × 4 camera matrix. Markers, routes, cars and sensors are projected through that matrix and stay as they are.
+- **Simulation (6B, 8A).** `useScenarioAreas` (`src/showcase/useDirector.ts`) is the only place that stages figures. Replace it with the engine's output. The active scenario, playback state and speed already live in the shared `useParkSyncStore`.
+- **Application overlay.** `ParkingScenarioContext` passes the staged figures to `useParkingData`. Remove it when the engine writes to the shared store, because the phone will then read the same state as `/app`.
+- **Cinematics (8B, 8C).** Scenes are plain data in `src/showcase/data/scenarios.ts`. Each names a camera preset, a target, changes, an event and a phone screen.
+
+### Assets still needed for Phase 7
+
+| Asset | Needed |
+| --- | --- |
+| Campus boundary, roads and footpaths | GeoJSON or OSM extract in WGS84, with one-way streets and entrances |
+| Building footprints and heights | GeoJSON polygons, with a height or number of floors |
+| Nine landmark models | glTF (`.glb`), metres, Y up, origin at ground centre, about 50,000 triangles and one 2048 px texture set each. Reference photographs from four sides if no model exists |
+| Terrain | Height map or contour lines at 5 m or better |
+| Parking areas | Verified outline, entrance, bay count, bay positions where they exist, and who may park |
+| Permission | Confirmation that UM names, building likenesses and photographs may be used |
+
+### Known limits
+
+1. The campus is conceptual. Positions and distances do not describe Universiti Malaya.
+2. Vehicle movement shows only in the two wide views, because the close-up stills already contain parked cars.
+3. The landscaping layer can be switched off only in the campus overview.
+4. Some walking lines cross a building or the pond, as in 6A.2b.
+5. Below 1024 px, Director Mode keeps scenarios, playback and recording, and recommends a larger screen for the other controls.
+6. The number of parked cars in a still is not the number in the data. Only Faculty zone A has a second still that shows it full.
+7. iPhone Safari does not allow a page to go fullscreen, so that button is hidden there. Recording mode still works.
+
+---
+
+## Part 6A.2b — Parking application UI/UX ✅
+
+Built on `design-refinement` and approved on 29 December 2026:
 
 - [x] Introduction at `/app`, then role and vehicle selection at `/app/start`. The landing page's main buttons open `/app/start` directly.
 - [x] Map home with search, nine destinations, type filters, legend, zoom, recenter and preferences.
@@ -72,7 +130,7 @@ Built on `design-refinement` and approved on 29 December 2026:
 
 Notes:
 
-1. `/campus`, `/showcase` and the 404 page keep their layouts. They pick up the new colours through legacy token names in `tokens.css`, to be removed as those pages are redesigned.
+1. The 404 page keeps its layout. It picks up the new colours through legacy token names in `tokens.css`, to be removed when it is redesigned.
 2. The demo zones in `src/data/demoZones.ts` are placeholders until the simulation engine (6B). The application reuses them.
 3. The navigation search control opens the campus map at `/app/map`.
 

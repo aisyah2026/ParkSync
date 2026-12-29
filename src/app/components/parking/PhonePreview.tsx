@@ -9,7 +9,7 @@ const SCREEN = { width: 390, height: 844 }
  * transparent screen, and `device-phone.json` says where its corners are, so
  * replacement artwork only needs new corner positions.
  */
-export function PhonePreview({ children }: { children: ReactNode }) {
+export function PhonePreview({ children, tight = false }: { children: ReactNode; /** Trims the empty space around the phone. */ tight?: boolean }) {
   const { topLeft, topRight, bottomLeft, width, height } = frame
   const [x0, y0] = topLeft as [number, number]
   const matrix = [
@@ -18,7 +18,7 @@ export function PhonePreview({ children }: { children: ReactNode }) {
     x0, y0,
   ].join(' ')
   return (
-    <svg viewBox={`0 0 ${width} ${height}`} className="h-auto w-full overflow-visible" aria-hidden="true">
+    <svg viewBox={tight ? '222 100 660 1300' : `0 0 ${width} ${height}`} className="h-auto w-full overflow-visible" aria-hidden="true">
       <g transform={`matrix(${matrix})`}>
         <foreignObject width={SCREEN.width} height={SCREEN.height} style={{ borderRadius: 52, overflow: 'hidden' }}>
           <div className="relative overflow-hidden rounded-[52px] bg-powder font-body text-navy" style={SCREEN}>{children}</div>

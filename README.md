@@ -42,14 +42,14 @@ npm run lint      # Lint with oxlint
 | Route | Purpose | Status |
 | --- | --- | --- |
 | `/` | Landing page introducing ParkSync and the three experiences | ✅ Redesigned and approved (Part 6A.2a) |
-| `/app` | Introduction to the parking assistant | Designed (Part 6A.2b), awaiting design approval |
+| `/app` | Introduction to the parking assistant | ✅ Designed and approved (Part 6A.2b) |
 | `/app/start` | Role and vehicle selection | Designed, saves preferences |
 | `/app/map` | Campus map and destination search | Designed, demonstration data |
 | `/app/parking/:destinationId` | Parking results | Designed, demonstration data |
 | `/app/parking/:destinationId/:areaId` | Parking details and predictions | Designed, demonstration data |
 | `…/bays`, `…/drive`, `…/parked`, `…/walk`, `…/arrived` | Bay choice, navigation and arrival | Designed, demonstration data |
-| `/campus` | Interactive 3D campus | Placeholder (Part 7) |
-| `/showcase` | Director Mode — cinematic scenes & controls | Placeholder (Part 8) |
+| `/campus` | Interactive Campus: views, landmarks, parking and layers | Designed (Part 6A.2c), awaiting design approval. Conceptual stills until Part 7 |
+| `/showcase` | Director Mode — scenarios, camera, timeline and recording mode | Designed (Part 6A.2c), awaiting design approval. Preview playback until Part 8 |
 | `*` | 404 fallback | ✅ Implemented |
 
 Routing uses `BrowserRouter` and will need a Vercel rewrite (`/.*` → `/index.html`) at deployment so direct navigation and refreshes work.
@@ -70,8 +70,8 @@ parksync/
 │   │   └── components/   # Reusable UI library & AppShell
 │   │       ├── landing/  # Landing page sections
 │   │       └── map/ overlay/ navigation/ parking/  # Parking application components
-│   ├── campus/           # 3D campus modules (Part 7)
-│   ├── showcase/         # Cinematic showcase modules (Part 8)
+│   ├── campus/           # Interactive Campus: scene data, viewport, layers, panels
+│   ├── showcase/         # Director Mode: scenarios, playback, overlays, phone
 │   ├── simulation/       # Occupancy/sensor simulation engine (Part 6B)
 │   ├── stores/           # Zustand shared state
 │   ├── data/             # Placeholder data (demo/ holds the parking application data)
@@ -90,7 +90,7 @@ parksync/
 
 ## Current implementation status
 
-**Part 6A.2b — Parking application interface (awaiting design approval).** The foundation (6A) and the landing page (6A.2a) are complete. See `docs/DEVELOPMENT_PROGRESS.md` for the full roadmap.
+**Part 6A.2c — Interactive Campus and Director Mode (awaiting design approval).** The foundation (6A), the landing page (6A.2a) and the parking application (6A.2b) are complete. See `docs/DEVELOPMENT_PROGRESS.md` for the full roadmap.
 
 - Project scaffolded with Vite + React + TypeScript + Tailwind CSS v4.
 - Soft Cloud Mobility design system in `src/theme/`: `tokens.css` (colour, type, gradients, shadows, radii, spacing, glass, timings), `effects.css` (surfaces), `motion.css` (animation) and `index.ts` (TypeScript mirror). `src/index.css` exposes the tokens to Tailwind and sets the breakpoints.
@@ -101,9 +101,10 @@ parksync/
 - Zustand store with LocalStorage persistence of user preferences (`parksync-preferences` key).
 - Branding: approved ParkSync logo in `public/branding/`.
 - Parking application under `/app`: a complete, clickable journey on demonstration data, read through `src/hooks/useParkingData.ts`.
+- Interactive Campus at `/campus` and Director Mode at `/showcase`, on conceptual stills in `public/images/campus/`. `docs/DEVELOPMENT_PROGRESS.md` lists which controls work and which are previews.
 - Landing page artwork in `public/images/landing/`, rendered from the Blender scenes in `tools/illustrations/`.
 
-**Not yet implemented:** occupancy simulation engine, 3D campus, IoT simulations, cinematic showcase, and the real recommendation, prediction and routing logic behind the application screens.
+**Not yet implemented:** occupancy simulation engine, live 3D campus and camera movement, IoT simulations, and the real recommendation, prediction and routing logic behind the application screens.
 
 ## Simulation & data limitations
 

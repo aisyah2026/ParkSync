@@ -1,0 +1,70 @@
+import type { UserRole, VehicleType } from '../types'
+
+export type ScenarioId = 'normal' | 'peak' | 'full' | 'sensor' | 'iot' | 'journey' | 'compare'
+
+export type CameraPresetId = 'aerial' | 'isometric' | 'landmark' | 'area' | 'follow' | 'street' | 'bay' | 'sensor' | 'flythrough'
+
+export interface CameraShot {
+  preset: CameraPresetId
+  /** Destination id for the landmark orbit, area id for the parking close-up. */
+  target?: string
+}
+
+/** A staged change to one area. Anything not listed keeps the shared figure. */
+export type AreaChange = { occupied: number } | { share: number } | 'full' | 'unverified'
+
+export type FlowStage = 0 | 1 | 2 | 3 | 4 | 5
+
+export type PhoneScreen =
+  | 'search' | 'map' | 'update' | 'recommendation' | 'bay' | 'navigate' | 'full' | 'unverified' | 'parked' | 'walk' | 'arrived'
+
+export type Pillar = 'human' | 'sustainability' | 'resilience'
+
+/** One scene of a scenario. Everything on screen follows from the scene that is playing. */
+export interface Scene {
+  /** Start, in seconds. */
+  at: number
+  title: string
+  /** One or two short sentences, shown as the caption. */
+  caption: string
+  shot: CameraShot
+  /** Merged over the changes of earlier scenes. */
+  changes?: Record<string, AreaChange>
+  /** Area shown on the information overlay. */
+  areaId?: string
+  route?: { kind: 'driving' | 'walking'; areaId: string; from?: number; to?: number }
+  /** What the close-up sensor reports. */
+  detection?: 'free' | 'occupied' | 'offline'
+  /** Line for the event list, when a sensor or a parking event happens here. */
+  event?: { kind: 'parking' | 'sensor' | 'data' | 'driver'; text: string }
+  flow?: FlowStage
+  phone?: PhoneScreen
+  pillar?: Pillar
+}
+
+/**
+ * A scenario is plain data. Phase 8 can run the same definition through the
+ * simulation engine: `changes` become events, `shot` becomes a camera move.
+ */
+export interface Scenario {
+  id: ScenarioId
+  number: number
+  name: string
+  summary: string
+  seconds: number
+  /** Minutes after midnight. */
+  clock: number
+  /** 0 to 1. */
+  traffic: number
+  destinationId: string
+  areaId: string
+  /** Area the driver goes to when it is not the first choice. */
+  alternativeId?: string
+  role: UserRole
+  vehicle: VehicleType
+  thumb: string
+  scenes: Scene[]
+}
+
+export type OverlayId = 'brand' | 'title' | 'availability' | 'sensors' | 'route' | 'industry' | 'disclosure'
+export type TrackId = 'camera' | 'vehicles' | 'parking' | 'sensors' | 'data' | 'app' | 'transitions' | 'text'

@@ -10,6 +10,10 @@ interface JourneyPanelProps {
   backTo?: string
   backLabel?: string
   children: ReactNode
+  /** Ends the side panel after its content instead of at the bottom edge. */
+  fit?: boolean
+  /** Extra control at the end of the heading row. */
+  action?: ReactNode
   /** Actions that stay visible while the content scrolls. */
   footer?: ReactNode
   /** Sheet position, held by the map layout so the map can make room. */
@@ -23,7 +27,7 @@ const order: SheetSnap[] = ['peek', 'half', 'full']
  * Floating side panel on tablet and desktop, bottom sheet on phones. The sheet
  * snaps to three heights by drag, by tapping the handle, or with arrow keys.
  */
-export function JourneyPanel({ title, eyebrow, backTo, backLabel = 'Back', children, footer, snap, onSnapChange }: JourneyPanelProps) {
+export function JourneyPanel({ title, eyebrow, backTo, backLabel = 'Back', children, action, footer, fit = false, snap, onSnapChange }: JourneyPanelProps) {
   const side = useSidePanels()
   const drag = useRef<{ y: number; height: number; moved: boolean } | null>(null)
   const sheet = useRef<HTMLElement>(null)
@@ -49,16 +53,17 @@ export function JourneyPanel({ title, eyebrow, backTo, backLabel = 'Back', child
           <ArrowLeft size={22} strokeWidth={2.5} aria-hidden="true" />
         </Link>
       )}
-      <div className="min-w-0">
+      <div className="min-w-0 flex-1">
         {eyebrow && <p className="text-sm text-ink">{eyebrow}</p>}
         <h1 className="font-heading text-xl leading-tight font-extrabold tracking-tight text-balance md:text-[1.4rem]">{title}</h1>
       </div>
+      {action}
     </div>
   )
 
   if (side) {
     return (
-      <section aria-label={title} className="ps-panel ps-enter absolute top-[calc(var(--ps-appbar)+1.75rem)] bottom-4 left-4 z-30 flex w-[var(--ps-panel-width)] flex-col overflow-hidden rounded-card">
+      <section aria-label={title} className={`ps-panel ps-enter absolute top-[calc(var(--ps-appbar)+1.75rem)] left-4 ${fit ? 'max-h-[calc(100dvh-var(--ps-appbar)-2.75rem)]' : 'bottom-4'} z-30 flex w-[var(--ps-panel-width)] flex-col overflow-hidden rounded-card`}>
         <header className="px-5 pt-5 pb-3">{heading}</header>
         <div className="ps-scroll min-h-0 flex-1 overflow-y-auto px-5 pb-5">{children}</div>
         {footer && <footer className="border-t border-line bg-white/60 p-4">{footer}</footer>}
@@ -76,7 +81,7 @@ export function JourneyPanel({ title, eyebrow, backTo, backLabel = 'Back', child
       <header
         className="shrink-0 cursor-grab touch-none px-5 pb-3"
         onPointerDown={(event) => {
-          if ((event.target as HTMLElement).closest('a')) return
+          if ((event.target as HTMLElement).closest('a, button:not([data-handle])')) return
           event.currentTarget.setPointerCapture(event.pointerId)
           drag.current = { y: event.clientY, height: sheet.current?.offsetHeight ?? 0, moved: false }
         }}

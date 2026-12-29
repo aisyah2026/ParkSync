@@ -72,10 +72,11 @@ POND=cat([(29.4,14.6),(31.8,14.3),(33.8,15.2),(34.4,16.8),(32.6,17.2),(30.4,16.4
 poly(POND,0,.03,'water'); ribbon(cat([(29.1,14.3),(31.8,13.95),(34.2,15.0),(34.8,17.1),(32.6,17.6),(30.1,16.7)],12,True),.22,.025,'walk'); keep(28.8,13.8,35,17.8)
 
 # ---------- Parking ----------
+LOTS=[]    # ground outline of every parking area, in the order of Z
 COL=['cwhite','cblue','csilver','cwhite','cpink','cnavy','cwhite']
 def lot(x,y,n,rows=2,bay=.42,dep=.8,gap=.7,fill=.6,bike=False):
     w=n*bay; H=dep*rows+gap*(rows//2); plate(x-.3,y-.3,x+w+.3,y+H+.3,0,.035,'walk',.2,0); plate(x-.18,y-.18,x+w+.18,y+H+.18,0,.055,'lot',.14,0); keep(x-.5,y-.5,x+w+.5,y+H+.5)
-    L=[]; ys=[]; yy=y
+    L=[]; ys=[]; yy=y; LOTS.append([(x-.18,y-.18),(x+w+.18,y-.18),(x+w+.18,y+H+.18),(x-.18,y+H+.18)])
     for q in range(rows): ys.append(yy); yy+=dep+(gap if q%2==0 else 0)
     for q,y0 in enumerate(ys):
         L+=[(x+i*bay-.012,y0,.05,x+i*bay+.012,y0+dep,.063) for i in range(n+1)]
@@ -87,16 +88,22 @@ Z['demo-faculty-a']=lot(28.4,6.5,7,2,fill=.45); Z['demo-um-central']=lot(29.8,18
 Z['demo-chancellery-court']=lot(14.6,6.0,7,2,fill=.6); Z['demo-law']=lot(14.7,21.6,8,2,fill=1); Z['demo-kk2']=lot(13.6,27.9,5,2,fill=.6)
 Z['demo-ppum']=lot(42.4,10.2,8,2,fill=.8); Z['demo-sports']=lot(33.6,-3.4,9,2,fill=.35)
 Z['demo-moto-central']=lot(22.6,14.9,9,1,.3,.6,.1,.6,True); Z['demo-moto-fsktm']=lot(24.0,4.55,9,1,.3,.6,.1,.4,True); Z['demo-moto-north']=lot(22.4,24.3,8,1,.3,.55,.1,.4,True)
+def outline(P,h):
+    L=[]; R=[]
+    for i,p in enumerate(P):
+        a=P[max(0,i-1)]; b=P[min(len(P)-1,i+1)]; d=Vector((b[0]-a[0],b[1]-a[1])).normalized(); L.append((p[0]-d.y*h,p[1]+d.x*h)); R.append((p[0]+d.y*h,p[1]-d.x*h))
+    return L+R[::-1]
 def road_bays(P,i0,i1,side,off,fill):
     seg=P[i0:i1]; pts=[]
     for a,b in zip(seg,seg[1:]):
         d=Vector((b[0]-a[0],b[1]-a[1])).normalized(); n=Vector((-d.y,d.x))*side; c=Vector(((a[0]+b[0])/2,(a[1]+b[1])/2)); q=c+n*off; pts.append((q.x,q.y)); 
         if r.random()<fill: car(q.x,q.y,math.degrees(math.atan2(d.y,d.x)),r.choice(COL),.66,.055)
-    ribbon(pts,.62,.05,'lot'); keep(min(p[0] for p in pts)-.4,min(p[1] for p in pts)-.4,max(p[0] for p in pts)+.4,max(p[1] for p in pts)+.4); return pts[len(pts)//2]
+    ribbon(pts,.62,.05,'lot'); LOTS.append(outline(pts,.31)); keep(min(p[0] for p in pts)-.4,min(p[1] for p in pts)-.4,max(p[0] for p in pts)+.4,max(p[1] for p in pts)+.4); return pts[len(pts)//2]
 Z['demo-dtc-loop']=road_bays(STREETS[0],16*6+2,16*7-1,-1,.98,.7)
 Z['demo-lakeside']=road_bays(STREETS[1],16*3-1,16*4-6,1,.92,.5)
 
 # ---------- Planting and traffic ----------
+TRAFFIC=[]
 P=[]
 def free(x,y,m=.45): return nearroad(x,y)>1.15 and not any(a-m<x<c+m and b-m<y<d+m for a,b,c,d in BLOCK)
 def plant(area,n,sm,sM,gap):
@@ -121,7 +128,7 @@ for _ in range(26):     # second lawn tone
     x,y,e=r.uniform(-8,52),r.uniform(-8,38),r.uniform(1.5,3.5)
     if free(x,y): poly([(x+e*(1+.18*math.sin(3*q/6+x))*math.cos(q/6.3662),y+e*.7*math.sin(q/6.3662)) for q in range(40)],-.1,.006+_*.0002,'grass2')
 for i,(q,j) in enumerate(((0,20),(0,45),(0,70),(1,10),(1,40),(2,12),(2,52),(3,20),(5,16))):
-    Q=STREETS[q]; a,b=Q[j],Q[j+1]; d=Vector((b[0]-a[0],b[1]-a[1])).normalized(); car(a[0]+d.y*.26,a[1]-d.x*.26,math.degrees(math.atan2(d.y,d.x))+180,COL[i%7],.7,.05)
+    Q=STREETS[q]; a,b=Q[j],Q[j+1]; d=Vector((b[0]-a[0],b[1]-a[1])).normalized(); TRAFFIC.append(car(a[0]+d.y*.26,a[1]-d.x*.26,math.degrees(math.atan2(d.y,d.x))+180,COL[i%7],.7,.05))
 
 # ---------- Illustrative routes (authoring only, not app logic) ----------
 key=lambda p:(round(p[0],2),round(p[1],2)); G={}

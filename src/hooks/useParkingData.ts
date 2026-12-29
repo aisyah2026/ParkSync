@@ -1,9 +1,10 @@
-import { useMemo } from 'react'
+import { useContext, useMemo } from 'react'
 import { demoAreas, withPreview } from '../data/demo/areas'
 import { conceptMap } from '../data/demo/conceptMap'
 import { nearbyAreas } from '../data/demo/nearby'
 import { useDesignPreviewStore } from '../stores/useDesignPreviewStore'
 import { useParkSyncStore } from '../stores/useParkSyncStore'
+import { ParkingScenarioContext } from './ParkingScenarioContext'
 import type { ParkingArea, ParkingOption } from '../types/parkingView'
 import { hasSpace, permits } from '../utils/availability'
 
@@ -13,11 +14,13 @@ import { hasSpace, permits } from '../utils/availability'
  * component imports the demonstration figures directly.
  */
 export function useParkingAreas(): ParkingArea[] {
+  const scenario = useContext(ParkingScenarioContext)
   const changes = useDesignPreviewStore((state) => state.changes)
-  return useMemo(
+  const areas = useMemo(
     () => demoAreas.map((area) => (changes[area.id] ? withPreview(area, changes[area.id]!) : area)),
     [changes],
   )
+  return scenario?.areas ?? areas
 }
 
 export function useParkingArea(id: string | undefined) {
@@ -34,8 +37,11 @@ export { drivingSteps, navigationScenes, walkingSteps } from '../data/demo/navig
 /** Areas that accept the driver's role and vehicle. */
 export function useSuitableAreas() {
   const areas = useParkingAreas()
-  const role = useParkSyncStore((state) => state.userRole)
-  const vehicle = useParkSyncStore((state) => state.vehicleType)
+  const scenario = useContext(ParkingScenarioContext)
+  const storedRole = useParkSyncStore((state) => state.userRole)
+  const storedVehicle = useParkSyncStore((state) => state.vehicleType)
+  const role = scenario?.role ?? storedRole
+  const vehicle = scenario?.vehicle ?? storedVehicle
   return useMemo(
     () => areas.filter((area) => area.vehicleTypes.includes(vehicle) && permits(area.permissions, role)),
     [areas, role, vehicle],
