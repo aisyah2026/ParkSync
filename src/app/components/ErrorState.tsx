@@ -14,7 +14,7 @@ export function ErrorState({
 }: ErrorStateProps) {
   return (
     <div
-      className="flex flex-col items-center justify-center gap-3 rounded-[var(--ps-radius-lg)] border border-[#ED4D6E33] bg-[#ED4D6E0D] py-16 text-center"
+      className="flex flex-col items-center justify-center gap-3 rounded-[var(--ps-radius-lg)] border border-rose/20 bg-[var(--ps-tint-rose)] py-16 text-center"
       role="alert"
     >
       <AlertTriangle className="text-[var(--ps-bold-pink)]" size={28} aria-hidden="true" />

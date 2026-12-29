@@ -1,0 +1,101 @@
+/* Motion primitives. Timings come from tokens.css. */
+
+@keyframes ps-float {
+  50% { transform: translateY(-10px); }
+}
+@keyframes ps-float-delayed {
+  50% { transform: translateY(8px); }
+}
+@keyframes ps-drift {
+  50% { transform: translateX(var(--ps-drift-distance, 34px)); }
+}
+@keyframes ps-pin {
+  50% { transform: translateY(-5%); }
+}
+@keyframes ps-pulse-ring {
+  0% { transform: scale(0.45); opacity: 0; }
+  25% { opacity: 0.85; }
+  100% { transform: scale(1.35); opacity: 0; }
+}
+@keyframes ps-rise {
+  from { opacity: 0; transform: translateY(26px); }
+}
+@keyframes ps-draw {
+  from { stroke-dashoffset: 1; }
+}
+@keyframes ps-flow {
+  from { stroke-dashoffset: 1.14; }
+  to { stroke-dashoffset: 0.14; }
+}
+@keyframes ps-dash {
+  to { stroke-dashoffset: -48; }
+}
+
+.ps-float { animation: ps-float var(--ps-duration-float) var(--ps-ease-soft) infinite; }
+.ps-float-delayed { animation: ps-float-delayed calc(var(--ps-duration-float) * 1.2) var(--ps-ease-soft) -2s infinite; }
+.ps-drift { animation: ps-drift var(--ps-duration-drift) var(--ps-ease-soft) infinite; }
+.ps-pin { animation: ps-pin 4.2s var(--ps-ease-soft) infinite; }
+.ps-pulse-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ps-pulse-ring 3.2s ease-out infinite backwards;
+}
+.ps-route-draw {
+  stroke-dasharray: 1;
+  animation: ps-draw 2.2s 0.5s var(--ps-ease-out) backwards;
+}
+.ps-route-flow {
+  stroke-dasharray: 0.14 1;
+  animation: ps-flow var(--ps-duration-route) linear 2.4s infinite backwards;
+}
+.ps-route-dash {
+  stroke-dasharray: 10 14;
+  animation: ps-dash 3.4s linear infinite;
+}
+
+/* Page-load entrance. Set --ps-delay to stagger. */
+.ps-rise { animation: ps-rise var(--ps-duration-entrance) var(--ps-delay, 0s) var(--ps-ease-out) backwards; }
+.ps-rise-1 { --ps-delay: 0.05s; }
+.ps-rise-2 { --ps-delay: 0.14s; }
+.ps-rise-3 { --ps-delay: 0.23s; }
+.ps-rise-4 { --ps-delay: 0.32s; }
+.ps-rise-5 { --ps-delay: 0.41s; }
+
+/* Scroll entrance, driven by the Reveal component. */
+.ps-reveal {
+  opacity: 0;
+  transform: translateY(34px);
+  transition:
+    opacity var(--ps-duration-entrance) var(--ps-delay, 0s) var(--ps-ease-out),
+    transform var(--ps-duration-entrance) var(--ps-delay, 0s) var(--ps-ease-out);
+}
+.ps-reveal[data-visible='true'] {
+  opacity: 1;
+  transform: none;
+}
+
+/* Pointer parallax: layers move by --ps-depth pixels at the frame edge. */
+.ps-parallax {
+  transform: translate3d(
+    calc(var(--ps-px, 0) * var(--ps-depth, 0) * 1px),
+    calc(var(--ps-py, 0) * var(--ps-depth, 0) * 1px),
+    0
+  );
+  transition: transform 700ms var(--ps-ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ps-float,
+  .ps-float-delayed,
+  .ps-drift,
+  .ps-pin,
+  .ps-pulse-ring,
+  .ps-route-draw,
+  .ps-route-dash,
+  .ps-rise {
+    animation: none;
+  }
+  .ps-route-flow { display: none; }
+  .ps-reveal { opacity: 1; transform: none; transition: none; }
+  .ps-parallax { transform: none; transition: none; }
+}

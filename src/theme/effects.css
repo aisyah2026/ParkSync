@@ -1,0 +1,53 @@
+/* Surface treatments shared by every ParkSync experience. */
+
+.ps-page {
+  width: 100%;
+  max-width: calc(var(--ps-page-max) + var(--ps-page-gutter) * 2);
+  margin-inline: auto;
+  padding-inline: var(--ps-page-gutter);
+}
+
+.ps-atmosphere {
+  background: var(--ps-gradient-atmosphere);
+}
+
+.ps-glass {
+  background: var(--ps-gradient-glass);
+  border: 1.5px solid var(--ps-glass-border);
+  box-shadow: var(--ps-shadow-md), var(--ps-shadow-inset);
+  -webkit-backdrop-filter: blur(var(--ps-glass-blur)) saturate(1.3);
+  backdrop-filter: blur(var(--ps-glass-blur)) saturate(1.3);
+}
+
+/* Raised, softly lit tile that holds an icon. */
+.ps-tile {
+  background: var(--ps-gradient-tile);
+  border: 1.5px solid var(--ps-white);
+  box-shadow: var(--ps-shadow-sm), var(--ps-shadow-inset);
+}
+
+/* Recessed pill for search fields and tags. */
+.ps-well {
+  background: rgb(255 255 255 / 0.5);
+  border: 1.5px solid var(--ps-sky);
+  box-shadow: inset 0 1px 3px rgb(120 152 208 / 0.14);
+}
+
+.ps-ink-gradient {
+  background: var(--ps-gradient-ink);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Clouds dissolve into the sky at their base. */
+.ps-cloud {
+  -webkit-mask-image: linear-gradient(to bottom, #000 45%, rgb(0 0 0 / 0.28) 100%);
+  mask-image: linear-gradient(to bottom, #000 45%, rgb(0 0 0 / 0.28) 100%);
+}
+
+/* The skyline melts into the page at its edges and base. */
+.ps-fade-base {
+  -webkit-mask-image: linear-gradient(to bottom, #000 80%, transparent 91%);
+  mask-image: linear-gradient(to bottom, #000 80%, transparent 91%);
+}

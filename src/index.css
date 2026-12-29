@@ -1,6 +1,43 @@
 @import "tailwindcss";
+@import "./theme/effects.css";
+@import "./theme/motion.css";
 
-/* ParkSync global base styles. Design tokens live in theme/tokens.css. */
+/* Exposes the design tokens in theme/tokens.css as Tailwind utilities. */
+@theme inline {
+  --color-cloud: var(--ps-cloud);
+  --color-powder: var(--ps-powder);
+  --color-sky-soft: var(--ps-sky);
+  --color-royal: var(--ps-royal);
+  --color-royal-deep: var(--ps-royal-deep);
+  --color-rose: var(--ps-rose);
+  --color-rose-deep: var(--ps-rose-deep);
+  --color-navy: var(--ps-navy);
+  --color-ink: var(--ps-text-secondary);
+  --color-ink-muted: var(--ps-text-muted);
+  --color-line: var(--ps-border);
+  --font-heading: var(--ps-font-heading);
+  --font-body: var(--ps-font-body);
+  --text-display: var(--ps-text-display);
+  --text-title: var(--ps-text-title);
+  --text-subtitle: var(--ps-text-subtitle);
+  --text-lead: var(--ps-text-lead);
+  --radius-card: var(--ps-radius-lg);
+  --radius-panel: var(--ps-radius-xl);
+  --shadow-soft: var(--ps-shadow-sm);
+  --shadow-float: var(--ps-shadow-md);
+  --shadow-lift: var(--ps-shadow-lg);
+  --shadow-action: var(--ps-shadow-action);
+}
+
+/* Responsive breakpoints. Media queries need literals, so they live here. */
+@theme {
+  --breakpoint-sm: 40rem;
+  --breakpoint-md: 48rem;
+  --breakpoint-lg: 64rem;
+  --breakpoint-xl: 80rem;
+  --breakpoint-2xl: 96rem;
+}
+
 html {
   scroll-behavior: smooth;
 }
@@ -13,96 +50,13 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* ---------- Motion primitives (respects prefers-reduced-motion) ---------- */
-
-@keyframes ps-float {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-8px);
-  }
+:focus-visible {
+  outline: 3px solid var(--ps-royal);
+  outline-offset: 3px;
 }
-
-@keyframes ps-float-delayed {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(6px);
-  }
-}
-
-@keyframes ps-dash {
-  to {
-    stroke-dashoffset: -24;
-  }
-}
-
-@keyframes ps-pulse-ring {
-  0% {
-    transform: scale(0.6);
-    opacity: 0.7;
-  }
-  100% {
-    transform: scale(1.6);
-    opacity: 0;
-  }
-}
-
-@keyframes ps-rise {
-  from {
-    opacity: 0;
-    transform: translateY(18px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.ps-float {
-  animation: ps-float 5s ease-in-out infinite;
-}
-
-.ps-float-delayed {
-  animation: ps-float-delayed 6s ease-in-out 1.2s infinite;
-}
-
-.ps-route-dash {
-  stroke-dasharray: 6 6;
-  animation: ps-dash 1.4s linear infinite;
-}
-
-.ps-pulse-ring {
-  transform-origin: center;
-  animation: ps-pulse-ring 2.4s ease-out infinite;
-}
-
-.ps-rise {
-  opacity: 0;
-  animation: ps-rise 0.7s ease-out forwards;
-}
-
-.ps-rise-1 { animation-delay: 0.05s; }
-.ps-rise-2 { animation-delay: 0.15s; }
-.ps-rise-3 { animation-delay: 0.25s; }
-.ps-rise-4 { animation-delay: 0.35s; }
-.ps-rise-5 { animation-delay: 0.5s; }
 
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
-  }
-  .ps-float,
-  .ps-float-delayed,
-  .ps-route-dash,
-  .ps-pulse-ring,
-  .ps-rise {
-    animation: none;
-    opacity: 1;
-    transform: none;
   }
 }

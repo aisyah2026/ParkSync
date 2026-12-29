@@ -31,3 +31,7 @@ dist-ssr
 # Vite cache & test coverage
 .vite/
 coverage/
+
+# Blender render output
+tools/illustrations/out/
+__pycache__/

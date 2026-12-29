@@ -41,7 +41,7 @@ npm run lint      # Lint with oxlint
 
 | Route | Purpose | Status |
 | --- | --- | --- |
-| `/` | Landing page introducing ParkSync and the three experiences | ✅ Implemented (Part 6A) |
+| `/` | Landing page introducing ParkSync and the three experiences | ✅ Redesigned (Part 6A.2a), awaiting design approval |
 | `/app` | Driver-facing parking assistant | Placeholder (Part 6C–6D) |
 | `/campus` | Interactive 3D campus | Placeholder (Part 7) |
 | `/showcase` | Director Mode — cinematic scenes & controls | Placeholder (Part 8) |
@@ -62,6 +62,7 @@ parksync/
 │   ├── app/
 │   │   ├── pages/        # Route pages
 │   │   └── components/   # Reusable UI library & AppShell
+│   │       └── landing/  # Landing page sections
 │   ├── campus/           # 3D campus modules (Part 7)
 │   ├── showcase/         # Cinematic showcase modules (Part 8)
 │   ├── simulation/       # Occupancy/sensor simulation engine (Part 6B)
@@ -76,21 +77,23 @@ parksync/
 ├── docs/
 │   ├── PROJECT_SPEC.md
 │   └── DEVELOPMENT_PROGRESS.md
+├── tools/illustrations/  # Blender source for the 3D artwork
 └── tests/
 ```
 
 ## Current implementation status
 
-**Part 6A — Project foundation (complete).** See `docs/DEVELOPMENT_PROGRESS.md` for the full roadmap.
+**Part 6A.2a — Soft Cloud Mobility landing page and design system (awaiting design approval).** Part 6A, the project foundation, is complete. See `docs/DEVELOPMENT_PROGRESS.md` for the full roadmap.
 
 - Project scaffolded with Vite + React + TypeScript + Tailwind CSS v4.
-- Approved "Vibrant Transit" palette centralised in `src/theme/tokens.css` and `src/theme/index.ts`.
+- Soft Cloud Mobility design system in `src/theme/`: `tokens.css` (colour, type, gradients, shadows, radii, spacing, glass, timings), `effects.css` (surfaces), `motion.css` (animation) and `index.ts` (TypeScript mirror). `src/index.css` exposes the tokens to Tailwind and sets the breakpoints.
 - Typography: Manrope (headings) and Inter (body) with system fallbacks.
 - Four routes configured with React Router + 404 fallback.
-- Reusable UI components: BrandLogo, Button, Card, Badge, StatusIndicator, PageHeader, AppShell, LoadingState, EmptyState, ErrorState.
+- Reusable UI components: BrandLogo, LogoMark, Button, ButtonLink, GlassPanel, IconTile, ParkingBadge, MapPin, Cloud, Reveal, Card, Badge, StatusIndicator, PageHeader, AppShell, LoadingState, EmptyState, ErrorState.
 - Shared domain types in `src/types/index.ts`.
 - Zustand store with LocalStorage persistence of user preferences (`parksync-preferences` key).
-- Branding: temporary typographic logo mark + placeholder favicon in `public/branding/` — replace with the official logo asset.
+- Branding: approved ParkSync logo in `public/branding/`.
+- Landing page artwork in `public/images/landing/`, rendered from the Blender scenes in `tools/illustrations/`.
 
 **Not yet implemented:** occupancy simulation engine, application interface, 3D campus, IoT simulations, cinematic showcase, recommendations, predictions, navigation.
 

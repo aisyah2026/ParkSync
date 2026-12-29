@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | **6A** | Project foundation | ✅ Complete |
 | **6A.1** | Visual design refinement (Vibrant Transit execution) | ✅ Complete |
-| **6A.2a** | Claude visual redesign — design system & landing page (Soft Cloud Mobility) | ⬜ Upcoming (Claude handover) |
+| **6A.2a** | Claude visual redesign — design system & landing page (Soft Cloud Mobility) | 🟡 Built, awaiting design approval |
 | **6A.2b** | Claude visual redesign — parking application screens | ⬜ Upcoming (Claude handover) |
 | **6A.2c** | Claude visual redesign — Interactive Campus & Director Mode | ⬜ Upcoming (Claude handover) |
 | **6A.2d** | Claude visual redesign — responsive layouts, system states & polish | ⬜ Upcoming (Claude handover) |
@@ -24,6 +24,25 @@
 | 10 | Presentation production | ⬜ Not started |
 
 > **Design direction change (design v2.0):** The Vibrant Transit visual direction has been **superseded** by the **Soft Cloud Mobility** direction. The approved specification now lives in `DESIGN.md` (project root), with reference images in `docs/design-references/`. The stages 6A.2a–6A.2d above will be executed by Claude as part of the visual handover; functional development (6B onwards) resumes in ILMUcode afterwards.
+
+---
+
+## Part 6A.2a — Design system and landing page 🟡
+
+Built on `design-refinement`, awaiting design approval:
+
+- [x] Design tokens, surfaces, motion and breakpoints centralised for Soft Cloud Mobility.
+- [x] Approved logo in place of the temporary mark.
+- [x] Floating glass navigation and light footer in the shared `AppShell`.
+- [x] Landing page: hero, simulated availability, Interactive Campus, Director Mode, three steps, closing skyline.
+- [x] 3D artwork modelled and rendered for the project (`tools/illustrations/`).
+- [x] Reduced-motion support, keyboard focus styles, and layouts checked from 360 to 1920 px.
+
+Notes:
+
+1. `/app`, `/campus`, `/showcase` and the 404 page keep their layouts. They pick up the new colours through legacy token names in `tokens.css`, to be removed as those pages are redesigned.
+2. The demo zones in `src/data/demoZones.ts` are placeholders until the simulation engine (6B).
+3. The navigation search control opens `/app`, because destination search arrives in 6C.
 
 ---
 
