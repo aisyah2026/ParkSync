@@ -1,0 +1,108 @@
+@import "tailwindcss";
+
+/* ParkSync global base styles. Design tokens live in theme/tokens.css. */
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background-color: var(--ps-surface);
+  color: var(--ps-text-primary);
+  font-family: var(--ps-font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- Motion primitives (respects prefers-reduced-motion) ---------- */
+
+@keyframes ps-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes ps-float-delayed {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(6px);
+  }
+}
+
+@keyframes ps-dash {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+@keyframes ps-pulse-ring {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+
+@keyframes ps-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.ps-float {
+  animation: ps-float 5s ease-in-out infinite;
+}
+
+.ps-float-delayed {
+  animation: ps-float-delayed 6s ease-in-out 1.2s infinite;
+}
+
+.ps-route-dash {
+  stroke-dasharray: 6 6;
+  animation: ps-dash 1.4s linear infinite;
+}
+
+.ps-pulse-ring {
+  transform-origin: center;
+  animation: ps-pulse-ring 2.4s ease-out infinite;
+}
+
+.ps-rise {
+  opacity: 0;
+  animation: ps-rise 0.7s ease-out forwards;
+}
+
+.ps-rise-1 { animation-delay: 0.05s; }
+.ps-rise-2 { animation-delay: 0.15s; }
+.ps-rise-3 { animation-delay: 0.25s; }
+.ps-rise-4 { animation-delay: 0.35s; }
+.ps-rise-5 { animation-delay: 0.5s; }
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .ps-float,
+  .ps-float-delayed,
+  .ps-route-dash,
+  .ps-pulse-ring,
+  .ps-rise {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}

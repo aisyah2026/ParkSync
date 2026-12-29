@@ -1,0 +1,41 @@
+/* ParkSync design tokens — single source of truth for brand styling. */
+:root {
+  /* Vibrant Transit palette */
+  --ps-platinum: #eaebed;
+  --ps-soft-pink: #db6c79;
+  --ps-bold-pink: #ed4d6e;
+  --ps-cerulean: #086788;
+  --ps-blue-green: #07a0c3;
+
+  /* Semantic status colours */
+  --ps-status-available: #07a0c3;
+  --ps-status-occupied: #ed4d6e;
+  --ps-status-reserved: #086788;
+  --ps-status-restricted: #9ca3af;
+  --ps-status-unverified: #f59e0b;
+  --ps-status-success: #10b981;
+  --ps-status-warning: #f59e0b;
+  --ps-status-error: #ed4d6e;
+
+  /* Neutral text colours */
+  --ps-text-primary: #1f2937;
+  --ps-text-secondary: #4b5563;
+  --ps-text-muted: #6b7280;
+  --ps-text-on-brand: #ffffff;
+
+  /* Surfaces */
+  --ps-surface: #ffffff;
+  --ps-surface-alt: #f4f5f7;
+  --ps-border: #d9dbe0;
+
+  /* Typography */
+  --ps-font-heading: 'Manrope', 'Inter', system-ui, -apple-system, sans-serif;
+  --ps-font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Radii & shadows */
+  --ps-radius-sm: 0.375rem;
+  --ps-radius-md: 0.625rem;
+  --ps-radius-lg: 1rem;
+  --ps-shadow-sm: 0 1px 2px rgb(31 41 55 / 0.06), 0 1px 3px rgb(31 41 55 / 0.08);
+  --ps-shadow-md: 0 4px 6px rgb(31 41 55 / 0.05), 0 10px 15px rgb(31 41 55 / 0.08);
+}

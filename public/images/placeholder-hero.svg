@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+  <!-- Temporary landing/hero graphic: abstract stylised campus composition.
+       Replace with an official ParkSync/campus visual when available. -->
+  <rect width="640" height="360" fill="#EAEBED"/>
+  <circle cx="90" cy="70" r="140" fill="#07A0C3" opacity="0.15"/>
+  <circle cx="580" cy="320" r="180" fill="#ED4D6E" opacity="0.12"/>
+  <g opacity="0.9">
+    <rect x="120" y="200" width="90" height="70" rx="6" fill="#086788"/>
+    <rect x="230" y="160" width="110" height="110" rx="6" fill="#07A0C3"/>
+    <rect x="360" y="190" width="80" height="80" rx="6" fill="#086788"/>
+    <rect x="460" y="140" width="100" height="130" rx="6" fill="#ED4D6E" opacity="0.85"/>
+    <g fill="#EAEBED" opacity="0.7">
+      <rect x="140" y="215" width="12" height="12"/><rect x="165" y="215" width="12" height="12"/>
+      <rect x="250" y="180" width="12" height="12"/><rect x="275" y="180" width="12" height="12"/>
+      <rect x="250" y="205" width="12" height="12"/><rect x="275" y="205" width="12" height="12"/>
+      <rect x="480" y="160" width="12" height="12"/><rect x="505" y="160" width="12" height="12"/>
+      <rect x="480" y="185" width="12" height="12"/><rect x="505" y="185" width="12" height="12"/>
+    </g>
+  </g>
+  <rect x="0" y="278" width="640" height="10" fill="#086788" opacity="0.25"/>
+  <rect x="0" y="292" width="640" height="14" fill="#1F2937" opacity="0.15"/>
+</svg>

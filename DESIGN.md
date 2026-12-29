@@ -1,0 +1,304 @@
+# ParkSync — Visual Design Specification
+
+## 1. Design Status
+
+- Project: ParkSync
+- Institution: Universiti Malaya
+- Design version: 2.0
+- Visual direction: Soft Cloud Mobility
+- Appearance: Light mode
+- Current development stage: Part 6A.2 — Visual redesign
+
+This document supersedes the previous Vibrant Transit visual specification. All future visual development must follow this document and the approved reference images.
+
+## 2. Brand Identity
+
+Brand name: ParkSync
+
+Subtitle: Universiti Malaya
+
+Tagline: Find. Park. Navigate.
+
+Brand personality:
+
+- Approachable
+- Innovative
+- Intelligent
+- Futuristic
+- Calm
+- Premium
+- User-friendly
+
+Preserve the selected road-inspired P logo. Do not replace it with a generic parking or navigation icon.
+
+## 3. Approved Visual References
+
+The following images are stored in `docs/design-references/`:
+
+- `01-original-inspiration.png`: Original Smart GPS Navigation website inspiration.
+- `02-approved-landing-page.png`: Approved ParkSync landing page.
+- `03-approved-design-board.png`: Master reference for the complete website.
+- `04-parksync-logo.png`: Approved logo reference.
+
+The approved design board is the primary layout reference.
+
+The approved landing page and original inspiration establish the desired atmosphere, lighting, colour softness and visual depth.
+
+Where older references contain conflicting colour palettes, follow this document and the latest approved landing page.
+
+## 4. Colour Palette
+
+| Token | Colour | HEX |
+|---|---|---|
+| Cloud White | Main background | #EFF4FC |
+| Powder Blue | Atmospheric background | #DCE7F8 |
+| Sky Blue | Decorative surfaces | #B9CFF0 |
+| Royal Blue | Primary brand | #3975D5 |
+| Rose Pink | Action accent | #EF476F |
+| Midnight Navy | Primary text | #14284D |
+| White | Glass surfaces | #FFFFFF |
+
+These colours are provisional design tokens based on the approved visual references.
+
+Complementary shades may be introduced for gradients, shadows, highlights and accessible status indicators.
+
+All colours must be centralised in the theme configuration.
+
+## 5. Typography
+
+Headings: Manrope.
+
+Body and interface: Inter.
+
+Use confident headlines, clear hierarchy, comfortable spacing and readable supporting text.
+
+Avoid excessive text and unnecessarily dense layouts.
+
+## 6. Art Direction
+
+The website must maintain a soft, airy, cloud-inspired atmosphere.
+
+Required characteristics:
+
+- Powder-blue atmospheric gradients.
+- Soft white clouds.
+- Frosted glass surfaces.
+- Floating pill-shaped navigation bars.
+- Rounded buttons and cards.
+- Diffused shadows.
+- Gentle white highlights.
+- Floating information widgets.
+- Isometric miniature 3D illustrations.
+- Organic background shapes.
+- Layered visual compositions.
+- Soft blue and pink accents.
+- Generous but purposeful spacing.
+
+Avoid:
+
+- Flat grey backgrounds.
+- Harsh shadows.
+- Sharp rectangular layouts.
+- Generic administrative dashboard styling.
+- Excessive dark surfaces.
+- Excessive borders.
+- Repetitive card grids.
+- Oversaturated colours.
+- Large empty areas without visual purpose.
+- Generic stock illustrations.
+- Excessive visual clutter.
+
+## 7. Website Routes
+
+### Landing Page — /
+
+Include a floating navigation bar, brand identity, large headline, tagline, concise introduction, primary call-to-action and secondary demonstration action.
+
+The main visual focal point is an isometric smartphone containing a miniature university campus, navigation routes and floating parking information.
+
+Introduce the three main experiences and explain the benefits of ParkSync.
+
+### Parking Application — /app
+
+Provide a premium application introduction and the actual driver-facing interface.
+
+Required application screens:
+
+- User role selection.
+- Vehicle selection.
+- Campus map and destination search.
+- Recommended parking results.
+- Parking details.
+- Historical and arrival-time predictions.
+- Individual parking bay selection.
+- Navigation.
+- Parking-full notifications.
+- Unverified availability notifications.
+
+Prioritise map readability and ease of use.
+
+### Interactive Campus — /campus
+
+Provide an immersive miniature 3D campus introduction and exploration interface.
+
+Include:
+
+- Interactive campus viewport.
+- Landmark search.
+- Parking markers.
+- Camera controls.
+- Parking availability.
+- Parking area details.
+- Map legend.
+- Search and filtering.
+
+### Director Mode — /showcase
+
+Provide a cinematic simulation interface with:
+
+- Large preview viewport.
+- Scenario selection.
+- Playback controls.
+- Camera presets.
+- Simulation speed.
+- Occupancy event controls.
+- Sensor failure controls.
+- Overlay visibility.
+- Full-screen presentation.
+- Before-and-after comparison.
+
+The interface should resemble a professional creative production tool while maintaining the ParkSync design language.
+
+### System States
+
+Provide matching 404, loading, empty, error, full-parking and unverified-availability states.
+
+## 8. Campus Landmarks
+
+The prototype must support the following planned destinations:
+
+1. UM Chancellery.
+2. Dewan Tunku Canselor.
+3. UM Central.
+4. Faculty of Computer Science and Information Technology.
+5. Kolej Kediaman Kesepuluh.
+6. Kolej Kediaman Kedua.
+7. Pusat Perubatan Universiti Malaya (PPUM).
+8. UM Sports Centre.
+9. Faculty of Law.
+
+Actual geographical layouts, parking capacities and permissions require verification.
+
+PPUM parking may require separate access rules.
+
+## 9. Visual Assets
+
+Use high-quality, soft-lit, miniature 3D illustrations.
+
+Planned assets include:
+
+- Isometric smartphone campus illustration.
+- Floating smartphone application mockup.
+- Miniature university campus.
+- Landmark building illustrations.
+- Decorative clouds.
+- Parking markers.
+- Navigation graphics.
+- IoT visualisation elements.
+- Friendly system-state illustrations.
+
+Store reusable website assets in `public/images/` or `public/branding/`.
+
+Keep design reference images separate from production assets.
+
+Do not use entire reference screenshots as website backgrounds. Text, buttons and interactive controls must be actual frontend components.
+
+## 10. Motion Design
+
+Use gentle and sophisticated motion:
+
+- Slowly drifting clouds.
+- Floating illustrations.
+- Animated parking markers.
+- Animated navigation paths.
+- Soft entrance animations.
+- Smooth page transitions.
+- Subtle hover effects.
+- Gentle parallax.
+
+Respect reduced-motion preferences.
+
+Reserve extravagant cinematic effects for the 3D simulation and Director Mode.
+
+## 11. Reusable Components
+
+Maintain consistent components for:
+
+- Navigation bars.
+- Brand logo.
+- Primary and secondary buttons.
+- Glass cards.
+- Parking availability cards.
+- Search fields.
+- Status indicators.
+- Map markers.
+- Charts.
+- Notifications.
+- Dialogs.
+- Mobile navigation.
+- Loading and error states.
+
+Centralise design tokens for colours, gradients, spacing, typography, border radii and shadows.
+
+## 12. Responsive Design
+
+The parking application must support mobile, tablet and desktop.
+
+The landing page must adapt naturally to smaller screens without losing its visual identity.
+
+The interactive campus and cinematic showcase should be desktop-optimised.
+
+Maintain accessible contrast, keyboard navigation, readable typography and suitable touch targets.
+
+## 13. Technical Constraints
+
+Preserve the existing React, TypeScript, Vite and Zustand architecture.
+
+Keep presentation components separate from simulation logic.
+
+All parking data and IoT events are simulated.
+
+Do not introduce a real backend, external database or paid API without approval.
+
+Do not overwrite existing functional components unnecessarily.
+
+Do not push or deploy changes without explicit approval.
+
+## 14. Design Approval Workflow
+
+Visual development will proceed incrementally:
+
+- 6A.2a: Design system and landing page.
+- 6A.2b: Parking application screens.
+- 6A.2c: Interactive Campus and Director Mode.
+- 6A.2d: Responsive layouts, system states and visual polish.
+
+Stop for approval after each stage.
+
+Functional development resumes in ILMUcode after the visual handover.
+
+## 15. Design Quality Standard
+
+A technically functional but visually generic website is not sufficient.
+
+Compare all rendered pages against the approved visual references.
+
+Maintain the soft cloud atmosphere, visual depth, premium typography and cohesive brand identity across every experience.
+
+Document any missing assets, design deviations or implementation limitations.
+
+## 16. Design Change Log
+
+Version 1.0: Original Vibrant Transit visual direction.
+
+Version 2.0: Replaced the original palette with the Soft Cloud Mobility direction. Approved the cloud-inspired landing page and full website design board. Added PPUM, UM Sports Centre and Faculty of Law to the planned campus coverage.
