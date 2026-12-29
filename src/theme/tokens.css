@@ -116,3 +116,12 @@
   --ps-cerulean: var(--ps-royal-deep);
   --ps-blue-green: var(--ps-royal);
 }
+
+/* Parking app only. Deeper shades keep small white and tinted text at 4.5:1 or better. The landing page keeps its approved values. */
+.ps-parking-app {
+  --ps-text-muted: #4f6083;
+  --ps-royal: #316ccb;
+  --ps-rose-deep: #c02650;
+  --ps-gradient-royal: linear-gradient(145deg, #3772d4 0%, #2459bf 100%);
+  --ps-gradient-action: linear-gradient(100deg, #d63560 0%, #cb2d58 48%, #b9234c 100%);
+}

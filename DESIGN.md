@@ -75,6 +75,8 @@ Availability colours used in the application:
 | Full | Deep Rose #CF2D58 | Barred circle |
 | Not verified | Violet #7B68B5 | Question mark |
 
+The application uses slightly deeper royal and rose shades than the landing page, set in `.ps-parking-app` in `tokens.css`, so that small text reaches a contrast of 4.5 to 1.
+
 Unverified changed from amber to violet in Part 6A.2b, so that it cannot be mistaken for "filling".
 
 ## 5. Typography

@@ -26,7 +26,7 @@ export function ParkingAppLayout() {
   const { pathname } = useLocation()
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }) }, [pathname])
   return (
-    <div className="font-body text-navy">
+    <div className="ps-parking-app font-body text-navy">
       <ScreenBoundary>
         <Outlet />
         <AreaChangeNotice />
