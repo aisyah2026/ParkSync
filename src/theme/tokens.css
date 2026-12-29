@@ -35,18 +35,20 @@
   --ps-tint-rose: rgb(239 71 111 / 0.1);
   --ps-tint-success: rgb(23 145 98 / 0.12);
   --ps-tint-warning: rgb(214 131 12 / 0.13);
+  --ps-tint-unverified: rgb(123 104 181 / 0.14);
 
   /* ---------- Status ---------- */
   --ps-status-available: #3975d5;
   --ps-status-occupied: #ef476f;
   --ps-status-reserved: #6f7fb8;
   --ps-status-restricted: #93a1bd;
-  --ps-status-unverified: #d6830c;
+  --ps-status-unverified: #7b68b5;
   --ps-status-success: #179162;
   --ps-status-warning: #d6830c;
   --ps-status-error: #cf2d58;
   --ps-success-text: #0f6e49;
   --ps-warning-text: #8f5204;
+  --ps-unverified-text: #594691;
 
   /* ---------- Gradients ---------- */
   --ps-gradient-atmosphere: linear-gradient(118deg, #e4edfd 0%, #eaf1fe 34%, #dbe7fc 68%, #d3e2fb 100%);
@@ -81,6 +83,10 @@
   --ps-section-gap: clamp(4.25rem, 7.2vw, 7.75rem);
   --ps-nav-height: clamp(4rem, 4.7vw, 4.9rem);
   --ps-nav-offset: clamp(0.75rem, 2.1vw, 2.2rem);
+
+  /* ---------- Parking app layout ---------- */
+  --ps-appbar: 4rem;
+  --ps-panel-width: clamp(20.5rem, 28vw, 26rem);
 
   /* ---------- Typography ---------- */
   --ps-font-heading: 'Manrope', 'Inter', system-ui, -apple-system, sans-serif;

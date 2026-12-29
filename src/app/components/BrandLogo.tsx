@@ -34,7 +34,7 @@ export function BrandLogo({ size = 'md', showSubtitle = true, light = false }: B
   }
 
   return (
-    <Link to="/" className="inline-flex items-center gap-2.5 rounded-xl" aria-label="ParkSync home">
+    <Link to="/" className="inline-flex min-h-11 items-center gap-2.5 rounded-xl" aria-label="ParkSync home">
       <LogoMark size={markSize[size]} />
       <span
         className={`${wordSize[size]} font-heading leading-none font-extrabold tracking-tight ${light ? 'text-white' : 'text-navy'}`}

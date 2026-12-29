@@ -1,0 +1,127 @@
+import { ChevronLeft, ChevronRight, Flag, Map as MapIcon, Navigation, X } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { Navigate, useNavigate } from 'react-router-dom'
+import { Button } from '../../components/Button'
+import { CampusMap } from '../../components/map/CampusMap'
+import { LandmarkMarker, LocationMarker, ParkingMarker } from '../../components/map/MapMarkers'
+import { InstructionPanel } from '../../components/navigation/InstructionPanel'
+import { NavigationScene } from '../../components/navigation/NavigationScene'
+import { ParkingBadge } from '../../components/ParkingBadge'
+import { PreviewMenu } from '../../components/parking/PreviewMenu'
+import { DEMO_NOW, drivingSteps, navigationScenes, useCampusMapSource, walkingSteps } from '../../../hooks/useParkingData'
+import { useSidePanels } from '../../../hooks/useMediaQuery'
+import type { MapPoint } from '../../../types/campusMap'
+import { formatClock, formatDistance } from '../../../utils/availability'
+import { paths } from './paths'
+import { useJourney } from './useJourney'
+
+/** Finds the position and heading at a share of a straight-segment path. */
+function pointAlong(path: string, share: number): { point: MapPoint; heading: number } {
+  const points = path.slice(1).split(' L').map((pair) => {
+    const [x, y] = pair.split(' ').map(Number)
+    return { x: x ?? 0, y: y ?? 0 }
+  })
+  const index = Math.min(points.length - 2, Math.max(0, Math.floor(share * (points.length - 1))))
+  const point = points[index]!
+  const next = points[index + 1] ?? point
+  return { point, heading: (Math.atan2(next.y - point.y, next.x - point.x) * 180) / Math.PI + 90 }
+}
+
+/** Screen 6: driving to the parking area, or walking on to the destination. */
+export function NavigateScreen({ mode }: { mode: 'driving' | 'walking' }) {
+  const navigate = useNavigate()
+  const side = useSidePanels()
+  const source = useCampusMapSource()
+  const { destination, option, area, bay } = useJourney()
+  const [index, setIndex] = useState(0)
+  const [overview, setOverview] = useState(false)
+  const driving = mode === 'driving'
+
+  const route = destination && area ? (driving ? source.driving[area.id] : source.walking[`${destination.id}|${area.id}`]) : undefined
+  const areaPoint = area && source.parking[area.id]
+  const target = destination && source.landmarks[destination.id]
+  const focus = useMemo(
+    () => [driving ? source.currentLocation : areaPoint, driving ? areaPoint : target].filter((point) => point !== undefined),
+    [driving, source, areaPoint, target],
+  )
+  if (!destination || !option || !area) return <Navigate to={paths.map} replace />
+
+  const steps = driving ? drivingSteps(area.name, bay?.label ?? null) : walkingSteps(destination.name, option.walkMetres)
+  const step = steps[index]!
+  const last = index === steps.length - 1
+  const totalMetres = route?.metres ?? option.walkMetres
+  const totalMinutes = driving ? option.driveMinutes : option.walkMinutes
+  const minutesLeft = Math.max(1, Math.round(totalMinutes * step.remaining))
+  const startTime = DEMO_NOW + (driving ? 0 : option.driveMinutes + 2)
+  const position = route ? pointAlong(route.path, 1 - step.remaining) : null
+  const finish = () => navigate(driving ? paths.parked(destination.id, area.id) : paths.arrived(destination.id, area.id))
+  const round = 'ps-panel grid size-12 place-items-center rounded-full text-navy transition-colors hover:text-royal-deep'
+
+  return (
+    <main className="relative h-dvh overflow-hidden">
+      <h1 className="sr-only">{driving ? `Driving to ${area.name}` : `Walking to ${destination.name}`}</h1>
+
+      {overview ? (
+        <CampusMap
+          source={source}
+          focus={focus}
+          focusKey={`overview-${mode}-${side}`}
+          insets={side ? { top: 150, right: 80, bottom: 230, left: 40 } : { top: 170, right: 0, bottom: 210, left: 0 }}
+          routes={route ? [{ id: mode, path: route.path, kind: mode }] : []}
+          currentLocation={position?.point ?? null}
+        >
+          {areaPoint && <ParkingMarker area={area} point={areaPoint} selected={driving} onSelect={() => setOverview(false)} />}
+          {target && <LandmarkMarker destination={destination} point={target} selected onSelect={() => undefined} />}
+          {position && <LocationMarker {...position} />}
+        </CampusMap>
+      ) : (
+        <NavigationScene scene={navigationScenes[step.scene]} mode={mode} />
+      )}
+
+      {/* Next move */}
+      <div className="absolute inset-x-3 top-3 z-20 md:top-5 md:right-auto md:left-5 md:max-w-[34rem]">
+        <InstructionPanel {...step} mode={mode} />
+        <div className="mt-2.5 flex flex-wrap items-center gap-2">
+          <span className="ps-panel inline-flex min-h-9 items-center rounded-full px-3.5 text-xs font-semibold text-ink">Illustrative route, not live directions</span>
+        </div>
+      </div>
+
+      <div className={`absolute right-3 z-20 flex flex-col gap-2.5 md:top-5 md:right-5 md:bottom-auto ${overview ? 'bottom-[25.4rem]' : 'bottom-[15.6rem]'}`}>
+        <button type="button" className={round} aria-pressed={overview} aria-label={overview ? 'Show road view' : 'Show whole route'} title={overview ? 'Show road view' : 'Show whole route'} onClick={() => setOverview((value) => !value)}>
+          {overview ? <Navigation size={21} strokeWidth={2.4} aria-hidden="true" /> : <MapIcon size={21} strokeWidth={2.4} aria-hidden="true" />}
+        </button>
+        {driving && <div className="hidden md:block"><PreviewMenu area={area} allowScreenStates={false} side="bottom" /></div>}
+        {driving && <div className="md:hidden"><PreviewMenu area={area} allowScreenStates={false} side="top" /></div>}
+      </div>
+
+      {/* Trip summary */}
+      <section aria-label="Trip" className="ps-panel ps-sheet-in absolute inset-x-0 bottom-0 z-20 rounded-t-[1.9rem] px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:inset-x-5 md:bottom-5 md:mx-auto md:max-w-[62rem] md:rounded-card md:px-7 md:py-5">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:gap-8">
+          <dl className="flex justify-between gap-5 lg:justify-start lg:gap-7">
+            <div><dt className="text-sm text-ink">Arrive</dt><dd className="font-heading text-2xl leading-tight font-extrabold whitespace-nowrap">{formatClock(startTime + totalMinutes)}</dd></div>
+            <div><dt className="text-sm text-ink">Time left</dt><dd className="font-heading text-2xl leading-tight font-extrabold whitespace-nowrap">{minutesLeft} min</dd></div>
+            <div><dt className="text-sm text-ink">Distance</dt><dd className="font-heading text-2xl leading-tight font-extrabold whitespace-nowrap">{formatDistance(Math.max(10, totalMetres * step.remaining))}</dd></div>
+          </dl>
+          <div className="flex min-w-0 flex-1 items-center gap-3 border-t border-line pt-3.5 lg:border-t-0 lg:border-l lg:py-1 lg:pl-7">
+            {driving ? <ParkingBadge className="size-11" /> : <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-rose-deep text-white" aria-hidden="true"><Flag size={21} strokeWidth={2.5} /></span>}
+            <p className="min-w-0 leading-snug">
+              <span className="block font-bold">{driving ? area.name : destination.name}</span>
+              <span className="block text-sm text-ink">{driving ? `${bay ? `Bay ${bay.label}` : 'Any free space'}, for ${destination.shortName}` : `From ${area.name}`}</span>
+            </p>
+          </div>
+          <div className="flex items-center gap-2.5">
+            <button type="button" aria-label="Previous step" disabled={index === 0} onClick={() => setIndex(index - 1)} className="ps-tile grid size-12 shrink-0 place-items-center rounded-full text-royal-deep disabled:opacity-40"><ChevronLeft size={22} strokeWidth={2.6} aria-hidden="true" /></button>
+            {last ? (
+              <Button variant="accent" className="flex-1 px-5! whitespace-nowrap" onClick={finish}>{driving ? 'I’ve parked' : 'I’m here'}</Button>
+            ) : (
+              <Button className="flex-1 px-5! whitespace-nowrap" onClick={() => setIndex(index + 1)}>Next step<ChevronRight size={20} strokeWidth={2.6} aria-hidden="true" /></Button>
+            )}
+            <button type="button" onClick={() => navigate(paths.details(destination.id, area.id))} className="flex min-h-12 shrink-0 items-center gap-1.5 rounded-full bg-[var(--ps-tint-rose)] px-4 font-bold text-rose-deep transition-colors hover:bg-rose/20">
+              <X size={19} strokeWidth={2.8} aria-hidden="true" />Exit
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+  )
+}

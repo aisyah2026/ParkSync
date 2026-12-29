@@ -40,7 +40,7 @@ export function ClosingSection() {
           ))}
         </div>
         <Reveal className="mt-11 flex justify-center">
-          <ButtonLink to="/app" variant="accent" size="lg" arrow>
+          <ButtonLink to="/app/start" variant="accent" size="lg" arrow>
             Find your parking space
           </ButtonLink>
         </Reveal>

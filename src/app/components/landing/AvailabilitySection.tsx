@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { demoZones, freeBays } from '../../../data/demoZones'
-import type { ParkingZone, ParkingZoneKind } from '../../../types'
+import type { ParkingZone } from '../../../types'
+import { availabilityLevel, kindLabel } from '../../../utils/availability'
 import { Badge } from '../Badge'
 import { ButtonLink } from '../ButtonLink'
 import { Cloud } from '../Cloud'
@@ -9,20 +10,15 @@ import { MapPin } from '../MapPin'
 import { ParkingBadge } from '../ParkingBadge'
 import { Reveal } from '../Reveal'
 
-const kindLabel: Record<ParkingZoneKind, string> = {
-  faculty: 'Faculty parking',
-  'outdoor-lot': 'Outdoor lot',
-  roadside: 'Roadside bays',
-  'residential-college': 'Residential college',
-  motorcycle: 'Motorcycle parking',
-}
+const levelStyle = {
+  available: { label: 'Available', tone: 'info', color: 'var(--ps-status-available)' },
+  filling: { label: 'Filling', tone: 'warning', color: 'var(--ps-status-warning)' },
+  busy: { label: 'Busy', tone: 'accent', color: 'var(--ps-status-occupied)' },
+  full: { label: 'Full', tone: 'accent', color: 'var(--ps-status-error)' },
+  unverified: { label: 'Not verified', tone: 'neutral', color: 'var(--ps-status-unverified)' },
+} as const
 
-function level(zone: ParkingZone) {
-  const ratio = freeBays(zone) / zone.totalBays
-  if (ratio >= 0.4) return { label: 'Available', tone: 'info', color: 'var(--ps-status-available)' } as const
-  if (ratio >= 0.25) return { label: 'Filling', tone: 'warning', color: 'var(--ps-status-warning)' } as const
-  return { label: 'Busy', tone: 'accent', color: 'var(--ps-status-occupied)' } as const
-}
+const level = (zone: ParkingZone) => levelStyle[availabilityLevel(zone)]
 
 /** Illustrated car park with a selectable list of simulated zones. */
 export function AvailabilitySection() {

@@ -17,7 +17,7 @@ ParkSync is a high-fidelity smart parking information system **prototype** for U
 | 3D | Three.js, React Three Fiber, Drei (installed; used from Part 7) |
 | Animation | GSAP (installed; used from Part 8) |
 | State | Zustand (with LocalStorage persistence for preferences) |
-| Charts | Recharts (installed; used from Part 6D) |
+| Charts | Recharts (used by the parking detail charts) |
 | Icons | Lucide React |
 
 No backend server, authentication service, external AI API, paid mapping service or external database is used.
@@ -41,8 +41,13 @@ npm run lint      # Lint with oxlint
 
 | Route | Purpose | Status |
 | --- | --- | --- |
-| `/` | Landing page introducing ParkSync and the three experiences | ✅ Redesigned (Part 6A.2a), awaiting design approval |
-| `/app` | Driver-facing parking assistant | Placeholder (Part 6C–6D) |
+| `/` | Landing page introducing ParkSync and the three experiences | ✅ Redesigned and approved (Part 6A.2a) |
+| `/app` | Introduction to the parking assistant | Designed (Part 6A.2b), awaiting design approval |
+| `/app/start` | Role and vehicle selection | Designed, saves preferences |
+| `/app/map` | Campus map and destination search | Designed, demonstration data |
+| `/app/parking/:destinationId` | Parking results | Designed, demonstration data |
+| `/app/parking/:destinationId/:areaId` | Parking details and predictions | Designed, demonstration data |
+| `…/bays`, `…/drive`, `…/parked`, `…/walk`, `…/arrived` | Bay choice, navigation and arrival | Designed, demonstration data |
 | `/campus` | Interactive 3D campus | Placeholder (Part 7) |
 | `/showcase` | Director Mode — cinematic scenes & controls | Placeholder (Part 8) |
 | `*` | 404 fallback | ✅ Implemented |
@@ -61,13 +66,15 @@ parksync/
 ├── src/
 │   ├── app/
 │   │   ├── pages/        # Route pages
+│   │   │   └── parking/  # Parking application screens
 │   │   └── components/   # Reusable UI library & AppShell
-│   │       └── landing/  # Landing page sections
+│   │       ├── landing/  # Landing page sections
+│   │       └── map/ overlay/ navigation/ parking/  # Parking application components
 │   ├── campus/           # 3D campus modules (Part 7)
 │   ├── showcase/         # Cinematic showcase modules (Part 8)
 │   ├── simulation/       # Occupancy/sensor simulation engine (Part 6B)
 │   ├── stores/           # Zustand shared state
-│   ├── data/             # Geographical & placeholder data
+│   ├── data/             # Placeholder data (demo/ holds the parking application data)
 │   ├── hooks/
 │   ├── types/            # Shared TypeScript domain types
 │   ├── theme/            # Design tokens (CSS vars + TS config)
@@ -83,7 +90,7 @@ parksync/
 
 ## Current implementation status
 
-**Part 6A.2a — Soft Cloud Mobility landing page and design system (awaiting design approval).** Part 6A, the project foundation, is complete. See `docs/DEVELOPMENT_PROGRESS.md` for the full roadmap.
+**Part 6A.2b — Parking application interface (awaiting design approval).** The foundation (6A) and the landing page (6A.2a) are complete. See `docs/DEVELOPMENT_PROGRESS.md` for the full roadmap.
 
 - Project scaffolded with Vite + React + TypeScript + Tailwind CSS v4.
 - Soft Cloud Mobility design system in `src/theme/`: `tokens.css` (colour, type, gradients, shadows, radii, spacing, glass, timings), `effects.css` (surfaces), `motion.css` (animation) and `index.ts` (TypeScript mirror). `src/index.css` exposes the tokens to Tailwind and sets the breakpoints.
@@ -93,9 +100,10 @@ parksync/
 - Shared domain types in `src/types/index.ts`.
 - Zustand store with LocalStorage persistence of user preferences (`parksync-preferences` key).
 - Branding: approved ParkSync logo in `public/branding/`.
+- Parking application under `/app`: a complete, clickable journey on demonstration data, read through `src/hooks/useParkingData.ts`.
 - Landing page artwork in `public/images/landing/`, rendered from the Blender scenes in `tools/illustrations/`.
 
-**Not yet implemented:** occupancy simulation engine, application interface, 3D campus, IoT simulations, cinematic showcase, recommendations, predictions, navigation.
+**Not yet implemented:** occupancy simulation engine, 3D campus, IoT simulations, cinematic showcase, and the real recommendation, prediction and routing logic behind the application screens.
 
 ## Simulation & data limitations
 

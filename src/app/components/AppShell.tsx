@@ -1,25 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { Menu, Search, SlidersHorizontal, X } from 'lucide-react'
+import { ActiveMark } from './ActiveMark'
 import { BrandLogo } from './BrandLogo'
-
-const navItems = [
-  { to: '/', label: 'Home' },
-  { to: '/app', label: 'App' },
-  { to: '/campus', label: 'Campus' },
-  { to: '/showcase', label: 'Director Mode' },
-]
-
-/** Pink bar and dots under the current page, from the approved navigation. */
-function ActiveMark() {
-  return (
-    <span className="absolute inset-x-0 -bottom-2 flex h-[5px] gap-1" aria-hidden="true">
-      <span className="flex-1 rounded-full bg-rose" />
-      <span className="w-[5px] rounded-full bg-sky-soft" />
-      <span className="w-2 rounded-full bg-sky-soft" />
-    </span>
-  )
-}
+import { navItems } from './navItems'
 
 /**
  * Shared layout shell for all experiences: floating navigation, content
@@ -78,7 +62,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   </ul>
                 </nav>
                 <Link
-                  to="/app"
+                  to="/app/map"
                   className="ps-well group hidden h-12 items-center gap-3 rounded-full px-4 text-[0.95rem] text-ink transition-colors hover:border-royal hover:text-navy lg:flex xl:w-[16.5rem]"
                   aria-label="Find parking in the app"
                 >

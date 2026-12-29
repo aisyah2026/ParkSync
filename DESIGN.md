@@ -7,7 +7,8 @@
 - Design version: 2.0
 - Visual direction: Soft Cloud Mobility
 - Appearance: Light mode
-- Current development stage: Part 6A.2 — Visual redesign
+- Current development stage: Part 6A.2b, parking application (built, awaiting design approval)
+- The approved landing page (Part 6A.2a) is the master visual reference for every other screen.
 
 This document supersedes the previous Vibrant Transit visual specification. All future visual development must follow this document and the approved reference images.
 
@@ -63,6 +64,18 @@ These colours are provisional design tokens based on the approved visual referen
 Complementary shades may be introduced for gradients, shadows, highlights and accessible status indicators.
 
 All colours must be centralised in the theme configuration.
+
+Availability colours used in the application:
+
+| Status | Colour | Symbol |
+|---|---|---|
+| Available | Royal Blue | Tick |
+| Filling | Amber #D6830C | Gauge |
+| Busy | Rose Pink | Triangle |
+| Full | Deep Rose #CF2D58 | Barred circle |
+| Not verified | Violet #7B68B5 | Question mark |
+
+Unverified changed from amber to violet in Part 6A.2b, so that it cannot be mistaken for "filling".
 
 ## 5. Typography
 
@@ -136,6 +149,16 @@ Required application screens:
 - Unverified availability notifications.
 
 Prioritise map readability and ease of use.
+
+#### Application layout rules (Part 6A.2b)
+
+- The map fills the screen. Side panels float over it from 768 px, and a bottom sheet with three heights replaces them below that.
+- Clouds and decorative artwork appear only on the introduction, role, parked and arrival screens. They never sit over a map, a bay layout or directions.
+- Royal blue means driving and parking. Rose means the walking route, the destination, the driver's own choice and the main action.
+- Availability always has a symbol and a word as well as a colour. An unverified area shows a question mark and never a number of free spaces.
+- Current figures carry the label "simulated". Predictions use a dashed line, a likely range, and the words "Not a guarantee".
+- Every map, bay layout and route view says that it is conceptual or illustrative.
+- A notice offers alternatives but never selects one, and it never changes the destination.
 
 ### Interactive Campus — /campus
 
@@ -250,6 +273,14 @@ Maintain consistent components for:
 
 Centralise design tokens for colours, gradients, spacing, typography, border radii and shadows.
 
+Application components added in Part 6A.2b live in `src/app/components/`:
+
+- `map/`: CampusMap, MapControls, MapMarkers.
+- `overlay/`: JourneyPanel (side panel or bottom sheet), Popover, NoticeDialog.
+- `navigation/`: NavigationScene, InstructionPanel.
+- `parking/`: AppBar, DestinationSearch, ParkingResultCard, OccupancyMeter, AvailabilityBadge, StatusLegend, BayMap, BayTile, AggregateAreaView, AlternativesComparison, PreferenceControls, PreferenceMenu, VehicleIcons, PhonePreview.
+- `parking/charts/`: ChartFrame, ArrivalForecastChart, TypicalDayChart.
+
 ## 12. Responsive Design
 
 The parking application must support mobile, tablet and desktop.
@@ -302,3 +333,5 @@ Document any missing assets, design deviations or implementation limitations.
 Version 1.0: Original Vibrant Transit visual direction.
 
 Version 2.0: Replaced the original palette with the Soft Cloud Mobility direction. Approved the cloud-inspired landing page and full website design board. Added PPUM, UM Sports Centre and Faculty of Law to the planned campus coverage.
+
+Part 6A.2b (29 December 2026): Landing page approved. Designed the parking application, its notices and its system states. Added application layout rules, availability symbols and the violet unverified colour.

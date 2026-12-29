@@ -22,7 +22,7 @@ export const status = {
   occupied: '#EF476F',
   reserved: '#6F7FB8',
   restricted: '#93A1BD',
-  unverified: '#D6830C',
+  unverified: '#7B68B5',
   success: '#179162',
   warning: '#D6830C',
   error: '#CF2D58',

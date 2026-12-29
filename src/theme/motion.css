@@ -84,6 +84,35 @@
   transition: transform 700ms var(--ps-ease-out);
 }
 
+/* ---------- Parking app ---------- */
+@keyframes ps-spin { to { transform: rotate(360deg); } }
+@keyframes ps-shimmer { to { background-position: -200% 0; } }
+@keyframes ps-chevron { 0%, 70%, 100% { opacity: 0.25; } 30% { opacity: 1; } }
+@keyframes ps-sheet-in { from { transform: translateY(40%); opacity: 0; } }
+
+@keyframes ps-fade-in { from { opacity: 0; } }
+.ps-fade-in { animation: ps-fade-in 500ms ease-out backwards; }
+.ps-spin { animation: ps-spin 1.5s linear infinite; }
+.ps-shimmer {
+  background: linear-gradient(90deg, #dfe9fa 25%, #f3f7fe 50%, #dfe9fa 75%) 0 0 / 200% 100%;
+  animation: ps-shimmer 1.6s linear infinite;
+}
+.ps-chevron { animation: ps-chevron 2.4s linear infinite; }
+.ps-sheet-in { animation: ps-sheet-in 420ms var(--ps-ease-out) backwards; }
+.ps-enter { animation: ps-rise 480ms var(--ps-ease-out) backwards; }
+
+/* The map camera and its markers move together. */
+.ps-camera { transform-origin: 0 0; }
+.ps-camera[data-animate='true'],
+.ps-camera[data-animate='true'] .ps-map-marker {
+  transition: transform 800ms var(--ps-ease-out);
+}
+.ps-map-marker {
+  position: absolute;
+  transform-origin: 0 0;
+  transform: scale(calc(1 / var(--ps-map-scale, 1)));
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ps-float,
   .ps-float-delayed,
@@ -92,9 +121,16 @@
   .ps-pulse-ring,
   .ps-route-draw,
   .ps-route-dash,
-  .ps-rise {
+  .ps-rise,
+  .ps-shimmer,
+  .ps-chevron,
+  .ps-sheet-in,
+  .ps-enter {
     animation: none;
   }
+  .ps-spin { animation-duration: 6s; }
+  .ps-camera[data-animate='true'],
+  .ps-camera[data-animate='true'] .ps-map-marker { transition: none; }
   .ps-route-flow { display: none; }
   .ps-reveal { opacity: 1; transform: none; transition: none; }
   .ps-parallax { transform: none; transition: none; }

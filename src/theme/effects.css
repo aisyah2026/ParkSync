@@ -51,3 +51,51 @@
   -webkit-mask-image: linear-gradient(to bottom, #000 80%, transparent 91%);
   mask-image: linear-gradient(to bottom, #000 80%, transparent 91%);
 }
+
+/* Soft ground shadow for miniature artwork with a transparent background. */
+.ps-art-shadow {
+  filter: drop-shadow(0 18px 18px rgb(74 112 178 / 0.24));
+}
+
+/* Quieter glass for panels that sit over the map, where text must stay readable. */
+.ps-panel {
+  background: linear-gradient(165deg, rgb(252 253 255 / 0.97) 0%, rgb(240 245 254 / 0.94) 100%);
+  border: 1.5px solid var(--ps-glass-border);
+  box-shadow: var(--ps-shadow-md), var(--ps-shadow-inset);
+  -webkit-backdrop-filter: blur(var(--ps-glass-blur));
+  backdrop-filter: blur(var(--ps-glass-blur));
+}
+
+/* Raised white surface for rows and cards inside a panel. */
+.ps-card {
+  background: var(--ps-white);
+  border: 1.5px solid var(--ps-white);
+  box-shadow: var(--ps-shadow-sm);
+}
+
+/* Hatching backs up the colour for readings that cannot be trusted. */
+.ps-hatch {
+  background-image: repeating-linear-gradient(135deg, rgb(123 104 181 / 0.32) 0 5px, transparent 5px 11px);
+}
+
+/* Car park surface in the bay layouts. */
+.ps-asphalt {
+  background: linear-gradient(160deg, #8494ba 0%, #7485ae 100%);
+}
+
+.ps-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ps-sky) transparent;
+  overscroll-behavior: contain;
+}
+.ps-scroll-none {
+  scrollbar-width: none;
+}
+.ps-scroll-none::-webkit-scrollbar {
+  display: none;
+}
+
+/* Landmark names make way for parking figures when the map is zoomed out. */
+.ps-camera[data-zoomed='false'] .ps-landmark-label {
+  display: none;
+}

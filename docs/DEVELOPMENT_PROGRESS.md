@@ -6,8 +6,8 @@
 | --- | --- | --- |
 | **6A** | Project foundation | ✅ Complete |
 | **6A.1** | Visual design refinement (Vibrant Transit execution) | ✅ Complete |
-| **6A.2a** | Claude visual redesign — design system & landing page (Soft Cloud Mobility) | 🟡 Built, awaiting design approval |
-| **6A.2b** | Claude visual redesign — parking application screens | ⬜ Upcoming (Claude handover) |
+| **6A.2a** | Claude visual redesign — design system & landing page (Soft Cloud Mobility) | ✅ Approved |
+| **6A.2b** | Claude visual redesign — parking application screens | 🟡 Built, awaiting design approval |
 | **6A.2c** | Claude visual redesign — Interactive Campus & Director Mode | ⬜ Upcoming (Claude handover) |
 | **6A.2d** | Claude visual redesign — responsive layouts, system states & polish | ⬜ Upcoming (Claude handover) |
 | 6B | Core simulation engine | ⬜ Not started |
@@ -27,9 +27,41 @@
 
 ---
 
-## Part 6A.2a — Design system and landing page 🟡
+## Part 6A.2b — Parking application UI/UX 🟡
 
 Built on `design-refinement`, awaiting design approval:
+
+- [x] Introduction at `/app`, then role and vehicle selection at `/app/start`. The landing page's main buttons open `/app/start` directly.
+- [x] Map home with search, nine destinations, type filters, legend, zoom, recenter and preferences.
+- [x] Results: recommended, all suitable, alternatives, full and unverified.
+- [x] Parking details with a typical-day chart and an arrival-time prediction.
+- [x] Bay selection for lots, kerbside and motorcycle bays, plus a total-only view for areas that do not report bays.
+- [x] Driving and walking navigation previews, parked and arrival screens.
+- [x] Parking-full and unverified notices with alternatives.
+- [x] Loading, empty search, no suitable parking, location unavailable and error states.
+- [x] Conceptual campus map, navigation scenes and illustrations modelled for the project (`tools/illustrations/`).
+- [x] Full journey clicked through in Chromium at 1440 × 900 and 390 × 844. Layouts also checked at 360, 820, 1024 and 1920 px wide.
+
+Temporary behaviour, to be replaced later:
+
+| Temporary part | Where | Replaced in |
+| --- | --- | --- |
+| 13 invented areas, capacities, permissions and counts | `src/data/demo/areas.ts` | 6B, 7A |
+| Results order, set by hand. Only role and vehicle filtering is real | `src/data/demo/nearby.ts` | 6D |
+| Prediction figures, fixed for each area | `src/data/demo/predictions.ts` | 6D |
+| Bay layouts | `src/data/demo/bayLayouts.ts` | 7A |
+| Map picture, marker positions and routes | `src/data/demo/conceptMap.ts`, `geometry/` | 7A to 7C |
+| Navigation steps, moved with a "Next step" button | `src/data/demo/navigation.ts` | 6D, 7C |
+| Demo clock, fixed at 10:20 AM | `DEMO_NOW` in `src/hooks/useParkingData.ts` | 6B |
+| Design preview menu (flask button) | `src/stores/useDesignPreviewStore.ts`, `PreviewMenu.tsx` | 6B, 8A |
+
+Every screen reads its data through `src/hooks/useParkingData.ts`, so the simulation engine and the real geography can be connected there. A new map needs an object of type `CampusMapSource`.
+
+---
+
+## Part 6A.2a — Design system and landing page ✅
+
+Built on `design-refinement` and approved on 29 December 2026:
 
 - [x] Design tokens, surfaces, motion and breakpoints centralised for Soft Cloud Mobility.
 - [x] Approved logo in place of the temporary mark.
@@ -40,9 +72,9 @@ Built on `design-refinement`, awaiting design approval:
 
 Notes:
 
-1. `/app`, `/campus`, `/showcase` and the 404 page keep their layouts. They pick up the new colours through legacy token names in `tokens.css`, to be removed as those pages are redesigned.
-2. The demo zones in `src/data/demoZones.ts` are placeholders until the simulation engine (6B).
-3. The navigation search control opens `/app`, because destination search arrives in 6C.
+1. `/campus`, `/showcase` and the 404 page keep their layouts. They pick up the new colours through legacy token names in `tokens.css`, to be removed as those pages are redesigned.
+2. The demo zones in `src/data/demoZones.ts` are placeholders until the simulation engine (6B). The application reuses them.
+3. The navigation search control opens the campus map at `/app/map`.
 
 ---
 

@@ -124,7 +124,7 @@ export function HeroSection() {
             </p>
 
             <div className="ps-rise ps-rise-5 mt-8 flex flex-wrap items-center gap-x-4 gap-y-4 lg:max-xl:gap-x-2.5 xl:gap-x-6">
-              <ButtonLink to="/app" variant="accent" size="lg" arrow className="w-full max-w-[24.5rem] sm:w-auto sm:min-w-[21rem] lg:max-xl:min-h-14 lg:max-xl:min-w-0 lg:max-xl:gap-1 lg:max-xl:pr-1.5 lg:max-xl:pl-4 lg:max-xl:text-[0.95rem]">
+              <ButtonLink to="/app/start" variant="accent" size="lg" arrow className="w-full max-w-[24.5rem] sm:w-auto sm:min-w-[21rem] lg:max-xl:min-h-14 lg:max-xl:min-w-0 lg:max-xl:gap-1 lg:max-xl:pr-1.5 lg:max-xl:pl-4 lg:max-xl:text-[0.95rem]">
                 Find your parking space
               </ButtonLink>
               <Link

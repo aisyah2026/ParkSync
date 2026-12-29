@@ -1,6 +1,6 @@
-# Landing page illustrations
+# Illustrations
 
-Source for the 3D artwork in `public/images/landing/`. The scenes are modelled
+Source for the 3D artwork in `public/images/landing/` and `public/images/app/`. The scenes are modelled
 in Python and rendered with Blender Cycles. The website does not need any of
 this to build or run.
 
@@ -18,6 +18,19 @@ python export.py                  # writes the WebP files
 `phone.py` also writes `out/phone.json`, which holds the projected route and
 marker positions. Copy them into
 `src/app/components/landing/heroGeometry.ts` if you move the camera or streets.
+
+## Parking application
+
+```bash
+python campus_map.py 100 26       # conceptual map, plus marker and route positions
+python app_scenes.py all 100 48   # navigation views, area previews, states, icons
+python export_app.py              # writes the WebP files and src/data/demo/geometry/
+```
+
+Use a size of 0 to write positions without rendering. Traffic is modelled on the
+right and mirrored on export, because Malaysia drives on the left.
+
+## Replacing artwork
 
 To use artwork made elsewhere, replace the WebP files and keep their names and
 proportions. `Manrope.ttf` is used for the "P" signs, under the SIL Open Font

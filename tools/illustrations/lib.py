@@ -17,6 +17,7 @@ def mat(name,hexc,rough=.6,metal=0,emit=0,var=0,vscale=1.5,coat=0,hex2=None):
         nt.links.new(g.outputs['Position'],n.inputs['Vector']); nt.links.new(n.outputs[0],r.inputs['Fac']); nt.links.new(r.outputs['Color'],b.inputs['Base Color'])
     _m[name]=m; return m
 def M(k):
+    if k in _m: return _m[k]
     d=dict(
      wall=('#e6ebf8',.65),wall2=('#cfd9ef',.65),roof=('#e9eefa',.7),roofin=('#d5def1',.8),glass=('#5f94e2',.12),glassd=('#4a78c4',.12),
      walk=('#dfe6f3',.85),plaza=('#d3dcee',.85),line=('#f8faff',.7),trunk=('#a3705c',.8),lampm=('#7f93b8',.4),
