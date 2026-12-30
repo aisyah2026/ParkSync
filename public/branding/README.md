@@ -1,13 +1,12 @@
 # ParkSync branding assets
 
-Place the official ParkSync logo here:
+| File | Use |
+| --- | --- |
+| `logo.svg` | Approved ParkSync logo, mark and wordmark, exactly as supplied. Rendered by `BrandLogo.tsx`. |
+| `logo-mark.svg` | The mark alone, cut from `logo.svg` without redrawing. Rendered by `LogoMark.tsx`. |
+| `favicon.svg` | Same mark, used as the browser icon. |
 
-- `logo.svg` — clean transparent logo (referenced by `BrandLogo.tsx` when available)
-- `favicon.svg` — currently a temporary placeholder favicon
-
-Until `logo.svg` exists, the app renders a clearly identified temporary
-typographic brand mark (a pink "P" over the ParkSync wordmark). To switch to
-the real asset, export the logo as an SVG into this folder and update
-`src/app/components/BrandLogo.tsx` to render `<img src="/branding/logo.svg">`.
+To change the logo, replace these files and keep the names. No component edits
+are needed.
 
 **Do not redesign the logo.** Use the approved master visual references.

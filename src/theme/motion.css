@@ -1,0 +1,160 @@
+/* Motion primitives. Timings come from tokens.css. */
+
+@keyframes ps-float {
+  50% { transform: translateY(-10px); }
+}
+@keyframes ps-float-delayed {
+  50% { transform: translateY(8px); }
+}
+@keyframes ps-drift {
+  50% { transform: translateX(var(--ps-drift-distance, 34px)); }
+}
+@keyframes ps-pin {
+  50% { transform: translateY(-5%); }
+}
+@keyframes ps-pulse-ring {
+  0% { transform: scale(0.45); opacity: 0; }
+  25% { opacity: 0.85; }
+  100% { transform: scale(1.35); opacity: 0; }
+}
+@keyframes ps-rise {
+  from { opacity: 0; transform: translateY(26px); }
+}
+@keyframes ps-draw {
+  from { stroke-dashoffset: 1; }
+}
+@keyframes ps-flow {
+  from { stroke-dashoffset: 1.14; }
+  to { stroke-dashoffset: 0.14; }
+}
+@keyframes ps-dash {
+  to { stroke-dashoffset: -48; }
+}
+
+.ps-float { animation: ps-float var(--ps-duration-float) var(--ps-ease-soft) infinite; }
+.ps-float-delayed { animation: ps-float-delayed calc(var(--ps-duration-float) * 1.2) var(--ps-ease-soft) -2s infinite; }
+.ps-drift { animation: ps-drift var(--ps-duration-drift) var(--ps-ease-soft) infinite; }
+.ps-pin { animation: ps-pin 4.2s var(--ps-ease-soft) infinite; }
+.ps-pulse-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ps-pulse-ring 3.2s ease-out infinite backwards;
+}
+.ps-route-draw {
+  stroke-dasharray: 1;
+  animation: ps-draw 2.2s 0.5s var(--ps-ease-out) backwards;
+}
+.ps-route-flow {
+  stroke-dasharray: 0.14 1;
+  animation: ps-flow var(--ps-duration-route) linear 2.4s infinite backwards;
+}
+.ps-route-dash {
+  stroke-dasharray: 10 14;
+  animation: ps-dash 3.4s linear infinite;
+}
+
+/* Page-load entrance. Set --ps-delay to stagger. */
+.ps-rise { animation: ps-rise var(--ps-duration-entrance) var(--ps-delay, 0s) var(--ps-ease-out) backwards; }
+.ps-rise-1 { --ps-delay: 0.05s; }
+.ps-rise-2 { --ps-delay: 0.14s; }
+.ps-rise-3 { --ps-delay: 0.23s; }
+.ps-rise-4 { --ps-delay: 0.32s; }
+.ps-rise-5 { --ps-delay: 0.41s; }
+
+/* Scroll entrance, driven by the Reveal component. */
+.ps-reveal {
+  opacity: 0;
+  transform: translateY(34px);
+  transition:
+    opacity var(--ps-duration-entrance) var(--ps-delay, 0s) var(--ps-ease-out),
+    transform var(--ps-duration-entrance) var(--ps-delay, 0s) var(--ps-ease-out);
+}
+.ps-reveal[data-visible='true'] {
+  opacity: 1;
+  transform: none;
+}
+
+/* Pointer parallax: layers move by --ps-depth pixels at the frame edge. */
+.ps-parallax {
+  transform: translate3d(
+    calc(var(--ps-px, 0) * var(--ps-depth, 0) * 1px),
+    calc(var(--ps-py, 0) * var(--ps-depth, 0) * 1px),
+    0
+  );
+  transition: transform 700ms var(--ps-ease-out);
+}
+
+/* ---------- Parking app ---------- */
+@keyframes ps-spin { to { transform: rotate(360deg); } }
+@keyframes ps-shimmer { to { background-position: -200% 0; } }
+@keyframes ps-chevron { 0%, 70%, 100% { opacity: 0.25; } 30% { opacity: 1; } }
+@keyframes ps-sheet-in { from { transform: translateY(40%); opacity: 0; } }
+
+@keyframes ps-fade-in { from { opacity: 0; } }
+.ps-fade-in { animation: ps-fade-in 500ms ease-out backwards; }
+.ps-spin { animation: ps-spin 1.5s linear infinite; }
+.ps-shimmer {
+  background: linear-gradient(90deg, #dfe9fa 25%, #f3f7fe 50%, #dfe9fa 75%) 0 0 / 200% 100%;
+  animation: ps-shimmer 1.6s linear infinite;
+}
+.ps-chevron { animation: ps-chevron 2.4s linear infinite; }
+.ps-sheet-in { animation: ps-sheet-in 420ms var(--ps-ease-out) backwards; }
+.ps-enter { animation: ps-rise 480ms var(--ps-ease-out) backwards; }
+
+/* The map camera and its markers move together. */
+.ps-camera { transform-origin: 0 0; }
+.ps-camera[data-animate='true'],
+.ps-camera[data-animate='true'] .ps-map-marker {
+  transition: transform 800ms var(--ps-ease-out);
+}
+.ps-map-marker {
+  position: absolute;
+  transform-origin: 0 0;
+  transform: scale(calc(1 / var(--ps-map-scale, 1)));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ps-float,
+  .ps-float-delayed,
+  .ps-drift,
+  .ps-pin,
+  .ps-pulse-ring,
+  .ps-route-draw,
+  .ps-route-dash,
+  .ps-rise,
+  .ps-shimmer,
+  .ps-chevron,
+  .ps-sheet-in,
+  .ps-enter {
+    animation: none;
+  }
+  .ps-spin { animation-duration: 6s; }
+  .ps-camera[data-animate='true'],
+  .ps-camera[data-animate='true'] .ps-map-marker { transition: none; }
+  .ps-route-flow { display: none; }
+  .ps-reveal { opacity: 1; transform: none; transition: none; }
+  .ps-parallax { transform: none; transition: none; }
+}
+
+/* ---------- Campus viewport (Interactive Campus and Director Mode) ---------- */
+@keyframes ps-shot-in { from { opacity: 0; transform: scale(1.09); } }
+@keyframes ps-shot-out { to { transform: scale(1.16); filter: blur(5px); } }
+@keyframes ps-shot-drift { to { transform: scale(1.07) translate(-0.8%, 0.6%); } }
+@keyframes ps-link { to { stroke-dashoffset: -1; } }
+@keyframes ps-wave { 0% { opacity: 0; transform: scale(0.3); } 20% { opacity: 0.95; } 100% { opacity: 0; transform: scale(1); } }
+@keyframes ps-pop { from { opacity: 0; transform: scale(0.86) translateY(10px); } }
+
+.ps-shot-in { animation: ps-shot-in var(--ps-dissolve, 1100ms) var(--ps-ease-out) backwards; }
+.ps-shot-out { animation: ps-shot-out var(--ps-dissolve, 1100ms) ease-in forwards; }
+.ps-shot-drift { animation: ps-shot-drift var(--ps-drift-time, 26s) var(--ps-ease-soft) infinite alternate; }
+/* Paths that use these need pathLength={1}. */
+.ps-link { stroke-dasharray: 0.05 0.2; animation: ps-link var(--ps-link-time, 5s) linear infinite; }
+.ps-wave { transform-box: fill-box; transform-origin: center; animation: ps-wave 2.7s ease-out infinite backwards; }
+.ps-pop { animation: ps-pop 460ms var(--ps-ease-out) backwards; }
+.ps-paused :is(.ps-link, .ps-wave, .ps-shot-drift, .ps-route-flow, .ps-pulse-ring) { animation-play-state: paused; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ps-shot-in { animation: ps-fade-in 200ms ease-out backwards; }
+  .ps-shot-out, .ps-shot-drift, .ps-link, .ps-pop { animation: none; }
+  .ps-wave { animation: none; opacity: 0.55; }
+}

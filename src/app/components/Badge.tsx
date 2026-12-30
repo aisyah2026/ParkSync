@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-type Tone = 'brand' | 'accent' | 'neutral' | 'success' | 'warning' | 'info'
+type Tone = 'brand' | 'accent' | 'neutral' | 'success' | 'warning' | 'info' | 'unverified' | 'danger'
 
 interface BadgeProps {
   tone?: Tone
@@ -8,18 +8,20 @@ interface BadgeProps {
 }
 
 const toneClasses: Record<Tone, string> = {
-  brand: 'bg-[#08678814] text-[var(--ps-cerulean)]',
-  accent: 'bg-[#ED4D6E14] text-[var(--ps-bold-pink)]',
+  brand: 'bg-[var(--ps-tint-royal)] text-royal-deep',
+  accent: 'bg-[var(--ps-tint-rose)] text-rose-deep',
   neutral: 'bg-[var(--ps-surface-alt)] text-[var(--ps-text-secondary)]',
-  success: 'bg-[#10B98114] text-[#0b8a63]',
-  warning: 'bg-[#F59E0B14] text-[#b45309]',
-  info: 'bg-[#07A0C314] text-[#04637a]',
+  success: 'bg-[var(--ps-tint-success)] text-[var(--ps-success-text)]',
+  warning: 'bg-[var(--ps-tint-warning)] text-[var(--ps-warning-text)]',
+  info: 'bg-[var(--ps-tint-royal)] text-royal-deep',
+  unverified: 'bg-[var(--ps-tint-unverified)] text-[var(--ps-unverified-text)]',
+  danger: 'bg-rose-deep text-white',
 }
 
 export function Badge({ tone = 'neutral', children }: BadgeProps) {
   return (
     <span
-      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${toneClasses[tone]}`}
+      className={`inline-flex items-center gap-1.5 rounded-full whitespace-nowrap px-3 py-1 text-xs font-semibold ${toneClasses[tone]}`}
     >
       {children}
     </span>

@@ -1,32 +1,42 @@
-import { AlertTriangle } from 'lucide-react'
+import { RotateCw } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { Button } from './Button'
+import { EmptyState } from './EmptyState'
 
 interface ErrorStateProps {
   title?: string
   description?: string
   onRetry?: () => void
+  /** Extra way forward beside "Try again". */
+  action?: ReactNode
+  compact?: boolean
 }
 
 export function ErrorState({
-  title = 'Something went wrong',
-  description = 'An unexpected error occurred. Please try again.',
+  title = 'This page hit a roadblock',
+  description = 'ParkSync could not load this screen. Your destination and vehicle are still saved.',
   onRetry,
+  action,
+  compact,
 }: ErrorStateProps) {
   return (
-    <div
-      className="flex flex-col items-center justify-center gap-3 rounded-[var(--ps-radius-lg)] border border-[#ED4D6E33] bg-[#ED4D6E0D] py-16 text-center"
+    <EmptyState
       role="alert"
-    >
-      <AlertTriangle className="text-[var(--ps-bold-pink)]" size={28} aria-hidden="true" />
-      <h3 className="font-[family-name:var(--ps-font-heading)] text-lg font-bold text-[var(--ps-text-primary)]">
-        {title}
-      </h3>
-      <p className="max-w-md text-sm text-[var(--ps-text-muted)]">{description}</p>
-      {onRetry && (
-        <Button variant="secondary" size="sm" onClick={onRetry}>
-          Try again
-        </Button>
-      )}
-    </div>
+      illustration="error"
+      title={title}
+      description={description}
+      compact={compact}
+      action={
+        <>
+          {onRetry && (
+            <Button onClick={onRetry}>
+              <RotateCw size={18} aria-hidden="true" />
+              Try again
+            </Button>
+          )}
+          {action}
+        </>
+      }
+    />
   )
 }

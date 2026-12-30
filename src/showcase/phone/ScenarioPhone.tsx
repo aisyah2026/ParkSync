@@ -1,0 +1,199 @@
+import { BellRing, Check, CircleHelp, Footprints, Search, Sparkles, SquareParking } from 'lucide-react'
+import type { CSSProperties, ReactNode } from 'react'
+import { ParkingMarker } from '../../app/components/map/MapMarkers'
+import { InstructionPanel } from '../../app/components/navigation/InstructionPanel'
+import { NavigationScene } from '../../app/components/navigation/NavigationScene'
+import { AlternativesComparison } from '../../app/components/parking/AlternativesComparison'
+import { AvailabilityBadge } from '../../app/components/parking/AvailabilityBadge'
+import { BayMap } from '../../app/components/parking/BayMap'
+import { OccupancyMeter } from '../../app/components/parking/OccupancyMeter'
+import { PhonePreview } from '../../app/components/parking/PhonePreview'
+import { drivingSteps, findDestination, navigationScenes, searchDestinations, useCampusMapSource, useParkingArea, useParkingAreas, useParkingOption, useParkingOptions, walkingSteps } from '../../hooks/useParkingData'
+import type { MapPoint } from '../../types/campusMap'
+import { availabilityLevel, formatClock, formatDistance, freeSpaces } from '../../utils/availability'
+import type { PhoneScreen, Scenario } from '../types'
+
+const SCREEN = { width: 390, height: 844 }
+
+/** Crop of the app's own map around one place, with the app's own markers. */
+function PhoneMap({ centre, areaId, route }: { centre: MapPoint; areaId?: string; route?: 'driving' }) {
+  const source = useCampusMapSource()
+  const areas = useParkingAreas()
+  const crop = { width: 900, height: (900 * SCREEN.height) / SCREEN.width }
+  const x = Math.min(source.image.width * 0.92 - crop.width, Math.max(source.image.width * 0.08, centre.x - crop.width / 2))
+  const y = Math.min(source.image.height * 0.94 - crop.height, Math.max(source.image.height * 0.05, centre.y - crop.height / 2))
+  const scale = SCREEN.width / crop.width
+  return (
+    <div className="absolute inset-0 isolate" style={{ '--ps-map-scale': 0.78 } as CSSProperties}>
+      <svg viewBox={`${x} ${y} ${crop.width} ${crop.height}`} className="absolute inset-0 size-full">
+        <image href="/images/app/campus-map-1800.webp" width={source.image.width} height={source.image.height} />
+        {route && areaId && (
+          <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+            <path d={source.driving[areaId]?.path} stroke="var(--ps-route)" strokeWidth="38" opacity="0.4" />
+            <path d={source.driving[areaId]?.path} stroke="var(--ps-royal)" strokeWidth="19" />
+          </g>
+        )}
+      </svg>
+      {areas.filter((area) => !area.vehicleTypes.every((type) => type === 'motorcycle')).map((area) => {
+        const at = source.parking[area.id]
+        const point = at && { x: (at.x - x) * scale, y: (at.y - y) * scale }
+        return point && point.x > 20 && point.x < 370 && point.y > 150 && point.y < 800 && (
+          <ParkingMarker key={area.id} area={area} point={point} selected={area.id === areaId} onSelect={() => undefined} />
+        )
+      })}
+    </div>
+  )
+}
+
+const Card = ({ children }: { children: ReactNode }) => <div className="absolute inset-x-4 bottom-7 rounded-[2rem] bg-white p-5 shadow-lift">{children}</div>
+const SearchPill = ({ text }: { text: string }) => (
+  <div className="absolute inset-x-4 top-16 flex h-15 items-center gap-3 rounded-full bg-white px-5 text-[1.2rem] font-semibold shadow-float"><Search size={24} strokeWidth={2.6} className="text-royal" />{text}</div>
+)
+const Action = ({ children, tone = 'action' }: { children: ReactNode; tone?: 'action' | 'royal' }) => (
+  <div className={`mt-4 flex h-15 items-center justify-center rounded-full px-7 text-[1.25rem] font-bold text-white ${tone === 'action' ? 'bg-[image:var(--ps-gradient-action)]' : 'bg-[image:var(--ps-gradient-royal)]'}`}>{children}</div>
+)
+
+interface PhoneContentProps {
+  screen: PhoneScreen
+  scenario: Scenario
+  /** Area the current scene is about. */
+  areaId: string
+  chosenId: string
+  clock: number
+}
+
+function PhoneContent({ screen, scenario, areaId, chosenId, clock }: PhoneContentProps) {
+  const source = useCampusMapSource()
+  const destination = findDestination(scenario.destinationId)!
+  const { recommended, open } = useParkingOptions(destination.id)
+  const area = useParkingArea(areaId)!
+  const first = useParkingOption(destination.id, scenario.areaId)!
+  const chosen = useParkingOption(destination.id, chosenId)!
+  const place = source.landmarks[destination.id]!
+  const level = availabilityLevel(area)
+
+  switch (screen) {
+    case 'search':
+      return (
+        <>
+          <PhoneMap centre={place} />
+          <SearchPill text="FSKTM" />
+          <ul className="absolute inset-x-4 top-34 rounded-[1.75rem] bg-white p-3 shadow-lift">
+            {[...searchDestinations('fsktm'), ...searchDestinations('chancellery')].map((item, i) => (
+              <li key={item.id} className={`rounded-2xl px-4 py-3.5 ${i === 0 ? 'bg-cloud' : ''}`}><span className="block text-[1.2rem] leading-snug font-bold">{item.name}</span><span className="text-base text-ink">{item.category}</span></li>
+            ))}
+          </ul>
+        </>
+      )
+    case 'map':
+      return <><PhoneMap centre={place} /><SearchPill text="Where are you going?" /></>
+    case 'update':
+      return (
+        <>
+          <PhoneMap centre={source.parking[area.id] ?? place} areaId={area.id} />
+          <div key={area.occupiedBays} className="ps-pop absolute inset-x-4 top-16 flex items-center gap-3.5 rounded-[1.75rem] bg-white p-4 shadow-lift">
+            <span className="grid size-13 shrink-0 place-items-center rounded-2xl bg-[image:var(--ps-gradient-royal)] text-white"><BellRing size={26} /></span>
+            <span><span className="block text-[1.15rem] leading-tight font-bold">Availability updated</span><span className="mt-0.5 block text-base text-ink">Just now, simulated</span></span>
+          </div>
+          <Card>
+            <div className="flex items-start justify-between gap-2"><span className="font-heading text-[1.5rem] leading-tight font-extrabold tracking-tight">{area.name}</span><AvailabilityBadge level={level} /></div>
+            <p className="mt-2 mb-3"><span className="font-heading text-[3.6rem] leading-none font-extrabold tabular-nums">{freeSpaces(area)}</span><span className="ml-2 text-xl text-ink">of {area.totalBays} free</span></p>
+            <OccupancyMeter zone={area} detailed />
+          </Card>
+        </>
+      )
+    case 'recommendation': {
+      const option = recommended ?? first
+      return (
+        <>
+          <PhoneMap centre={source.parking[option.area.id] ?? place} areaId={option.area.id} />
+          <SearchPill text={destination.shortName} />
+          <Card>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[image:var(--ps-gradient-royal)] px-3.5 py-1.5 text-base font-bold text-white"><Sparkles size={17} />Recommended</span>
+            <p className="mt-2.5 font-heading text-[1.6rem] leading-tight font-extrabold tracking-tight">{option.area.name}</p>
+            <div className="mt-1.5 flex items-end justify-between">
+              <span><span className="ps-ink-gradient font-heading text-[3.4rem] leading-none font-extrabold tabular-nums">{freeSpaces(option.area)}</span><span className="ml-2 text-lg text-ink">of {option.area.totalBays} free</span></span>
+              <span className="flex items-center gap-1.5 pb-1 text-lg font-semibold"><Footprints size={22} className="text-royal" />{option.walkMinutes} min</span>
+            </div>
+            <Action>Choose this area</Action>
+          </Card>
+        </>
+      )
+    }
+    case 'bay': {
+      const layout = first.area.layout
+      const section = layout?.sections[0]
+      const bay = section?.rows.flat().find((item) => item.id === layout?.recommendedBayId)
+      return (
+        <div className="absolute inset-0 bg-cloud px-4 pt-17">
+          <p className="font-heading text-[1.7rem] font-extrabold tracking-tight">Choose your bay</p>
+          <p className="mb-3 text-lg text-ink">{first.area.name}, {section?.label}</p>
+          {layout && section && <BayMap layout={layout} section={section} selectedBayId={bay?.id ?? null} onSelect={() => undefined} portrait />}
+          <Card><span className="flex items-center gap-3 text-[1.35rem] font-bold"><span className="grid size-13 place-items-center rounded-2xl bg-[image:var(--ps-gradient-action)] text-white"><Check size={28} strokeWidth={3} /></span>Bay {bay?.label} is your choice</span><p className="mt-2 text-lg text-ink">Not reserved. It may be taken.</p><Action>Confirm bay {bay?.label}</Action></Card>
+        </div>
+      )
+    }
+    case 'navigate':
+    case 'walk': {
+      const driving = screen === 'navigate'
+      const step = driving ? drivingSteps(chosen.area.name, null)[0]! : walkingSteps(destination.shortName, chosen.walkMetres)[0]!
+      const minutes = driving ? chosen.driveMinutes : chosen.walkMinutes
+      return (
+        <>
+          <NavigationScene scene={navigationScenes[step.scene]} mode={driving ? 'driving' : 'walking'} />
+          <div className="absolute inset-x-3 top-15"><InstructionPanel {...step} mode={driving ? 'driving' : 'walking'} /></div>
+          <Card>
+            <dl className="flex justify-between text-base text-ink">
+              <div><dt>Arrive</dt><dd className="font-heading text-[1.6rem] leading-tight font-extrabold text-navy">{formatClock(clock + minutes)}</dd></div>
+              <div><dt>{driving ? 'Drive' : 'Walk'}</dt><dd className="font-heading text-[1.6rem] leading-tight font-extrabold text-navy">{minutes} min</dd></div>
+            </dl>
+            <p className="mt-2 flex items-center gap-2 text-[1.15rem] font-bold">{driving ? <SquareParking className="text-royal" size={24} /> : <Footprints className="text-rose-deep" size={24} />}{driving ? chosen.area.name : destination.shortName}</p>
+          </Card>
+        </>
+      )
+    }
+    case 'full':
+    case 'unverified': {
+      const full = screen === 'full'
+      const options = open.filter((option) => option.area.id !== scenario.areaId).slice(0, 2)
+      return (
+        <>
+          <PhoneMap centre={source.parking[scenario.areaId] ?? place} areaId={scenario.areaId} />
+          <div className="absolute inset-0 bg-navy/35" />
+          <div className="ps-sheet-in absolute inset-x-0 bottom-0 rounded-t-[2rem] bg-[#f5f8fe] px-5 pt-6 pb-8">
+            <span className={`grid size-15 place-items-center rounded-2xl text-white ${full ? 'bg-[image:var(--ps-gradient-action)]' : 'bg-[var(--ps-status-unverified)]'}`}>{full ? <SquareParking size={32} /> : <CircleHelp size={32} />}</span>
+            <p className="mt-3 font-heading text-[1.65rem] leading-tight font-extrabold tracking-tight">{full ? `${first.area.name} is now full` : `We can’t confirm spaces at ${first.area.name}`}</p>
+            <p className="mt-1.5 mb-4 text-[1.1rem] leading-snug text-ink">{full ? `You are still going to ${destination.shortName}.` : 'Updates have stopped. Spaces there may already be taken.'}</p>
+            <div style={{ zoom: 1.12 }}><AlternativesComparison options={options} value={null} onChange={() => undefined} currentWalkMetres={first.walkMetres} /></div>
+            <p className="mt-4 text-center text-[1.15rem] font-bold text-royal-deep">Keep {first.area.name}</p>
+          </div>
+        </>
+      )
+    }
+    case 'parked':
+    case 'arrived': {
+      const parked = screen === 'parked'
+      return (
+        <div className="absolute inset-0 grid content-center justify-items-center bg-[image:var(--ps-gradient-atmosphere)] px-6 text-center">
+          <img src={parked ? '/images/app/state-arrival.webp' : '/images/landing/campus-diorama-1000.webp'} alt="" className="w-full" />
+          <span className="mt-5 grid size-16 place-items-center rounded-full bg-[var(--ps-status-success)] text-white"><Check size={36} strokeWidth={3.2} /></span>
+          <p className="mt-4 font-heading text-[2.5rem] leading-tight font-extrabold tracking-tight">{parked ? 'You’ve parked' : 'You’ve arrived'}</p>
+          <p className="mt-2 text-[1.2rem] leading-snug text-ink">{parked ? first.area.name : destination.name}</p>
+          {parked && <Action>Walk there, {formatDistance(first.walkMetres)}</Action>}
+        </div>
+      )
+    }
+  }
+}
+
+/** The driver's phone for the current scene, built from the app's own parts and the scenario's figures. */
+export function ScenarioPhone(props: PhoneContentProps) {
+  return (
+    <div inert aria-hidden="true">
+      <PhonePreview tight>
+        <div key={props.screen} className="ps-fade-in absolute inset-0"><PhoneContent {...props} /></div>
+        <span className="absolute top-4 left-8 z-10 text-[1.02rem] font-bold">{formatClock(props.clock).replace(/ .M/, '')}</span>
+      </PhonePreview>
+    </div>
+  )
+}
