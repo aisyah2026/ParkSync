@@ -11,7 +11,7 @@ import { comparison } from '../data/comparison'
 import { needsDisclosure } from '../data/overlayOptions'
 import { pillars } from '../data/pillars'
 import type { Scene } from '../types'
-import { eventTime } from '../timeline'
+import { eventTime, flowAt, metresLeft, routeShareAt } from '../timeline'
 import type { Director } from '../useDirector'
 import { useShowcaseStore } from '../useShowcaseStore'
 import { FlowStrip } from './FlowStrip'
@@ -74,7 +74,9 @@ export function PresentationOverlays({ director, areas, clock, showBrand }: Pres
   const overlays = useShowcaseStore((state) => state.overlays)
   const compare = scenario.id === 'compare'
   const area = areas.find((item) => item.id === scene.areaId)
-  const flow = overlays.sensors ? scene.flow : undefined
+  const step = useShowcaseStore((state) => flowAt(scenario, scene, state.time))
+  const flow = overlays.sensors ? step : undefined
+  const share = useShowcaseStore((state) => (scene.route ? Math.round(routeShareAt(scenario, index, state.time) * 400) / 400 : 0))
   const events = scenario.scenes.slice(0, reported).flatMap((item) => (item.event ? [item.event] : [])).slice(-2)
   const route = scene.route && (scene.route.kind === 'driving' ? conceptScene.driving[scene.route.areaId] : conceptScene.walking[`${scenario.destinationId}|${scene.route.areaId}`])
 
@@ -96,7 +98,7 @@ export function PresentationOverlays({ director, areas, clock, showBrand }: Pres
           </ul>
         )}
         {overlays.route && scene.route && metres !== null && (
-          <Pill>{scene.route.kind === 'driving' ? <Route size={16} strokeWidth={2.5} className="text-royal" aria-hidden="true" /> : <Footprints size={16} strokeWidth={2.5} className="text-rose-deep" aria-hidden="true" />}{formatDistance(metres)} {scene.route.kind === 'driving' ? 'drive' : 'walk'}, illustrative</Pill>
+          <Pill>{scene.route.kind === 'driving' ? <Route size={16} strokeWidth={2.5} className="text-royal" aria-hidden="true" /> : <Footprints size={16} strokeWidth={2.5} className="text-rose-deep" aria-hidden="true" />}{formatDistance(metresLeft(metres, share))} {scene.route.kind === 'driving' ? 'to drive' : 'to walk'}, illustrative</Pill>
         )}
         {overlays.industry && <div className="w-full"><IndustryCard scene={scene} /></div>}
       </div>

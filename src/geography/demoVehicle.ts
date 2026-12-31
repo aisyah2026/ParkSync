@@ -20,6 +20,8 @@ export interface JourneyLeg {
   /** Continuous world-space polyline (x, z). */
   readonly path: { x: number; z: number }[]
   readonly lengthM: number
+  /** Metres at the end between the road and the space. A walk has none. */
+  readonly offRoadM?: number
 }
 
 export interface ScriptedJourney {
@@ -34,9 +36,66 @@ export interface ScriptedJourney {
 /** Where the demonstration drive begins: the road beside UM Central. */
 export const JOURNEY_START: Point = { x: -408, y: 87 }
 
-const leg = (points: Point[], edgeIds: string[]): JourneyLeg => {
-  const path = points.map((p) => ({ x: p.x, z: -p.y }))
-  return { edgeIds, path, lengthM: polylineLength(path) }
+const leg = (points: Point[], edgeIds: string[], offRoad: Point[] = []): JourneyLeg => {
+  const path = rounded(points.map((p) => ({ x: p.x, z: -p.y })))
+  return { edgeIds, path, lengthM: polylineLength(path), offRoadM: polylineLength(offRoad.map((p) => ({ x: p.x, z: -p.y }))) }
+}
+
+/** Metres cut from each side of a corner. */
+const CORNER = 5
+
+/** The same line with its corners rounded, so a car turns through them and never pivots on the spot. */
+export function rounded(path: { x: number; z: number }[], corner = CORNER): { x: number; z: number }[] {
+  const line = path.filter((p, i) => i === 0 || Math.hypot(p.x - path[i - 1]!.x, p.z - path[i - 1]!.z) > 0.05)
+  const out = [line[0]!]
+  for (let i = 1; i < line.length - 1; i++) {
+    const [a, p, b] = [line[i - 1]!, line[i]!, line[i + 1]!]
+    const [m, n] = [Math.hypot(p.x - a.x, p.z - a.z), Math.hypot(b.x - p.x, b.z - p.z)]
+    const bend = Math.acos(Math.min(1, Math.max(-1, ((p.x - a.x) * (b.x - p.x) + (p.z - a.z) * (b.z - p.z)) / (m * n))))
+    if (bend < 0.08) { out.push(p); continue }
+    const cut = Math.min(corner, m / 2, n / 2)
+    const from = { x: p.x + ((a.x - p.x) * cut) / m, z: p.z + ((a.z - p.z) * cut) / m }
+    const to = { x: p.x + ((b.x - p.x) * cut) / n, z: p.z + ((b.z - p.z) * cut) / n }
+    for (let k = 0; k <= 4; k++) { const t = k / 4; out.push({ x: from.x * (1 - t) ** 2 + p.x * 2 * t * (1 - t) + to.x * t * t, z: from.z * (1 - t) ** 2 + p.z * 2 * t * (1 - t) + to.z * t * t }) }
+  }
+  if (line.length > 1) out.push(line.at(-1)!)
+  return out
+}
+
+/** Metres from the middle of the road to a car that keeps left. */
+const KEEP_LEFT = 1.5
+const drawn = new WeakMap<JourneyLeg, { x: number; z: number }[]>()
+
+/** The line that a car really drives: on the left of the road, and straight into its space at the end. */
+export function drivenPath(leg: JourneyLeg): { x: number; z: number }[] {
+  const known = drawn.get(leg)
+  if (known) return known
+  const step = 2
+  const count = Math.max(2, Math.round(leg.lengthM / step))
+  const path = Array.from({ length: count + 1 }, (_, i) => {
+    const t = i / count
+    const at = poseAt(leg.path, t, 4)
+    const left = (1 - t) * leg.lengthM - (leg.offRoadM ?? 0)
+    const off = KEEP_LEFT * Math.min(1, Math.max(0, left / 25))
+    const angle = (at.heading * Math.PI) / 180
+    return { x: at.x + Math.sin(angle) * off, z: at.z - Math.cos(angle) * off }
+  })
+  drawn.set(leg, path)
+  return path
+}
+
+/** Place on a path with the direction taken over the length of a car. */
+export function poseAt(path: { x: number; z: number }[], t: number, span = 3): { x: number; z: number; heading: number } {
+  const at = pointAt(path, t)
+  const reach = span / Math.max(1, lengthOf(path))
+  const [a, b] = [pointAt(path, t - reach), pointAt(path, t + reach)]
+  return Math.hypot(b.x - a.x, b.z - a.z) < 0.01 ? at : { x: at.x, z: at.z, heading: (Math.atan2(b.z - a.z, b.x - a.x) * 180) / Math.PI }
+}
+
+const lengths = new WeakMap<object, number>()
+function lengthOf(path: { x: number; z: number }[]): number {
+  if (!lengths.has(path)) lengths.set(path, path.slice(1).reduce((sum, p, i) => sum + Math.hypot(p.x - path[i]!.x, p.z - path[i]!.z), 0))
+  return lengths.get(path)!
 }
 
 /** Where the car stops, and the way there from the road. */
@@ -51,7 +110,7 @@ export function driveFrom(start: Point, facilityId: string): JourneyLeg | null {
   const from = snapToRoad(start)
   const to = access(facilityId)
   const route = from && to && roadRoute(from, to.road)
-  return route && to ? leg([...route.path, ...to.way.slice(1)], route.edgeIds) : null
+  return route && to ? leg([...route.path, ...to.way.slice(1)], route.edgeIds, to.way) : null
 }
 
 /** Drive from one facility to another, starting in the space where the car stands. */
@@ -132,8 +191,7 @@ export function polylineLength(path: { x: number; z: number }[]): number {
 
 /** Position along a polyline at progress t (0..1). */
 export function pointAt(path: { x: number; z: number }[], t: number): { x: number; z: number; heading: number } {
-  let total = 0
-  for (let i = 1; i < path.length; i++) total += Math.hypot(path[i]!.x - path[i - 1]!.x, path[i]!.z - path[i - 1]!.z)
+  const total = lengthOf(path)
   let target = Math.max(0, Math.min(1, t)) * total
   for (let i = 1; i < path.length; i++) {
     const a = path[i - 1]!

@@ -1,3 +1,4 @@
+import { surroundingBuildings, waterAreas } from './surroundings'
 import type { LocalPoint } from './coordinateTransforms'
 import { geoLandmarks, geoParking, geoNetwork } from './geographicSelectors'
 import { localToWorld } from './coordinateTransforms'
@@ -203,10 +204,10 @@ export function polygonArea(polygon: { x: number; z: number }[]): number {
 const SOURCE_LEVELS: Record<string, string> = { chancellery: '10', dtc: '3' }
 
 /**
- * UM Central is a mapped point without an outline. Its shelters stand on the
- * nearest open ground, 80 m from that point, clear of every mapped road.
+ * The three mapped bus shelters of UM Central stand in one line on a paved
+ * strip between two roads. The strip itself is illustrative.
  */
-export const UM_CENTRAL_HUB = { at: { x: -376, z: -15 }, u: { x: 0, z: 1 }, rows: 2, length: 44 }
+export const UM_CENTRAL_HUB = { at: { x: -409.6, z: -84.9 }, u: { x: 0, z: 1 }, length: 50, width: 8.6 }
 
 /** The KK10 car park is also listed among the KK10 buildings. It is a parking surface, so no block stands on it. */
 const isMappedParking = (polygon: LocalPoint[]) =>
@@ -248,8 +249,14 @@ export function buildingMeshSpecs(): BuildingMeshSpec[] {
       const world = b.polygon.map((p) => ({ x: p.x, z: -p.y }))
       push(`${landmark.id}:${b.osmWayId}`, b.name, world, b.buildingLevels, b.verified, b.osmWayId === landmark.representativeBuilding?.osmWayId)
     }
-    // FSKTM Block B (M15 multipolygon) is contributed by the processor as a
-    // building entry when the relation geometry is present.
+  }
+  // FSKTM Block B with its curved lecture wing. The first map extract had no outline of them.
+  for (const part of surroundingBuildings().filter((b) => b.kind === 'fsktm')) {
+    const style = ARCHITECTURE_STYLES.fsktm!
+    meshes.push({
+      key: `fsktm:wing-${part.index}`, name: 'FSKTM Block B', polygon: part.polygon, height: part.floors * METRES_PER_LEVEL, colour: style.wall, landmarkId: 'fsktm', isLandmarkRepresentation: false,
+      levels: part.floorsMapped ? part.floors : 0, verified: true, style: style.style, accent: style.accent, wall: style.wall, roof: style.roof,
+    })
   }
   return meshes
 }
@@ -307,18 +314,9 @@ export function landmarkMarkerSpecs(): LandmarkMarkerSpec[] {
   }))
 }
 
-/** Lake near the Chancellery (from OSM way Tasik Varsiti/Royale area) — illustrative polygon in local metres. */
+/** Tasik Varsiti, the mapped lake beside the Chancellery. */
 export function lakeSpec(): { x: number; z: number }[] {
-  // Mapped lake position 3.12564,101.66040 (Tasik Royale) and 3.11924,101.65748 (Tasik Varsiti);
-  // the Chancellery-adjacent lake is the Varsiti one. Illustrative outline.
-  const centre = geographicToLocalSafe({ lat: 3.11924, lon: 101.65748 })
-  const radius = 90
-  const points: { x: number; z: number }[] = []
-  for (let angle = 0; angle < Math.PI * 2; angle += Math.PI / 12) {
-    const wobble = 1 + 0.25 * Math.sin(angle * 3)
-    points.push({ x: centre.x + Math.cos(angle) * radius * wobble, z: -(centre.y + Math.sin(angle) * radius * wobble) })
-  }
-  return points
+  return waterAreas().reduce((best, w) => (Math.hypot(w.centre.x - 41, w.centre.z - 117) < Math.hypot(best.centre.x - 41, best.centre.z - 117) ? w : best)).polygon
 }
 
 /** Greenery patches: illustrative soft-green circles around the campus. */

@@ -1,5 +1,6 @@
 import type { GroundPoint } from './groundShapes'
 import type { BuildingMeshSpec } from './scene3d'
+import { surroundingBuildings } from './surroundings'
 import { fitRectangle, grown, outward, rectangle, SolidMesh } from './solidMesh'
 
 /**
@@ -31,13 +32,13 @@ interface Look {
 
 const GLASS = '#8fb9ea'
 const LOOKS: Record<string, Look> = {
-  fsktm: { wall: '#faf8ff', base: '#d9d5e6', trim: '#e6e0f2', roof: '#b98680', glass: '#7fa6d8', accent: '#8d55c4', roofKind: 'hip', bay: 3.8, window: 2.6, tall: 0.5, ledges: false },
+  fsktm: { wall: '#faf8ff', base: '#d9d5e6', trim: '#e6e0f2', roof: '#cf6f66', glass: '#6f9ad2', accent: '#8e4fc6', roofKind: 'hip', bay: 3.8, window: 2.6, tall: 0.5, ledges: false },
   chancellery: { wall: '#fbfdff', base: '#d8e4f0', trim: '#ffffff', roof: '#6c7a99', glass: '#5cbcb8', accent: '#3a56b8', roofKind: 'flat', bay: 3, window: 2.1, tall: 0.72, ledges: false, fins: '#ffffff' },
   dtc: { wall: '#d3cdc3', base: '#bfb8ad', trim: '#ded9d0', roof: '#c5bfb4', glass: '#6f8299', accent: '#cfc9be', roofKind: 'slab', bay: 2.6, window: 1.7, tall: 0.62, ledges: true, fins: '#e2ddd4' },
   sports: { wall: '#f6f8fc', base: '#d6deec', trim: '#ffffff', roof: '#b9c5da', glass: GLASS, accent: '#5a86da', roofKind: 'vault', bay: 5, window: 3.4, tall: 0.5, ledges: false },
   hospital: { wall: '#f1f3f8', base: '#d5dae6', trim: '#ffffff', roof: '#4f80dc', glass: GLASS, accent: '#d9455c', roofKind: 'slab', bay: 3.6, window: 2.4, tall: 0.5, ledges: true },
   // KK10: cream walls, dark timber balconies and brown roofs.
-  kk10: { wall: '#f6e6c4', base: '#dccaa4', trim: '#b87465', roof: '#97796f', glass: '#8fa9cc', accent: '#b87465', roofKind: 'hip', bay: 3.4, window: 1.9, tall: 0.52, ledges: true },
+  kk10: { wall: '#f6e6c4', base: '#dccaa4', trim: '#b87465', roof: '#a5705f', glass: '#8fa9cc', accent: '#b87465', roofKind: 'hip', bay: 3.4, window: 1.9, tall: 0.52, ledges: true },
   residential: { wall: '#fdf6e3', base: '#e6dcc3', trim: '#fffdf6', roof: '#6f97de', glass: '#93b6e2', accent: '#e8cf87', roofKind: 'hip', bay: 3.4, window: 1.7, tall: 0.5, ledges: true },
   'law-brick': { wall: '#dd9a80', base: '#c08a72', trim: '#fbeee6', roof: '#ad7462', glass: '#6fbfc0', accent: '#fbeee6', roofKind: 'hip', bay: 3.6, window: 1.9, tall: 0.55, ledges: true },
   generic: { wall: '#f6f8fc', base: '#d8dfec', trim: '#ffffff', roof: '#c9d6ec', glass: GLASS, accent: '#7ea3dc', roofKind: 'flat', bay: 3.8, window: 2.2, tall: 0.5, ledges: true },
@@ -62,7 +63,7 @@ export function buildingModel(spec: BuildingMeshSpec): BuildingModel {
     walls.prism(grown(outline, 0.4), low, low + 0.4, look.trim, look.trim, true)
     return { walls, glass }
   }
-  if (fit.width < 6.5 && fit.length > 14) { walkway(walls, look, fit); return { walls, glass } }
+  if (fit.width < 6.5 && fit.length > 14) { walkway(walls, spec.landmarkId === 'kk10' ? { ...look, roof: '#58bfbd' } : look, fit); return { walls, glass } }
   if (spec.style === 'chancellery') { chancellery(walls, glass, look, outline, fit, height); return { walls, glass } }
   if (spec.style === 'hospital' && spec.isLandmarkRepresentation) { hospital(walls, glass, look, outline, fit); return { walls, glass } }
   const storeys = Math.max(1, Math.round(height / 3.2))
@@ -113,8 +114,17 @@ function roof(walls: SolidMesh, look: Look, outline: GroundPoint[], fit: ReturnT
   if (spec.style === 'fsktm') {
     // The purple band under the roof, all the way round.
     walls.prism(grown(outline, 0.75), height - 0.5, height + 0.9, look.accent, look.trim, true)
-    if (square) walls.hip(fit.at, fit.u, fit.length + 1, fit.width + 1, height + 0.9, Math.min(4.6, fit.width * 0.2), look.roof)
-    else walls.prism(grown(outline, -1), height + 0.9, height + 1.5, look.roof)
+    if (square) {
+      const rise = Math.min(4.6, fit.width * 0.2)
+      walls.hip(fit.at, fit.u, fit.length + 1, fit.width + 1, height + 0.9, rise, look.roof)
+      // A raised lantern on the ridge.
+      walls.box(fit.at, fit.u, Math.max(3, fit.length - fit.width * 0.75), 2.2, height + rise * 0.8, height + 1.3 + rise, look.trim)
+      walls.gable(fit.at, fit.u, Math.max(4, fit.length - fit.width * 0.75 + 1), 3.2, height + 1.3 + rise, 0.8, look.roof, look.trim)
+    } else {
+      // Curved and stepped wings: the red roof rises in two low steps along the shape.
+      walls.prism(grown(outline, 0.2), height + 0.9, height + 1.4, look.roof)
+      walls.prism(grown(outline, -1.7), height + 1.4, height + 2.1, '#da8077')
+    }
     return
   }
   if (kind === 'hip') {
@@ -178,13 +188,35 @@ function entrance(walls: SolidMesh, glass: SolidMesh, look: Look, outline: Groun
   glass.quad([p.x, 0.4, p.z], [q.x, 0.4, q.z], [q.x, 3.5, q.z], [p.x, 3.5, p.z], look.glass)
 }
 
+const nearOutline = (p: GroundPoint, outline: GroundPoint[], reach: number) => outline.some((a, i) => {
+  const b = outline[(i + 1) % outline.length]!
+  const l = (b.x - a.x) ** 2 + (b.z - a.z) ** 2 || 1
+  const t = Math.min(1, Math.max(0, ((p.x - a.x) * (b.x - a.x) + (p.z - a.z) * (b.z - a.z)) / l))
+  return Math.hypot(a.x + (b.x - a.x) * t - p.x, a.z + (b.z - a.z) * t - p.z) < reach
+})
+
 function features(walls: SolidMesh, look: Look, spec: BuildingMeshSpec, outline: GroundPoint[], fit: ReturnType<typeof fitRectangle>) {
   const { at, u, length, width } = fit
   const v = { x: -u.z, z: u.x }
   const point = (l: number, w: number) => ({ x: at.x + u.x * l + v.x * w, z: at.z + u.z * l + v.z * w })
   if (spec.style === 'fsktm') {
-    // Purple pilasters at the corners.
-    outline.forEach((p) => walls.box(p, u, 1.3, 1.3, 0, spec.height, look.accent))
+    // Purple pilasters at real corners. A curved wall has none.
+    outline.forEach((p, i) => {
+      const [a, b] = [outline[(i + outline.length - 1) % outline.length]!, outline[(i + 1) % outline.length]!]
+      const bend = Math.abs(Math.atan2((p.x - a.x) * (b.z - p.z) - (p.z - a.z) * (b.x - p.x), (p.x - a.x) * (b.x - p.x) + (p.z - a.z) * (b.z - p.z)))
+      if (bend > 1) walls.box(p, u, 1.2, 1.2, 0, spec.height, look.accent)
+    })
+    walls.prism(grown(outline, 0.18), spec.height * 0.64, spec.height * 0.64 + 0.42, look.accent, look.accent, true)
+  }
+  if (spec.landmarkId === 'kk10' && length > 30 && spec.height > 10) {
+    // Timber balconies with posts and rails along both long sides, and open stairs at the ends.
+    const storeys = Math.round(spec.height / 3.2)
+    for (const side of [-1, 1]) for (let l = -length / 2 + 3; l <= length / 2 - 3; l += 3.4) {
+      const p = point(l, side * (width / 2 + 0.5))
+      if (!nearOutline(p, outline, 1.4)) continue
+      walls.box(p, u, 0.3, 0.3, 0, spec.height, '#8d5a4d')
+      for (let f = 1; f < storeys; f++) walls.box(point(l + 1.7, side * (width / 2 + 0.55)), u, 3.2, 0.14, f * 3.2 + 0.1, f * 3.2 + 1, '#a5695a')
+    }
   }
   if (spec.style === 'dtc' && spec.isLandmarkRepresentation) {
     // The higher hall above the wide roof, and columns under it.
@@ -313,47 +345,62 @@ function hospital(walls: SolidMesh, glass: SolidMesh, look: Look, outline: Groun
   }
 }
 
-/** Direction and middle of the UM Central interchange, beside the road and clear of it. */
-export interface HubSpec { at: GroundPoint; u: GroundPoint; rows: number; length: number }
+/** The paved strip of the UM Central interchange, between two roads. */
+export interface HubSpec { at: GroundPoint; u: GroundPoint; length: number; width: number }
 
 /**
- * UM Central: open bus shelters with blue curved roofs on blue and yellow
- * posts. The place is mapped, but the map has no outline of the shelters, so
- * their size and number are illustrative.
+ * UM Central: open bus shelters with blue curved roofs on leaning blue and
+ * yellow posts. The three shelter outlines are mapped. Their height, posts,
+ * benches, sign, crossings and the waiting buses are illustrative.
  */
-export function hubModel({ at, u, rows, length }: HubSpec): BuildingModel {
+export function hubModel({ at, u, length, width }: HubSpec, shelters: GroundPoint[][] = surroundingBuildings().filter((b) => b.kind === 'bus-shelter').map((b) => b.polygon)): BuildingModel {
   const walls = new SolidMesh()
   const glass = new SolidMesh()
   const v = { x: -u.z, z: u.x }
-  const gap = 13
-  walls.box(at, u, length + 10, rows * gap + 4, 0, 0.5, '#e3cfce', '#f0dedb')
-  for (let r = 0; r < rows; r++) {
-    const w = (r - (rows - 1) / 2) * gap
-    const row = { x: at.x + v.x * w, z: at.z + v.z * w }
-    const along = (s: number, o = 0) => ({ x: row.x + u.x * s + v.x * o, z: row.z + u.z * s + v.z * o })
-    walls.vault(row, u, length, 7.4, 5, 1.7, '#4b8ae6', '#ffffff', 10)
-    // Leaning struts, blue on one side and yellow on the other.
+  const strip = (s: number, o: number) => ({ x: at.x + u.x * s + v.x * o, z: at.z + u.z * s + v.z * o })
+  walls.box(at, u, length, width, 0, 1.05, '#d9d3e2', '#eec9c0')
+  // Paler bands in the brick paving.
+  for (let s = -length / 2 + 2; s < length / 2; s += 4) walls.box(strip(s, 0), u, 0.5, width - 0.6, 1, 1.1, '#f6e4dd')
+  for (const outline of shelters) {
+    const fit = fitRectangle(outward(outline))
+    const along = (s: number, o = 0) => ({ x: fit.at.x + fit.u.x * s - fit.u.z * o, z: fit.at.z + fit.u.z * s + fit.u.x * o })
     const spot = (l: number, o: number, y: number): [number, number, number] => { const g = along(l, o); return [g.x, y, g.z] }
-    for (let s = -length / 2 + 3; s <= length / 2 - 2; s += 6.5) {
-      walls.beam(spot(s - 1, 0.4, 0.5), spot(s + 1, 3, 5.1), 0.5, '#3466d6')
-      walls.beam(spot(s, 0.2, 0.9), spot(s + 0.6, -3, 5.1), 0.36, '#f2c94c')
+    const half = fit.length / 2
+    const [reach, eaves] = [fit.width / 2 + 0.9, 4.6]
+    // Roof: a thin blue shell with a pale underside and raised seams.
+    walls.vault(fit.at, fit.u, fit.length + 1.6, reach * 2, eaves, 1.35, '#3f8be8', '#ffffff', 12)
+    for (let s = -half - 0.6; s <= half + 0.7; s += 1.55) for (let i = 0; i < 6; i++) {
+      const p = (k: number): [number, number, number] => { const t = Math.PI * (k / 6); return spot(s, Math.cos(t) * reach, eaves + 0.05 + Math.sin(t) * 1.35) }
+      walls.beam(p(i), p(i + 1), 0.13, '#2f6fd0')
     }
-    for (const o of [-3.6, 3.6]) walls.beam(spot(-length / 2, o, 5), spot(length / 2, o, 5), 0.4, '#3466d6')
-    for (let s = -length / 2 + 6.5; s <= length / 2 - 5; s += 14) {
-      walls.box(along(s), u, 4, 0.9, 0.5, 1, '#c7d3ea', '#ffffff')
-      const [p, q] = [along(s - 2.4, 0.6), along(s + 2.4, 0.6)]
-      glass.quad([p.x, 1.2, p.z], [q.x, 1.2, q.z], [q.x, 3.4, q.z], [p.x, 3.4, p.z], '#b9d6f7')
+    for (let s = -half + 0.8; s <= half - 0.4; s += 2.9) {
+      walls.beam(spot(s - 0.7, 0.25, 1), spot(s + 0.7, reach - 0.35, eaves + 0.15), 0.42, '#2f55c4')
+      walls.beam(spot(s, 0.1, 1.4), spot(s + 0.5, -reach + 0.35, eaves + 0.15), 0.3, '#f6c63f')
     }
-    // A waiting bus between the rows.
-    if (r < rows - 1) bus(walls, glass, along(r % 2 ? 9 : -10, gap / 2), u, '#fdf4dc')
+    for (const o of [-reach, reach]) walls.beam(spot(-half - 0.8, o, eaves), spot(half + 0.8, o, eaves), 0.32, '#2f55c4')
+    for (let s = -half + 2.2; s <= half - 1.6; s += 4.4) {
+      walls.box(along(s, -0.6), fit.u, 2.6, 0.6, 1.4, 1.62, '#b97b5c', '#d79b78')
+      for (const e of [-1, 1]) walls.box(along(s + e, -0.6), fit.u, 0.14, 0.5, 1.05, 1.4, '#7c88a8')
+    }
+    // Rails beside the road, and a route map.
+    for (let s = -half; s < half - 0.5; s += 2.2) { walls.beam(spot(s, reach - 0.4, 1.05), spot(s, reach - 0.4, 2), 0.09, '#aeb9d2'); walls.beam(spot(s, reach - 0.4, 2), spot(s + 1.7, reach - 0.4, 2), 0.09, '#cfd7e8') }
+    walls.box(along(half - 0.6, -1.2), { x: -fit.u.z, z: fit.u.x }, 1.3, 0.12, 1.5, 3.1, '#ffffff')
+    walls.box(along(half - 0.72, -1.2), { x: -fit.u.z, z: fit.u.x }, 1.3, 0.05, 2.75, 3.12, '#2f55c4')
   }
+  // White arrow sign and bollards, as at the real stop.
+  walls.box(strip(length / 2 - 1.6, 3), u, 0.24, 0.24, 1, 5.4, '#ffffff')
+  walls.box(strip(length / 2 - 1.6, 3), u, 1.3, 0.2, 5.2, 6.3, '#ffffff')
+  for (const s of [-length / 2 + 0.8, length / 2 - 0.8]) for (const o of [-3.2, -1.1, 1.1, 3.2]) { walls.drum(strip(s, o), 0.2, 1, 1.9, '#f4f6fb'); walls.drum(strip(s, o), 0.22, 1.45, 1.7, '#f6c63f') }
+  bus(walls, glass, strip(9, width / 2 + 2.1), u, '#fdf4dc')
+  bus(walls, glass, strip(-13, width / 2 + 2.1), u, '#ffffff', '#2f7fd6')
   return { walls, glass }
 }
 
-function bus(walls: SolidMesh, glass: SolidMesh, at: GroundPoint, u: GroundPoint, colour: string) {
+function bus(walls: SolidMesh, glass: SolidMesh, at: GroundPoint, u: GroundPoint, colour: string, stripe = '#5b55b5') {
   walls.box(at, u, 11, 2.6, 0.95, 3.7, colour, '#ffffff')
-  walls.box(at, u, 11.06, 2.66, 0.95, 1.5, '#5b55b5')
+  walls.box(at, u, 11.06, 2.66, 0.95, 1.5, stripe)
   walls.box(at, u, 11.06, 2.66, 3.25, 3.72, '#f2a765', '#ffffff')
+  walls.box(at, u, 5, 1.6, 3.7, 4.05, '#e4e9f4', '#ffffff')
   glass.prism(rectangle(at, u, 10.4, 2.7), 2.05, 3.2, '#54709f')
   for (const s of [-3.4, 3.4]) walls.box({ x: at.x + u.x * s, z: at.z + u.z * s }, u, 1.1, 2.5, 0.5, 1.4, '#2a3145')
 }

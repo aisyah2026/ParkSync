@@ -1,5 +1,7 @@
 import { archBearing } from './architecture'
 import { buildingMeshSpecs, groundExtent, landmarkMarkerSpecs, parkingMeshSpecs, UM_CENTRAL_HUB } from './scene3d'
+import { evenPoints } from './groundShapes'
+import { grown, outward } from './solidMesh'
 import { clearBearing, DEFAULT_BEARING } from './viewBearing'
 
 /** A place to look at, from a distance and a direction. */
@@ -20,14 +22,42 @@ export function placeView(id: string): StillView | null {
   return views.get(id)!
 }
 
+/** Place of the illustrative gateway mast: outside the kerb, on the far side of the usual view, off the way in. */
+export function gatewaySpot(spec: ReturnType<typeof parkingMeshSpecs>[number]): { x: number; z: number } {
+  const view = placeView(spec.facilityId)!
+  const own = spec.spots[spec.arrivalSpot]
+  const near = own ? centroid(own) : centroid(spec.boundary)
+  const angle = (view.bearing * Math.PI) / 180
+  const edge = evenPoints([...grown(outward(spec.boundary), 1.6), grown(outward(spec.boundary), 1.6)[0]!], 2)
+  const score = (p: { x: number; z: number }) => {
+    const [dx, dz] = [p.x - near.x, p.z - near.z]
+    // Behind the space and to the left of it, but not far away.
+    return -(dx * Math.cos(angle) + dz * Math.sin(angle)) - 0.5 * (dx * Math.sin(angle) - dz * Math.cos(angle)) - Math.max(0, Math.hypot(dx, dz) - 22) * 3 - (spec.access.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 6) ? 100 : 0)
+  }
+  return edge.reduce((best, p) => (score(p) > score(best) ? p : best))
+}
+
+/** The space where the guided car, or the last arriving car, parks. */
+export function bayView(facilityId: string): StillView | null {
+  const spec = parkingMeshSpecs().find((p) => p.facilityId === facilityId)
+  const spot = spec?.spots[spec.arrivalSpot]
+  const view = placeView(facilityId)
+  return view && spot ? { ...view, look: centroid(spot) } : view
+}
+
+/** Faculty zone A is seen from the road side, with FSKTM behind it. */
+const FACULTY_BEARING = -62
+
 function findView(id: string): StillView | null {
+  // High above the story, with the whole campus in the picture.
+  if (id === 'campus') return { look: { x: -480, z: -520 }, distance: 1250, bearing: DEFAULT_BEARING }
   const buildings = buildingMeshSpecs()
   const parking = parkingMeshSpecs().find((p) => p.facilityId === id)
   if (parking) {
     const look = centroid(parking.boundary)
     // Small areas are seen from closer by.
     const reach = Math.max(...parking.boundary.map((p) => Math.hypot(p.x - look.x, p.z - look.z)))
-    return { look, distance: Math.min(230, Math.max(130, reach * 7)), bearing: clearBearing([look, ...parking.boundary], buildings) }
+    return { look, distance: Math.min(230, Math.max(130, reach * 7)), bearing: id === 'demo-faculty-a' ? FACULTY_BEARING : clearBearing([look, ...parking.boundary], buildings) }
   }
   // The buildings, not the map pin, which can stand at the edge of a site.
   const own = buildings.filter((b) => b.landmarkId === id)
@@ -38,7 +68,7 @@ function findView(id: string): StillView | null {
     const front = id === 'chancellery' ? archBearing(own.find((b) => b.isLandmarkRepresentation) ?? own[0]!) - 28 : DEFAULT_BEARING
     return { look, distance: Math.min(480, Math.max(230, reach * 4.4)), bearing: front, lift: id === 'chancellery' ? 13 : 0 }
   }
-  if (id === 'umcentral') return { look: UM_CENTRAL_HUB.at, distance: 230, bearing: DEFAULT_BEARING }
+  if (id === 'umcentral') return { look: UM_CENTRAL_HUB.at, distance: 150, bearing: DEFAULT_BEARING }
   const marker = landmarkMarkerSpecs().find((m) => m.id === id)
   return marker ? { look: marker.world, distance: 480, bearing: DEFAULT_BEARING } : null
 }

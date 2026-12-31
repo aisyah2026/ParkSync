@@ -175,7 +175,7 @@ export function compileScenario(
   const compileSpread = (scene: Scenario['scenes'][number], over: number) => {
     for (const [areaId, change] of Object.entries(scene.changes!)) {
       const area = areas.find((a) => a.id === areaId)
-      if (!area || change === 'unverified') continue
+      if (!area || change === 'unverified' || change === 'recovered') continue
       const target = change === 'full' ? area.totalBays
         : 'occupied' in change ? Math.min(area.totalBays, Math.max(0, change.occupied))
           : Math.round(area.totalBays * Math.min(0.97, Math.max(0, change.share)))
@@ -230,6 +230,13 @@ export function compileScenario(
           sensorRequests: [{ requestId: `sc-${areaId}-offline-${timestamp}`, type: 'sensor-offline', timestamp, areaId, source: 'automatic' }],
           manual: [],
         })
+        continue
+      }
+
+      // Reconnection claims nothing by itself. The reading that follows verifies the count again.
+      if (change === 'recovered') {
+        const event = (type: 'sensor-recovered' | 'sensor-reading', order: number) => ({ requestId: `sc-${areaId}-online-${timestamp}-${order}`, type, timestamp, areaId, source: 'automatic' as const })
+        push({ at: scene.at, requests: [], sensorRequests: [event('sensor-recovered', 1), event('sensor-reading', 2)], manual: [] })
         continue
       }
 

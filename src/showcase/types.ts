@@ -17,13 +17,19 @@ export interface CameraShot {
     zoom?: [number, number]
     /** Degrees around the subject. */
     turn?: [number, number]
-    /** Camera height for each metre of horizontal distance. */
-    slope?: number
+    /** Camera height for each metre of horizontal distance. A pair runs from the start to the end. */
+    slope?: number | [number, number]
+    /** Frames one parking space of `target`, from this many metres away. */
+    bay?: [number, number]
+    /** Height of the point looked at, in metres. */
+    lift?: [number, number]
+    /** Behind the traveller: metres back, metres up, and metres looked ahead. */
+    chase?: { back: [number, number]; up: [number, number]; ahead?: [number, number] }
   }
 }
 
 /** A staged change to one area. Anything not listed keeps the shared figure. */
-export type AreaChange = { occupied: number } | { share: number } | 'full' | 'unverified'
+export type AreaChange = { occupied: number } | { share: number } | 'full' | 'unverified' | 'recovered'
 
 export type FlowStage = 0 | 1 | 2 | 3 | 4 | 5
 
@@ -48,8 +54,8 @@ export interface Scene {
    * happen when the scene starts.
    */
   over?: number
-  /** Another driver's car arrives at `areaId` during `over`. Drawn in 3D only; the count comes from `changes`. */
-  visitor?: boolean
+  /** The driver picks this area on the phone, a number of seconds into the scene. */
+  choice?: { areaId: string; after: number }
   /** Area shown on the information overlay. */
   areaId?: string
   route?: { kind: 'driving' | 'walking'; areaId: string; from?: number; to?: number }
@@ -60,6 +66,25 @@ export interface Scene {
   flow?: FlowStage
   phone?: PhoneScreen
   pillar?: Pillar
+}
+
+/**
+ * One detected arrival, step by step, for the 3D effects. The count itself
+ * changes through `changes`; `counted` is that same moment. Times are seconds
+ * from the start of the scenario.
+ */
+export interface Detection {
+  areaId: string
+  /** Whose car: the guided driver's, or that of another driver, who drives in just before. */
+  by: 'guided' | 'other'
+  /** The car stands in its space and the sensor detects it. */
+  at: number
+  /** The reading leaves the sensor for the gateway, reaches the cloud, and is processed. */
+  sent: number
+  cloud: number
+  counted: number
+  /** The effects end. */
+  until: number
 }
 
 /**
@@ -85,6 +110,8 @@ export interface Scenario {
    * campus. Without them the shared figures of the conceptual map apply.
    */
   trips?: ScenarioTrips
+  /** Detections shown in detail by the 3D scenario. */
+  detections?: Detection[]
   role: UserRole
   vehicle: VehicleType
   thumb: string

@@ -28,7 +28,7 @@ describe('Sprint 3 cinematic 3D scenario', () => {
     // Every scene is a genuinely 3D scene (Sprint 3 3C documentation rule).
     expect(scenario.scenes.every((scene) => scene.shot.preset === 'cinematic3d')).toBe(true)
     const titles = scenario.scenes.map((scene) => scene.title)
-    expect(titles).toHaveLength(10)
+    expect(titles).toHaveLength(12)
     expect(scenario.seconds).toBeGreaterThan(0)
   })
 
@@ -54,12 +54,13 @@ describe('Sprint 3 cinematic 3D scenario', () => {
     expect(at(10)).toBe(76)
     expect(at(26)).toBe(76)
     expect(at(38)).toBe(79)
-    expect(at(42.75)).toBe(79)
-    expect(at(43)).toBe(faculty.totalBays)
-    expect(availabilityLevel({ ...faculty, occupiedBays: at(43), status: 'occupied' })).toBe('full')
+    // Detection at 45 s does not count the car. The processed reading at 58 s does.
+    expect(at(57.9)).toBe(79)
+    expect(at(58)).toBe(faculty.totalBays)
+    expect(availabilityLevel({ ...faculty, occupiedBays: at(58), status: 'occupied' })).toBe('full')
     // KK10 changes only when the driver parks.
-    expect(at(69, alternativeId)).toBe(58)
-    expect(at(70, alternativeId)).toBe(59)
+    expect(at(89.9, alternativeId)).toBe(58)
+    expect(at(90, alternativeId)).toBe(59)
     const end = replayScenarioTo(scenario, demoAreas, scenario.seconds)
     expect(parkedAt(end, faculty.id)).toBe(faculty.totalBays)
     expect(parkedAt(end, alternativeId)).toBe(59)
@@ -101,7 +102,7 @@ describe('Sprint 3 cinematic 3D scenario', () => {
       return renderHook(() => useParkingOptions('fsktm'), { wrapper }).result.current
     }
     expect(optionsAt(22).recommended?.area.id).toBe('demo-faculty-a')
-    const full = optionsAt(50)
+    const full = optionsAt(64)
     expect(full.recommended?.area.id).toBe('demo-kk10')
     expect(full.open.map((option) => option.area.id)).not.toContain('demo-faculty-a')
   })

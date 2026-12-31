@@ -63,6 +63,8 @@ export class GroundMesh {
   build(): THREE.BufferGeometry {
     const geometry = new THREE.BufferGeometry()
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(this.position, 3))
+    // One repeat of a ground texture every 16 metres, the same across all flat layers.
+    geometry.setAttribute('uv', new THREE.Float32BufferAttribute(this.position.flatMap((v, i) => (i % 3 === 0 ? [v / 16, this.position[i + 2]! / 16] : [])), 2))
     geometry.setAttribute('normal', new THREE.Float32BufferAttribute(this.position.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3))
     geometry.setIndex(this.index)
     return geometry

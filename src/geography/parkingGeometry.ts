@@ -1,6 +1,7 @@
 import { demoAreas } from '../data/demo/areas'
 import { geoLandmarks, geoNetwork, geoParking } from './geographicSelectors'
 import type { GeoParkingFacility } from './networkTypes'
+import { surroundingBuildings } from './surroundings'
 import { isRoad, snapToRoad, type Point, type RoadSnap } from './roadRouting'
 import { pointInPolygon } from './validation'
 
@@ -81,7 +82,8 @@ function illustrativeOutline(facility: GeoParkingFacility, road: RoadSnap): Poin
   const near = (p: Point) => Math.hypot(p.x - facility.local.x, p.y - facility.local.y) < reach
   const roads = geoNetwork.edges.filter(isRoad).flatMap((edge) =>
     edge.geometry.slice(1).map((q, i) => [edge.geometry[i]!, q]).filter((part) => distanceToLine(facility.local, part) < reach))
-  const walls = buildings().filter((wall) => wall.some(near))
+  const around = surroundingBuildings().filter((b) => near({ x: b.centre.x, y: -b.centre.z })).map((b) => b.polygon.map((p) => ({ x: p.x, y: -p.z })))
+  const walls = [...buildings().filter((wall) => wall.some(near)), ...around]
   let best = { centre: facility.local, length, score: Infinity }
   // A shorter rectangle near the mapped position beats a long one further away.
   for (const share of [1, 0.75, 0.5]) for (let du = -40; du <= 40; du += 8) for (let dv = -40; dv <= 40; dv += 4) {

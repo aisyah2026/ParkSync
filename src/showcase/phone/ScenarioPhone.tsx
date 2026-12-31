@@ -1,5 +1,5 @@
 import { BellRing, Check, CircleHelp, Footprints, Search, Sparkles, SquareParking } from 'lucide-react'
-import type { CSSProperties, ReactNode } from 'react'
+import { lazy, Suspense, type CSSProperties, type ReactNode } from 'react'
 import { ParkingMarker } from '../../app/components/map/MapMarkers'
 import { InstructionPanel } from '../../app/components/navigation/InstructionPanel'
 import { NavigationScene } from '../../app/components/navigation/NavigationScene'
@@ -11,7 +11,11 @@ import { PhonePreview } from '../../app/components/parking/PhonePreview'
 import { drivingSteps, findDestination, navigationScenes, searchDestinations, useCampusMapSource, useParkingArea, useParkingAreas, useParkingOption, useParkingOptions, walkingSteps } from '../../hooks/useParkingData'
 import type { MapPoint } from '../../types/campusMap'
 import { availabilityLevel, formatClock, formatDistance, freeSpaces } from '../../utils/availability'
+import { metresLeft, routeShareAt } from '../timeline'
 import type { PhoneScreen, Scenario } from '../types'
+import { useShowcaseStore } from '../useShowcaseStore'
+
+const LiveGuidance = lazy(() => import('./LiveGuidance'))
 
 const SCREEN = { width: 390, height: 844 }
 
@@ -60,9 +64,47 @@ interface PhoneContentProps {
   areaId: string
   chosenId: string
   clock: number
+  /** Scene that is playing. */
+  index: number
 }
 
-function PhoneContent({ screen, scenario, areaId, chosenId, clock }: PhoneContentProps) {
+/**
+ * Directions that follow the playhead: metres and minutes left shrink as the
+ * car or the walker moves. The 3D scenario also gets a live map of its route.
+ */
+function Directions({ scenario, index, driving, totalMetres, minutes, place, goal, clock }: { scenario: Scenario; index: number; driving: boolean; totalMetres: number; minutes: number; place: string; goal: string; clock: number }) {
+  const share = useShowcaseStore((state) => Math.round(routeShareAt(scenario, index, state.time) * 400) / 400)
+  const live = scenario.scenes[index]!.shot.preset === 'cinematic3d'
+  const left = metresLeft(totalMetres, share)
+  const steps = driving ? drivingSteps(place, null) : walkingSteps(goal, totalMetres)
+  // The last step begins where its own share of the trip is left.
+  const step = 1 - share > steps[1]!.remaining ? steps[0]! : steps[1]!
+  const toMove = step === steps[0] ? left - metresLeft(totalMetres, 1 - steps[1]!.remaining) : left
+  const mode = driving ? 'driving' : 'walking'
+  return (
+    <>
+      {live ? <Suspense fallback={null}><LiveGuidance scenario={scenario} index={index} place={driving ? place : goal} /></Suspense> : (
+        <>
+          <NavigationScene scene={navigationScenes[step.scene]} mode={mode} />
+          <div className="absolute inset-x-3 top-15"><InstructionPanel {...step} metres={Math.max(0, toMove)} mode={mode} /></div>
+        </>
+      )}
+      <Card>
+        <div className="mb-3 h-2 overflow-hidden rounded-full bg-cloud"><span className={`block h-full rounded-full ${driving ? 'bg-royal' : 'bg-rose-deep'}`} style={{ width: `${share * 100}%` }} /></div>
+        <dl className="flex justify-between text-base text-ink">
+          <div><dt>Arrive</dt><dd className="font-heading text-[1.5rem] leading-tight font-extrabold whitespace-nowrap text-navy">{formatClock(clock + minutes)}</dd></div>
+          <div><dt>Time left</dt><dd className="font-heading text-[1.5rem] leading-tight font-extrabold whitespace-nowrap text-navy tabular-nums">{share >= 1 ? 0 : Math.max(1, Math.ceil(minutes * (1 - share)))} min</dd></div>
+          <div><dt>Distance</dt><dd className="font-heading text-[1.5rem] leading-tight font-extrabold whitespace-nowrap text-navy tabular-nums" data-testid="phone-distance">{formatDistance(left)}</dd></div>
+        </dl>
+        <p className="mt-2 flex items-center gap-2 text-[1.15rem] font-bold">{driving ? <SquareParking className="text-royal" size={24} /> : <Footprints className="text-rose-deep" size={24} />}{driving ? place : goal}</p>
+      </Card>
+    </>
+  )
+}
+
+function PhoneContent({ screen, scenario, areaId, chosenId, clock, index }: PhoneContentProps) {
+  const choice = scenario.scenes[index]!.choice
+  const picked = useShowcaseStore((state) => (choice && state.time >= scenario.scenes[index]!.at + choice.after ? choice.areaId : null))
   const source = useCampusMapSource()
   const destination = findDestination(scenario.destinationId)!
   const { recommended, open } = useParkingOptions(destination.id)
@@ -152,21 +194,8 @@ function PhoneContent({ screen, scenario, areaId, chosenId, clock }: PhoneConten
     case 'navigate':
     case 'walk': {
       const driving = screen === 'navigate'
-      const step = driving ? drivingSteps(chosen.area.name, null)[0]! : walkingSteps(destination.shortName, chosen.walkMetres)[0]!
-      const minutes = driving ? chosen.driveMinutes : chosen.walkMinutes
-      return (
-        <>
-          <NavigationScene scene={navigationScenes[step.scene]} mode={driving ? 'driving' : 'walking'} />
-          <div className="absolute inset-x-3 top-15"><InstructionPanel {...step} mode={driving ? 'driving' : 'walking'} /></div>
-          <Card>
-            <dl className="flex justify-between text-base text-ink">
-              <div><dt>Arrive</dt><dd className="font-heading text-[1.6rem] leading-tight font-extrabold text-navy">{formatClock(clock + minutes)}</dd></div>
-              <div><dt>{driving ? 'Drive' : 'Walk'}</dt><dd className="font-heading text-[1.6rem] leading-tight font-extrabold text-navy">{minutes} min</dd></div>
-            </dl>
-            <p className="mt-2 flex items-center gap-2 text-[1.15rem] font-bold">{driving ? <SquareParking className="text-royal" size={24} /> : <Footprints className="text-rose-deep" size={24} />}{driving ? chosen.area.name : destination.shortName}</p>
-          </Card>
-        </>
-      )
+      const total = driving ? scenario.trips?.[chosen.area.id]?.driveMetres ?? source.driving[chosen.area.id]?.metres ?? 500 : chosen.walkMetres
+      return <Directions scenario={scenario} index={index} driving={driving} totalMetres={total} minutes={driving ? chosen.driveMinutes : chosen.walkMinutes} place={chosen.area.name} goal={destination.shortName} clock={clock} />
     }
     case 'full':
     case 'unverified': {
@@ -180,8 +209,10 @@ function PhoneContent({ screen, scenario, areaId, chosenId, clock }: PhoneConten
             <span className={`grid size-15 place-items-center rounded-2xl text-white ${full ? 'bg-[image:var(--ps-gradient-action)]' : 'bg-[var(--ps-status-unverified)]'}`}>{full ? <SquareParking size={32} /> : <CircleHelp size={32} />}</span>
             <p className="mt-3 font-heading text-[1.65rem] leading-tight font-extrabold tracking-tight">{full ? `${first.area.name} is now full` : `We can’t confirm spaces at ${first.area.name}`}</p>
             <p className="mt-1.5 mb-4 text-[1.1rem] leading-snug text-ink">{full ? `You are still going to ${destination.shortName}.` : 'Updates have stopped. Spaces there may already be taken.'}</p>
-            <div style={{ zoom: 1.12 }}><AlternativesComparison options={options} value={null} onChange={() => undefined} currentWalkMetres={first.walkMetres} /></div>
-            <p className="mt-4 text-center text-[1.15rem] font-bold text-royal-deep">Keep {first.area.name}</p>
+            <div style={{ zoom: 1.12 }}><AlternativesComparison options={options} value={picked} onChange={() => undefined} currentWalkMetres={first.walkMetres} /></div>
+            {picked
+              ? <div className="ps-pop"><Action tone="royal">Go to {options.find((option) => option.area.id === picked)?.area.name}</Action></div>
+              : <p className="mt-4 text-center text-[1.15rem] font-bold text-royal-deep">{full ? 'Choose another area' : `Keep ${first.area.name}`}</p>}
           </div>
         </>
       )

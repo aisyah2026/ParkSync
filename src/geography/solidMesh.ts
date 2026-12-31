@@ -8,10 +8,12 @@ export class SolidMesh {
   private readonly position: number[] = []
   private readonly normal: number[] = []
   private readonly colour: number[] = []
+  private readonly uv: number[] = []
 
   get empty() { return this.position.length === 0 }
 
-  triangle(a: V, b: V, c: V, colour: string) {
+  /** `uv` places a facade texture. Without it the face shows the plain corner of that texture. */
+  triangle(a: V, b: V, c: V, colour: string, uv: readonly number[] = PLAIN) {
     const [ux, uy, uz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]
     const [vx, vy, vz] = [c[0] - a[0], c[1] - a[1], c[2] - a[2]]
     const n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx]
@@ -19,6 +21,20 @@ export class SolidMesh {
     if (l < 1e-6) return this
     const { r, g, b: blue } = shade(colour)
     for (const p of [a, b, c]) { this.position.push(...p); this.normal.push(n[0]! / l, n[1]! / l, n[2]! / l); this.colour.push(r, g, blue) }
+    this.uv.push(...uv)
+    return this
+  }
+
+  /** Upright walls with a repeating facade: one window every `bay` metres and every storey. */
+  facade(outline: GroundPoint[], from: number, to: number, storeys: number, bay: number, colour: string) {
+    outline.forEach((a, i) => {
+      const b = outline[(i + 1) % outline.length]!
+      const l = Math.hypot(b.x - a.x, b.z - a.z)
+      const n = Math.floor(l / bay)
+      if (n < 1) { this.quad([a.x, from, a.z], [b.x, from, b.z], [b.x, to, b.z], [a.x, to, a.z], colour); return }
+      const [p, q, r, s]: [V, V, V, V] = [[a.x, from, a.z], [b.x, from, b.z], [b.x, to, b.z], [a.x, to, a.z]]
+      this.triangle(p, q, r, colour, [0, 0, n, 0, n, storeys]).triangle(p, r, s, colour, [0, 0, n, storeys, 0, storeys])
+    })
     return this
   }
 
@@ -111,9 +127,13 @@ export class SolidMesh {
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(this.position, 3))
     geometry.setAttribute('normal', new THREE.Float32BufferAttribute(this.normal, 3))
     geometry.setAttribute('color', new THREE.Float32BufferAttribute(this.colour, 3))
+    geometry.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2))
     return geometry
   }
 }
+
+/** A point of the facade texture without a window. */
+const PLAIN = [0.03, 0.03, 0.03, 0.03, 0.03, 0.03] as const
 
 const shades = new Map<string, THREE.Color>()
 const shade = (colour: string) => {

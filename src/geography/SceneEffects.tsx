@@ -2,7 +2,7 @@ import { useMemo, useRef, type ReactNode } from 'react'
 import { Html } from '@react-three/drei'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
-import { carGeometry, cloudGeometry } from './models'
+import { carGeometry } from './models'
 import { trafficCar, trafficLanes } from './traffic'
 
 type Spot = [number, number, number]
@@ -16,100 +16,29 @@ export function Label({ position, children }: { position: Spot; children: ReactN
   return connected ? <Html position={position} center zIndexRange={[14, 0]}>{children}</Html> : null
 }
 
-/** Seconds since an effect began: from the playhead in Director Mode, so pausing stops it, and from the clock elsewhere. */
-function useSeconds(since: number | null, draw: (seconds: number) => void) {
-  const first = useRef<number | null>(null)
-  useFrame(({ clock }) => {
-    first.current ??= clock.elapsedTime
-    draw(since ?? clock.elapsedTime - first.current)
-  })
-}
-
-/** Rings that spread on the ground around a vehicle. */
-function Rings({ at, since, colour, size }: { at: Spot; since: number | null; colour: string; size: number }) {
-  const group = useRef<THREE.Group>(null)
-  useSeconds(since, (seconds) => group.current?.children.forEach((child, i) => {
-    const phase = (seconds / 1.8 + i / 3) % 1
-    const started = seconds / 1.8 + i / 3 >= 1 || i === 0
-    child.visible = started
-    child.scale.setScalar(size * (0.35 + phase))
-    ;((child as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = 0.85 * (1 - phase)
-  }))
-  return (
-    <group ref={group} position={at}>
-      {[0, 1, 2].map((i) => (
-        <mesh key={i} rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[0.86, 1, 48]} />
-          <meshBasicMaterial color={colour} transparent depthWrite={false} side={THREE.DoubleSide} />
-        </mesh>
-      ))}
-    </group>
-  )
-}
-
-const PACKETS = 5
-
-/** Small points of data that travel along a curve. */
-function Packets({ from, to, since, delay, colour, size }: { from: Spot; to: Spot; since: number | null; delay: number; colour: string; size: number }) {
-  const group = useRef<THREE.Group>(null)
-  const curve = useMemo(() => new THREE.QuadraticBezierCurve3(new THREE.Vector3(...from), new THREE.Vector3(from[0] * 0.7 + to[0] * 0.3, Math.max(from[1], to[1]), from[2] * 0.7 + to[2] * 0.3), new THREE.Vector3(...to)), [from, to])
-  const path = useMemo(() => new THREE.BufferGeometry().setFromPoints(curve.getPoints(40)), [curve])
-  useSeconds(since, (seconds) => group.current?.children.forEach((child, i) => {
-    const run = (seconds - delay) / 1.6 - i / PACKETS
-    child.visible = run > 0
-    if (run > 0) curve.getPoint(run % 1, child.position)
-  }))
-  return (
-    <>
-      <lineSegments geometry={path}><lineBasicMaterial color={colour} transparent opacity={0.55} /></lineSegments>
-      <group ref={group}>
-        {Array.from({ length: PACKETS }, (_, i) => <mesh key={i} visible={false}><sphereGeometry args={[size, 12, 10]} /><meshBasicMaterial color={colour} /></mesh>)}
-      </group>
-    </>
-  )
-}
-
-function Tag({ colour, children }: { colour: string; children: ReactNode }) {
-  return <div style={{ background: colour, borderRadius: 12, padding: '5px 13px', font: '800 13px Inter, sans-serif', color: '#fff', whiteSpace: 'nowrap', boxShadow: '0 3px 10px rgba(34,52,92,0.28)' }}>{children}</div>
-}
-
-/** Seconds after the detection at which the reading reaches the cloud, and at which drivers have it. */
-const AT_CLOUD = 1.6
-const SHARED = 3.2
-
-/**
- * One detection, step by step: the sensor notices the vehicle, sends its
- * reading to the cloud, and the new count is shared. Illustrative. The count
- * itself comes from the simulation store.
- */
-export function SensorStory({ vehicle, cloud, since, scale }: { vehicle: Spot; cloud: Spot; since: number | null; scale: number }) {
+/** The guided driver receives an update on the road: a rose bell over the car, which turns blue once they choose. */
+export function DriverNotice({ car, since, full, chosen }: { car: Spot; since: number; full: string; chosen: string | null }) {
   const body = useRef<THREE.Group>(null)
-  useSeconds(since, (seconds) => { body.current?.position.set(0, Math.sin(seconds * 1.4) * 0.6 * scale, 0) })
-  const text = since === null || (since >= AT_CLOUD && since < SHARED) ? 'Cloud: updating availability' : since < AT_CLOUD ? 'Sensor: vehicle detected' : 'New count shared with drivers'
+  const colour = chosen ? '#2e6fce' : '#ef476f'
+  useFrame(({ camera }) => {
+    const group = body.current
+    if (!group) return
+    const grow = Math.min(1, since / 0.35)
+    const far = camera.position.distanceTo(group.position)
+    group.scale.setScalar(Math.max(0.01, grow * Math.min(4, Math.max(0.8, far / 55))))
+    // Rings like a bell for a moment, then hangs still.
+    group.rotation.z = Math.sin(since * 16) * 0.22 * Math.max(0, 1 - since / 2.2)
+  })
   return (
     <group>
-      <Rings at={vehicle} since={since} colour="#1fa267" size={7} />
-      <Packets from={vehicle} to={cloud} since={since} delay={0.4} colour="#2e6fce" size={0.55 * scale + 0.2} />
-      <group position={cloud}>
-        <group ref={body} scale={scale}>
-          <mesh geometry={cloudGeometry()}>
-            <meshStandardMaterial vertexColors roughness={0.9} emissive="#9cc3ff" emissiveIntensity={0.25} />
-          </mesh>
-        </group>
-        <Label position={[0, 9 * scale, 0]}><Tag colour={since !== null && since < AT_CLOUD ? '#1b8a56' : '#2e6fce'}>{text}</Tag></Label>
+      <group ref={body} position={[car[0], car[1] + 3.4, car[2]]}>
+        <mesh rotation={[Math.PI, 0, 0]} position={[0, 0.5, 0]}><coneGeometry args={[0.55, 1, 4]} /><meshBasicMaterial color={colour} /></mesh>
+        <mesh position={[0, 1.7, 0]}><octahedronGeometry args={[0.95]} /><meshBasicMaterial color={colour} /></mesh>
+        <mesh position={[0, 1.7, 0]}><octahedronGeometry args={[1.25]} /><meshBasicMaterial color={colour} wireframe /></mesh>
       </group>
-    </group>
-  )
-}
-
-/** The guided driver receives an update on the road. */
-export function DriverNotice({ car, since }: { car: Spot; since: number }) {
-  const above = useMemo<Spot>(() => [car[0], car[1] + 11, car[2]], [car])
-  return (
-    <group>
-      <Rings at={car} since={since} colour="#2e6fce" size={8} />
-      <Packets from={above} to={car} since={since} delay={0} colour="#2e6fce" size={0.4} />
-      <Label position={above}><Tag colour="#d2335a">Faculty zone A is full</Tag></Label>
+      <Label position={[car[0], car[1] + 11, car[2]]}>
+        <div style={{ background: colour, borderRadius: 14, padding: '7px 15px', font: '800 14px Manrope, Inter, sans-serif', color: '#fff', whiteSpace: 'nowrap', boxShadow: `0 6px 20px ${colour}66`, opacity: Math.min(1, since / 0.35) }}>{chosen ? `Driver chose ${chosen}` : `${full} is full`}</div>
+      </Label>
     </group>
   )
 }

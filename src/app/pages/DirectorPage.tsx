@@ -107,7 +107,7 @@ export function DirectorPage() {
           {showPhone && scene.phone && (
             <div className="absolute right-0 bottom-0 drop-shadow-[0_24px_30px_rgb(40_66_120/0.32)]" style={{ width: phoneWidth }}>
               <ParkingScenarioContext.Provider value={scenarioData}>
-                <ScenarioPhone screen={scene.phone} scenario={scenario} areaId={scene.areaId ?? scenario.areaId} chosenId={chosenId} clock={clock} />
+                <ScenarioPhone screen={scene.phone} scenario={scenario} areaId={scene.areaId ?? scenario.areaId} chosenId={chosenId} clock={clock} index={director.index} />
               </ParkingScenarioContext.Provider>
             </div>
           )}

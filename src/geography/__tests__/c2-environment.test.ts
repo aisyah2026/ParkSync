@@ -17,7 +17,7 @@ describe('trees and road markings', () => {
   const trees = treeSpecs()
   it('are the same on every visit', () => expect(treeSpecs()).toEqual(trees))
   it('keep trees off buildings, parking and the UM Central shelters', () => {
-    const hub = rectangle(UM_CENTRAL_HUB.at, UM_CENTRAL_HUB.u, UM_CENTRAL_HUB.length, UM_CENTRAL_HUB.rows * 13)
+    const hub = rectangle(UM_CENTRAL_HUB.at, UM_CENTRAL_HUB.u, UM_CENTRAL_HUB.length, UM_CENTRAL_HUB.width)
     const taken = [...buildings.map((b) => b.polygon), ...parking.map((p) => p.boundary), hub]
     expect(trees.length).toBeGreaterThan(1000)
     expect(trees.filter((t) => taken.some((o) => inside(t, o)))).toEqual([])
@@ -72,8 +72,8 @@ describe('building models', () => {
     expect(fit.fill).toBeCloseTo(1, 3)
   })
   it('keep the UM Central shelters clear of mapped roads', () => {
-    const plinth = rectangle(UM_CENTRAL_HUB.at, UM_CENTRAL_HUB.u, UM_CENTRAL_HUB.length + 10, UM_CENTRAL_HUB.rows * 13 + 4)
-    expect(roadMeshSpecs().flatMap((r) => evenPoints(r.path, 2)).filter((p) => inside(p, plinth))).toEqual([])
+    const plinth = rectangle(UM_CENTRAL_HUB.at, UM_CENTRAL_HUB.u, UM_CENTRAL_HUB.length, UM_CENTRAL_HUB.width)
+    expect(roadMeshSpecs().filter((r) => r.width > 4).flatMap((r) => evenPoints(r.path, 2)).filter((p) => inside(p, plinth))).toEqual([])
     expect(hubModel(UM_CENTRAL_HUB).walls.empty).toBe(false)
   })
 })

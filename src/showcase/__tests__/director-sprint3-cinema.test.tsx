@@ -87,15 +87,15 @@ describe('Sprint 3: Director Mode cinematic 3D scenario controls', () => {
     expect(faculty().totalBays - faculty().occupiedBays).toBe(1)
 
     // g. Full scene: full through the canonical store, never a visual counter.
-    await seek(56)
+    await seek(60)
     expect(faculty().occupiedBays).toBe(faculty().totalBays)
 
     // h. Alternative scene: one arrival at KK10 (11 free).
-    await seek(72)
+    await seek(92)
     expect(alternative().occupiedBays).toBe(59)
 
     // j. Idempotent re-seek (pause + seek same position): no duplicates.
-    await seek(72)
+    await seek(92)
     expect(alternative().occupiedBays).toBe(59)
     expect(faculty().occupiedBays).toBe(faculty().totalBays)
 
@@ -124,7 +124,7 @@ describe('Sprint 3: Director Mode cinematic 3D scenario controls', () => {
     expect(useParkSyncStore.getState().simulationStatus).toBe('paused')
 
     // k. Switching to a 2D scenario and back does not duplicate occupancy.
-    await seek(56) // full position in cinema
+    await seek(60) // full position in cinema
     expect(faculty().occupiedBays).toBe(faculty().totalBays)
     act(() => {
       useParkSyncStore.getState().setScenario({ id: 'normal', name: 'Normal operation', description: '' })
@@ -135,11 +135,11 @@ describe('Sprint 3: Director Mode cinematic 3D scenario controls', () => {
       useParkSyncStore.getState().setScenario({ id: 'cinema', name: 'Cinematic 3D journey', description: '' })
       useShowcaseStore.getState().startScenario()
     })
-    await seek(56)
+    await seek(60)
     expect(faculty().occupiedBays).toBe(faculty().totalBays)
     // Exactly the scripted events: no extra arrivals accumulated.
     const cinemaEnd = await (async () => {
-      await seek(98)
+      await seek(116)
       return faculty().occupiedBays
     })()
     expect(cinemaEnd).toBe(faculty().totalBays)

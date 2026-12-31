@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { demoAreas } from '../../data/demo/areas'
 import { journeyCinemaScenario as cinema } from '../../showcase/data/journeyCinema'
 import { legFor, travelAt } from '../../showcase/cinematicTravel'
-import { buildJourney, driveBetween, JOURNEY_START, walkFrom, type JourneyLeg } from '../demoVehicle'
+import { buildJourney, driveBetween, JOURNEY_START, pointAt, walkFrom, type JourneyLeg } from '../demoVehicle'
 import { geoLandmarks, geoParking } from '../geographicSelectors'
 import { parkingLayout } from '../parkingGeometry'
 import { snapToRoad } from '../roadRouting'
-import { eventTime } from '../../showcase/timeline'
+import { sceneIndexAt } from '../../showcase/timeline'
+import { projectScenarioAreas, replayScenarioTo } from '../../simulation/scenarioController'
 import { clearBearing, hiddenPoints } from '../viewBearing'
 import { buildingMeshSpecs, parkingMeshSpecs } from '../scene3d'
 import { pointInPolygon } from '../validation'
@@ -37,9 +38,9 @@ describe('C1.1 journeys follow the mapped roads', () => {
 
   it('stays on roads between the start and the parking access', () => {
     const { drive } = buildJourney('demo-faculty-a', 'fsktm')!
+    // Corners are rounded, so the line may cut one by a metre or two.
     // Past its road point, the access way is on the parking area's own ground.
-    const offRoad = parkingLayout('demo-faculty-a')!.way.length - 1
-    for (const p of drive.path.slice(0, -offRoad)) expect(snapToRoad(local(p))!.offset).toBeLessThan(0.5)
+    for (let m = 0; m < drive.lengthM - drive.offRoadM! - 5; m += 5) expect(snapToRoad(local(pointAt(drive.path, m / drive.lengthM)))!.offset).toBeLessThan(2)
     expect(Math.max(...steps(drive))).toBeLessThan(250)
   })
 
@@ -78,16 +79,18 @@ describe('C1.1 journeys follow the mapped roads', () => {
     })
   })
 
-  it('brings the other car into its space when the count changes, not before', () => {
-    const i = cinema.scenes.findIndex((scene) => scene.visitor)
-    const scene = cinema.scenes[i]!
-    const inside = (time: number) => pointInPolygon(local(travelAt(cinema, i, 0, time).visitor!), parkingLayout(scene.areaId!)!.outline)
-    expect(travelAt(cinema, i - 1, 1, scene.at).visitor).toBeNull()
-    expect(inside(scene.at)).toBe(false)
-    expect(inside(eventTime(scene))).toBe(true)
-    // The sensor reports only once the car stands there.
-    expect(travelAt(cinema, i, 0, eventTime(scene) - 0.1).sensingId).toBeNull()
-    expect(travelAt(cinema, i, 0, eventTime(scene)).sensingId).toBe('demo-faculty-a')
+  it('brings the other car into its space for the detection, not before, and counts it once the reading is processed', () => {
+    const d = cinema.detections!.find((item) => item.by === 'other')!
+    const at = (time: number) => travelAt(cinema, sceneIndexAt(cinema, time), 0, time)
+    const inside = (time: number) => pointInPolygon(local(at(time).visitor!), parkingLayout(d.areaId)!.outline)
+    expect(at(d.at - 6).visitor).toBeNull()
+    expect(inside(d.at - 5)).toBe(false)
+    expect(inside(d.at)).toBe(true)
+    expect(at(d.at - 0.1).sensingId).toBeNull()
+    expect(at(d.at).sensingId).toBe('demo-faculty-a')
+    // The simulation counts the car at the very moment that the effects announce it.
+    const free = (time: number) => { const a = projectScenarioAreas(replayScenarioTo(cinema, demoAreas, time).state, demoAreas).find((x) => x.id === d.areaId)!; return a.totalBays - a.occupiedBays }
+    expect([free(d.counted - 0.05), free(d.counted)]).toEqual([1, 0])
   })
 
   it('shows trip figures that match the drawn routes', () => {

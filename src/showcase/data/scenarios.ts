@@ -47,13 +47,14 @@ export const scenarios: Scenario[] = [
     ],
   },
   {
-    id: 'sensor', number: 4, name: 'Sensor failure', summary: 'Readings stop, the area is marked as not verified and checked options appear.',
-    seconds: 38, clock: 640, traffic: 0.45, destinationId: 'fsktm', areaId: 'demo-faculty-a', alternativeId: 'demo-um-central', thumb: 'sensor', ...driver,
+    id: 'sensor', number: 4, name: 'Sensor failure', summary: 'Readings stop, checked options appear, and the area returns once its sensors report again.',
+    seconds: 48, clock: 640, traffic: 0.45, destinationId: 'fsktm', areaId: 'demo-faculty-a', alternativeId: 'demo-um-central', thumb: 'sensor', ...driver,
     scenes: [
       { at: 0, title: 'Readings arrive as normal', caption: 'Each bay has a sensor that reports whether it is taken.', shot: { preset: 'sensor' }, areaId: 'demo-faculty-a', detection: 'free', phone: 'recommendation' },
       { at: 8, title: 'The sensors go silent', caption: 'Faculty zone A stops sending readings.', shot: { preset: 'bay' }, areaId: 'demo-faculty-a', detection: 'offline', changes: { 'demo-faculty-a': 'unverified' }, event: { kind: 'sensor', text: 'Faculty zone A lost connection' }, phone: 'unverified' },
       { at: 17, title: 'Marked as not verified', caption: 'ParkSync shows a question mark. It never presents an old count as free space.', shot: { preset: 'area', target: 'demo-faculty-a' }, areaId: 'demo-faculty-a', event: { kind: 'data', text: 'Availability marked as not verified' }, phone: 'unverified', pillar: 'resilience' },
       { at: 27, title: 'Verified options instead', caption: 'Areas that still report are offered, and the driver chooses.', shot: { preset: 'aerial' }, areaId: 'demo-um-central', event: { kind: 'driver', text: 'Verified alternatives are offered' }, phone: 'unverified', pillar: 'resilience' },
+      { at: 38, title: 'The sensors report again', caption: 'A new reading confirms the count, so Faculty zone A can be recommended once more.', shot: { preset: 'sensor' }, areaId: 'demo-faculty-a', detection: 'free', changes: { 'demo-faculty-a': 'recovered' }, event: { kind: 'sensor', text: 'Faculty zone A is verified again' }, phone: 'recommendation', pillar: 'resilience' },
     ],
   },
   {

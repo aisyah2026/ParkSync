@@ -1,4 +1,4 @@
-import type { Scenario, Scene, TrackId } from './types'
+import type { Detection, FlowStage, Scenario, Scene, TrackId } from './types'
 import { cameraPresets } from './data/cameraPresets'
 import { flowStages } from './data/scenarios'
 
@@ -18,6 +18,26 @@ export const sceneShare = (scenario: Scenario, index: number, time: number) => {
   const start = scenario.scenes[index]!.at
   return Math.min(1, Math.max(0, (time - start) / (sceneEnd(scenario, index) - start)))
 }
+
+/** The detection whose effects show at a moment. */
+export const detectionAt = (scenario: Scenario, time: number): Detection | null => scenario.detections?.find((d) => time >= d.at && time < d.until) ?? null
+
+/** Step of the information flow. The 3D scenario works it out from its detections. */
+export function flowAt(scenario: Scenario, scene: Scene, time: number): FlowStage | undefined {
+  if (scene.flow !== undefined) return scene.flow
+  const d = scenario.detections?.find((item) => item.by === 'other' && time >= item.at - 3 && time < item.until)
+  if (!d) return undefined
+  return time < d.at ? 0 : time < d.sent ? 1 : time < d.cloud ? 2 : time < d.counted ? 3 : time < d.counted + 1.2 ? 4 : 5
+}
+
+/** Share of its route that a scene has covered at a moment. */
+export function routeShareAt(scenario: Scenario, index: number, time: number): number {
+  const { from = 0, to = 1 } = scenario.scenes[index]!.route ?? {}
+  return from + (to - from) * sceneShare(scenario, index, time)
+}
+
+/** Metres left of a trip, in steps of ten. The phone and the overlay both use it, so they always agree. */
+export const metresLeft = (total: number, share: number) => Math.max(0, Math.round((total * (1 - share)) / 10) * 10)
 
 export interface Clip { from: number; to: number; label: string; tone?: 'royal' | 'rose' | 'violet' | 'sky' }
 export interface Mark { at: number; label: string }
@@ -47,8 +67,8 @@ export function buildTracks(scenario: Scenario): Track[] {
     { id: 'camera', label: 'Camera', clips: clips((scene) => cameraPresets.find((item) => item.id === scene.shot.preset)?.label, 'royal'), marks: [] },
     { id: 'vehicles', label: 'Vehicles', clips: clips((scene) => (scenario.id === 'compare' ? 'Two trips' : scene.route ? (scene.route.kind === 'driving' ? 'Driver’s trip' : 'On foot') : scene.detection ? undefined : 'Campus traffic'), 'sky'), marks: [] },
     { id: 'parking', label: 'Parking events', clips: [], marks: [...marks('parking'), ...marks('driver')].sort((a, b) => a.at - b.at) },
-    { id: 'sensors', label: 'Sensor events', clips: clips((scene) => (scene.detection === 'offline' ? 'No signal' : scene.detection ? 'Bay sensor' : undefined), 'violet'), marks: marks('sensor') },
-    { id: 'data', label: 'Data transfer', clips: clips((scene) => (scene.flow === undefined ? undefined : flowStages[scene.flow].short), 'sky'), marks: scenario.id === 'iot' ? [] : marks('data') },
+    { id: 'sensors', label: 'Sensor events', clips: [...clips((scene) => (scene.detection === 'offline' ? 'No signal' : scene.detection ? 'Bay sensor' : undefined), 'violet'), ...(scenario.detections ?? []).map((d): Clip => ({ from: d.at, to: d.sent, label: 'Detection', tone: 'violet' }))], marks: marks('sensor') },
+    { id: 'data', label: 'Data transfer', clips: [...clips((scene) => (scene.flow === undefined ? undefined : flowStages[scene.flow].short), 'sky'), ...(scenario.detections ?? []).map((d): Clip => ({ from: d.sent, to: d.counted, label: 'To the cloud', tone: 'sky' }))], marks: scenario.id === 'iot' ? [] : marks('data') },
     { id: 'app', label: 'App overlay', clips: clips((scene) => scene.phone && phoneNames[scene.phone], 'rose'), marks: [] },
     { id: 'transitions', label: 'Transitions', clips: [], marks: scenes.slice(1).flatMap((scene, i) => (JSON.stringify(scene.shot) === JSON.stringify(scenes[i]!.shot) ? [] : [{ at: scene.at, label: 'Dissolve' }])) },
     { id: 'text', label: 'Text', clips: clips((scene) => scene.title, 'royal'), marks: [] },

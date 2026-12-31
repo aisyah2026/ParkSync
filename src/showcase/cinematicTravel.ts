@@ -1,10 +1,11 @@
 import type { CinematicDrive } from '../geography/CampusScene3D'
-import { buildJourney, driveFrom, pointAt, walkFrom, type JourneyLeg } from '../geography/demoVehicle'
-import { eventTime } from './timeline'
+import { buildJourney, drivenPath, driveFrom, pointAt, poseAt, walkFrom, type JourneyLeg } from '../geography/demoVehicle'
+import { detectionAt } from './timeline'
 import type { Scenario } from './types'
 
-/** Metres of road shown for another driver's arrival. */
-const VISITOR_APPROACH = 90
+/** Metres of road shown for another driver's arrival, and the seconds it takes. */
+const VISITOR_APPROACH = 85
+const VISITOR_SECONDS = 5.5
 
 /** Share of its route that a scene has covered, when `played` of the scene has passed. */
 export function routeShare(scenario: Scenario, index: number, played: number): number {
@@ -25,7 +26,7 @@ export function legFor(scenario: Scenario, index: number): JourneyLeg | null {
   if (before === undefined) return buildJourney(route.areaId, scenario.destinationId)?.drive ?? null
   const earlier = legFor(scenario, before)
   if (!earlier) return null
-  const car = pointAt(earlier.path, routeShare(scenario, before, 1))
+  const car = pointAt(drivenPath(earlier), routeShare(scenario, before, 1))
   return driveFrom({ x: car.x, y: -car.z }, route.areaId)
 }
 
@@ -41,28 +42,35 @@ export function travelAt(scenario: Scenario, index: number, share: number, time:
   const driveLeg = last === undefined ? null : legFor(scenario, last)
   const walked = scenario.scenes.flatMap((item, i) => (item.route?.kind === 'walking' && i <= index ? [i] : [])).pop()
   const walkLeg = walked === undefined ? null : legFor(scenario, walked)
-  const visitor = visitorAt(scenario, index, time)
-  const car = driveLeg ? pointAt(driveLeg.path, last === index ? at : routeShare(scenario, last!, 1)) : null
-  const sensing = scene.event?.kind === 'sensor' && time >= eventTime(scene)
+  const visitor = visitorAt(scenario, time)
+  // Before the trip the car waits where the first drive begins.
+  const first = scenario.scenes.findIndex((item) => item.route?.kind === 'driving')
+  const waiting = last === undefined && index > 0 && first > 0 ? legFor(scenario, first) : null
+  const carLeg = driveLeg ?? waiting
+  const car = carLeg ? poseAt(drivenPath(carLeg), waiting ? 0 : last === index ? at : routeShare(scenario, last!, 1)) : null
+  const detection = detectionAt(scenario, time)
+  const choice = scene.choice && time >= scene.at + scene.choice.after ? scene.choice.areaId : null
   return {
     time,
     route: leg ? { leg, share: at, kind: scene.route!.kind } : null,
     car,
-    walker: walkLeg ? pointAt(walkLeg.path, walked === index ? at : routeShare(scenario, walked!, 1)) : null,
+    walker: walkLeg ? poseAt(walkLeg.path, walked === index ? at : routeShare(scenario, walked!, 1), 1) : null,
     visitor,
     // A scene with a target shows that place. The traveller goes on meanwhile.
     follow: !scene.shot.target,
-    sensingId: sensing ? scene.areaId ?? null : null,
-    sensed: sensing ? { at: (scene.visitor ? visitor : car) ?? null, since: time - eventTime(scene) } : null,
+    sensingId: detection?.areaId ?? null,
+    sensed: detection ? { at: (detection.by === 'other' ? visitor : car) ?? null, since: time - detection.at, steps: { sent: detection.sent - detection.at, cloud: detection.cloud - detection.at, counted: detection.counted - detection.at } } : null,
     noticeFor: scene.phone === 'full' && car ? time - scene.at : null,
+    choiceId: choice,
   }
 }
 
-/** Another driver's car: it reaches its space exactly when the count changes, and stays there. */
-function visitorAt(scenario: Scenario, index: number, time: number) {
-  const scene = scenario.scenes.slice(0, index + 1).filter((item) => item.visitor).pop()
-  const leg = scene?.areaId && buildJourney(scene.areaId, scenario.destinationId)?.drive
-  if (!scene || !leg) return null
-  const played = scene.over ? Math.min(1, (time - scene.at) / scene.over) : 1
-  return pointAt(leg.path, 1 - ((1 - played) * VISITOR_APPROACH) / leg.lengthM)
+/** Another driver's car: it stands in its space exactly when the sensor detects it, and stays there. */
+function visitorAt(scenario: Scenario, time: number) {
+  const arrival = scenario.detections?.filter((d) => d.by === 'other' && time >= d.at - VISITOR_SECONDS).pop()
+  const leg = arrival && buildJourney(arrival.areaId, scenario.destinationId)?.drive
+  if (!leg) return null
+  const played = Math.min(1, (time - arrival.at + VISITOR_SECONDS) / VISITOR_SECONDS)
+  // It slows down as it turns into the space.
+  return poseAt(drivenPath(leg), 1 - ((1 - played) ** 1.6 * VISITOR_APPROACH) / leg.lengthM)
 }

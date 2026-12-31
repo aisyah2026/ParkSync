@@ -74,7 +74,7 @@ function LandmarkPanel({ explorer }: { explorer: CampusExplorer }) {
   return (
     <div className="space-y-5">
       <p className="leading-relaxed text-ink">{landmark.id === 'umcentral'
-          ? 'This is a stylised miniature. OpenStreetMap has no outline of the shelters, so their size and exact place are illustrative.'
+          ? 'This is a stylised miniature. The outlines of the bus shelters come from the map. Their height, posts and signs are illustrative.'
           : 'This is a stylised miniature. Its position comes from OpenStreetMap, and details such as window spacing are illustrative.'}</p>
       <div>
         <Heading>Parking nearby, simulated</Heading>

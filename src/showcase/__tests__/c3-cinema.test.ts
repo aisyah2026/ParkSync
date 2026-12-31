@@ -5,7 +5,7 @@ import { pointInPolygon } from '../../geography/validation'
 import { cameraAt, veilAt } from '../cinematicCamera'
 import { legFor, travelAt } from '../cinematicTravel'
 import { journeyCinemaScenario as cinema } from '../data/journeyCinema'
-import { eventTime, sceneIndexAt, sceneShare } from '../timeline'
+import { sceneIndexAt, sceneShare } from '../timeline'
 
 const at = (time: number) => cameraAt(cinema, sceneIndexAt(cinema, time), time)
 const flat = (polygon: { x: number; z: number }[]) => polygon.map((p) => ({ x: p.x, y: p.z }))
@@ -24,7 +24,9 @@ describe('camera of the cinematic scenario', () => {
       for (let t = scene.at + 0.1; t < end; t += 0.1) {
         const pose = cameraAt(cinema, i, t)
         expect(pose.position.every(Number.isFinite)).toBe(true)
-        expect(Math.hypot(...pose.position.map((v, k) => v - before.position[k]!)), `scene ${i + 1} at ${t.toFixed(1)}`).toBeLessThan(25)
+        // A far camera may cover more ground, as the picture then moves no faster.
+        const away = Math.hypot(...pose.position.map((v, k) => v - pose.look[k]!))
+        expect(Math.hypot(...pose.position.map((v, k) => v - before.position[k]!)), `scene ${i + 1} at ${t.toFixed(1)}`).toBeLessThan(Math.max(25, away * 0.05))
         const [x, y, z] = pose.position
         expect(walls.some((w) => y < w.height + 3 && pointInPolygon({ x, y: z }, w.outline)), `scene ${i + 1} at ${t.toFixed(1)}`).toBe(false)
         before = pose
@@ -39,13 +41,14 @@ describe('camera of the cinematic scenario', () => {
 })
 
 describe('technology effects', () => {
-  it('start at the detected vehicle, when its count changes', () => {
-    for (const scene of cinema.scenes.filter((s) => s.event?.kind === 'sensor')) {
-      const i = cinema.scenes.indexOf(scene)
-      const moment = eventTime(scene)
+  it('start at the detected vehicle, at the moment of detection', () => {
+    expect(cinema.detections).toHaveLength(2)
+    for (const d of cinema.detections!) {
+      const moment = d.at
+      const i = sceneIndexAt(cinema, moment)
       expect(travelAt(cinema, i, sceneShare(cinema, i, moment - 0.1), moment - 0.1).sensed).toBeNull()
       const travel = travelAt(cinema, i, sceneShare(cinema, i, moment), moment)
-      const lot = parkingMeshSpecs().find((p) => p.facilityId === scene.areaId)!
+      const lot = parkingMeshSpecs().find((p) => p.facilityId === d.areaId)!
       expect(travel.sensed!.since).toBe(0)
       expect(pointInPolygon({ x: travel.sensed!.at!.x, y: travel.sensed!.at!.z }, flat(lot.boundary))).toBe(true)
     }
