@@ -189,8 +189,8 @@ export function CampusPage() {
           )}
           <p className="ps-panel flex min-h-9 items-center gap-2 rounded-full px-4 py-1.5 text-sm leading-tight text-ink">
             <Info size={15} className="shrink-0 text-royal" aria-hidden="true" />
-            <span className="lg:hidden">Conceptual campus, still view</span>
-            <span className="hidden lg:inline">Geographically informed 3D campus with simulated parking information. Orbit, zoom and focus on any landmark.</span>
+            <span className="lg:hidden">{scene3d ? '3D campus, simulated' : 'Conceptual campus, still view'}</span>
+            <span className="hidden lg:inline">{scene3d ? 'Geographically informed 3D campus with simulated parking information. Orbit, zoom and focus on any landmark.' : 'Conceptual campus illustration with simulated parking information. Switch to 3D for the interactive geographically informed view.'}</span>
           </p>
         </div>
 

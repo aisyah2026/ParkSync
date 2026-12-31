@@ -93,3 +93,15 @@ No open functional bug was found in the Part 6A.2d tests. Two known behaviours:
 | --- | --- |
 | iPhone Safari does not let a page go fullscreen, so the button is hidden there. Recording mode still works without it. Based on browser documentation, not tested on a device | 9 |
 | The phone overlay is hidden in Director Mode when less than 560 px is left for the picture, for example with a drawer open on a small laptop | 8B |
+
+## Part 7A/7B/7C — geography, 3D and Sprint 3 limitations (2026-12-31)
+
+- The vehicle road network has **47 components** after junction splitting: BFS routing works only within a component; the FSKTM demo journey uses a documented corridor fallback (road geometry within 260 m of the direct line, ordered by progress). A validated 3 m proximity-merge fix exists (reports/scripts/fix-sprint2-connectivity.cjs, outside the repository) and is deliberately NOT applied to the committed network.json pending full re-validation. Routing in the presentation is illustrative, not GPS-verified navigation.
+- The 3D architecture styles are recognisable stylisations, not survey-accurate models. Institutional sites render individual building footprints (never the site boundary as a building).
+- Parking markings in the 3D scene are decorative; only facility-level availability labels carry simulation state. Count-only facilities never gain invented bays.
+- IoT visuals (sensor ring, cloud node, data packets) are facility-level and illustrative; they correspond to the guided facility and the scenario's sensor events, not to individual real bays.
+- Director Mode: only the `cinema` scenario renders through the actual 3D renderer (preset `cinematic3d`); the seven original scenarios remain the approved 2D concept viewport by design. This is documented in CLAUDE_HANDOVER.md §11.
+- R3F canvas sizing: after mounting in a collapsed/hidden embedded browser pane, the canvas can stay at the default 300×150 until a resize event fires (ResizeObserver); a viewport resize or navigation corrects it. Ordinary browsers are unaffected.
+- Intermittent test-environment flake: `audit6b2b.test.ts` (event-id monotonicity stress test) occasionally times out in full-suite runs, passes in isolation and on rerun (worker-state/timing contention). No assertion weakened.
+- Build chunk-size warnings (CampusScene3D ~966 kB, geographicSelectors ~1.34 MB minified) remain open; acceptable for a prototype, flagged for future code-splitting.
+- The owner's optional visual reference inputs (DTC/Chancellery façade photos, UM Sentral hub ground layout, current KK10 aerial imagery) were never supplied; those landmarks keep their documented representative geometry.

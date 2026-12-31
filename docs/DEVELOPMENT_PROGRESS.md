@@ -253,3 +253,29 @@ Recorded at the time of Part 6A. The temporary mark and the placeholder graphic 
 - [x] src/geography/ layer: coordinateTransforms, networkTypes, geographicSelectors, validation, dev-only GeographyPreview route (/dev/geography).
 - [x] Validation passes 0 errors/0 warnings; 26 approximate features listed openly.
 - [x] Phase 6 follow-ups: Director ineligible-recommendation fallback removed; absolute recommendation scales; forecast model documented as demand-curve-based.
+
+## Part Sprint 1 — recognisable 3D campus (accelerated, 2026-12-31)
+
+- [x] Interactive 3D campus (React Three Fiber) over the corrected geography: hero-landmark architecture styles per landmark (FSKTM purple/white/red roofs, UM Central shelters, DTC brutalist, Chancellery turquoise arch, sports/hospital, residential, law brick), massing blocks for all buildings, tropical trees, lake, category-driven roads.
+- [x] Parking environments: bay markings, cross-hatch areas, kerbs, landscaped islands (decorative only — markings never carry sensor state).
+- [x] 3D/2D toggle on the Interactive Campus page with WebGL fallback; live availability labels from the canonical projection.
+- [x] Angled/top-down/reset view controls; camera focus transitions per landmark/parking selection.
+
+## Part Sprint 2 — intelligent simulation and cinematic experience (accelerated, 2026-12-31)
+
+- [x] Guided demo vehicle (`src/geography/demoVehicle.ts`): BFS road routing with documented corridor fallback, once-only canonical arrival, navigation route reveal, walking leg.
+- [x] IoT visualisation: sensor detection ring, cloud node, arcing data packets (facility-level, illustrative).
+- [x] Cinematic camera attachments; connectivity-fix script validated in isolation (not applied to committed data).
+- [x] 413 tests; pushed to development-accelerated (b25f9c3).
+
+## Part Sprint 3 — final integration, verification and Claude handover (2026-12-31)
+
+- [x] Checkpoint 3A: branch/commit/remote verified; the 412/413 log re-characterised as the known intermittent audit6b2b worker-timing flake (clean reruns 413/413, no test changes); full verification green.
+- [x] Checkpoint 3B/3C: the **cinema scenario** (`src/showcase/data/journeyCinema.ts`, 8 scenes / 84 s, FSKTM primary) integrated into the approved Director Mode via `CinematicViewport` + the real `CampusScene3D` renderer, driven by the Director playhead. All ten demonstration beats verified live in the browser through the canonical store: 36 → 37 (sensor), full (alternatives), 76 aggregate at UM Central, 234/814 campus total, restart restores baseline exactly. Play/pause/seek/restart/replay idempotence regression-tested (`director-sprint3-cinema.test.tsx`, real controls mounted).
+- [x] Deep link `/showcase?scenario=cinema` for direct presentation access.
+- [x] Chase camera for the drive scenes (`CinematicCamera`); walking pedestrian figure for the final leg.
+- [x] Checkpoint 3E audit: 12 items verified in code and browser; fix applied for item 12 (campus page disclosure now distinguishes 2D concept illustration vs 3D view).
+- [x] Checkpoint 3F: 421/421 tests, tsc 0 errors, oxlint 0/0, production build ✓, dev harness confirmed absent from dist.
+- [x] Checkpoint 3G: `vercel.json` (Vite, dist, SPA rewrites) — deployment instructions in CLAUDE_HANDOVER.md.
+- [x] Checkpoint 3H: `CLAUDE_HANDOVER.md` created; this file and `docs/KNOWN_LIMITATIONS.md` updated.
+- [x] Final state: branch `development-accelerated`, 8 new tests (6 engine-level + 2 UI), evidence in ParkSync-Part-Sprint3-Evidence.zip (outside the repository).
