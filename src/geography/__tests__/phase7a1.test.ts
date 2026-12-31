@@ -161,8 +161,9 @@ describe('network topology after junction splitting (7A.1 §8)', () => {
     // Before: 1344 edges / 5797 rounded-key nodes; after splitting at
     // junctions: 2451 edges over 1958 nodes (junction + endpoint nodes).
     // 7A.2: extent extended to PPUM; junction splitting over the larger set.
-    expect(geoNetwork.edgeCount).toBe(3080)
-    expect(geoNetwork.nodeCount).toBe(2434)
+    // C4: the mapped driveways of KK10 and FSKTM and a footpath (7 edges), and the ring road split where they join it (3).
+    expect(geoNetwork.edgeCount).toBe(3090)
+    expect(geoNetwork.nodeCount).toBe(2444)
   })
 
   it('topology statistics report vehicle and pedestrian networks separately', () => {

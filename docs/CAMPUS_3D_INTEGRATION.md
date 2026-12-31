@@ -101,6 +101,16 @@ The generic trees, streets and buildings in `tools/illustrations/` can be export
 - Generate steps in the form of `NavigationStep`. "Next step" is a button today, and there is no positioning.
 - Some walking lines now cross a building or the pond. Real paths resolve that.
 
+## 6a. The 3D scene since C4
+
+| File in `src/geography/` | Draws |
+| --- | --- |
+| `Surroundings.tsx`, `surroundings.ts` | Simplified buildings, lakes, pitches and hills around the landmarks, from mapped outlines |
+| `architecture.ts`, `solidMesh.ts`, `textures.ts` | The nine landmarks, façades and ground textures |
+| `landscape.ts`, `SceneDetails.tsx`, `models.ts` | Trees, shrubs, lamps, pavements, light, haze, shadows, cars and people |
+| `RouteLine.tsx`, `guidance.ts` | The route with moving arrows, and directions worked out from it |
+| `IotEffects.tsx`, `iotColours.ts` | Detection, gateway, cloud, count and lost-signal effects |
+
 ## 7. Licences and attribution
 
 | Asset | Status |
@@ -109,6 +119,7 @@ The generic trees, streets and buildings in `tools/illustrations/` can be export
 | ParkSync logo | Supplied by the project owner. Do not redraw it |
 | Manrope, Inter | SIL Open Font License. The website loads them from Google Fonts |
 | Lucide icons | ISC licence |
-| OpenStreetMap data, if used | ODbL. Needs a visible "© OpenStreetMap contributors" credit |
+| OpenStreetMap roads, buildings and places | ODbL. Credit shown in the corner of the 3D view |
+| Overture Maps outlines (OpenStreetMap, Google, Microsoft) in `surroundings.json` | ODbL. Same credit. Made with `tools/geography/fetch_overture.py` and `build_surroundings.py` |
 | UM names, building likenesses, photographs, official map data | Permission not confirmed. Obtain it before Phase 7 |
 | Third-party 3D models | Record author, source, licence and changes in `public/models/README.md` |

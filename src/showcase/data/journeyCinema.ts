@@ -26,19 +26,19 @@ export const journeyCinemaScenario: Scenario = {
   number: 8,
   name: 'Cinematic 3D journey',
   summary: 'The complete FSKTM driver story in the interactive 3D campus, from search to arrival.',
-  seconds: 116,
+  seconds: 118,
   clock: 620,
   traffic: 0.5,
   destinationId: 'fsktm',
   areaId: 'demo-faculty-a',
   alternativeId: 'demo-kk10',
   // Lengths of the routes drawn in 3D, rounded to 10 m. The drive to KK10 starts
-  // where the driver is redirected. UM Central is only listed, and its walk is an estimate over
+  // where the driver is redirected. UM Central is only listed; its walk is measured over
   // mapped roads and paths.
   trips: {
-    'demo-faculty-a': { walkMetres: 70, driveMetres: 1380, driveMinutes: 4 },
-    'demo-kk10': { walkMetres: 540, driveMetres: 810, driveMinutes: 2 },
-    'demo-um-central': { walkMetres: 1400, driveMetres: 1110, driveMinutes: 4 },
+    'demo-faculty-a': { walkMetres: 70, driveMetres: 1230, driveMinutes: 4 },
+    'demo-kk10': { walkMetres: 450, driveMetres: 850, driveMinutes: 2 },
+    'demo-um-central': { walkMetres: 1950, driveMetres: 1120, driveMinutes: 4 },
   },
   thumb: 'overview',
   role: 'student',
@@ -154,7 +154,7 @@ export const journeyCinemaScenario: Scenario = {
       at: 86,
       title: 'Parked at KK10',
       caption: 'The driver parks. The sensor reports one arrival, and KK10 goes from 12 free spaces to 11.',
-      shot: { preset: 'cinematic3d', target: 'demo-kk10', move: { bay: [50, 88], turn: [-8, 10], slope: [0.55, 0.3], lift: [5, 18] } },
+      shot: { preset: 'cinematic3d', target: 'demo-kk10', move: { bay: [58, 88], turn: [-8, 10], slope: [0.5, 0.3], lift: [10, 18] } },
       areaId: 'demo-kk10',
       changes: { 'demo-kk10': { occupied: 59 } },
       over: 4,
@@ -164,14 +164,14 @@ export const journeyCinemaScenario: Scenario = {
     {
       at: 93,
       title: 'On foot to FSKTM',
-      caption: 'Walking directions continue from KK10 along the campus road to the faculty.',
-      shot: { preset: 'cinematic3d', move: { chase: { back: [34, 24], up: [19, 12], ahead: [6, 9] }, turn: [28, -12] } },
+      caption: 'Walking directions continue from KK10 along a campus footpath to the faculty.',
+      shot: { preset: 'cinematic3d', move: { chase: { back: [34, 24], up: [19, 12], ahead: [6, 9] }, turn: [-24, -12] } },
       areaId: 'demo-kk10',
       route: { kind: 'walking', areaId: 'demo-kk10', from: 0, to: 1 },
       phone: 'walk',
     },
     {
-      at: 105,
+      at: 107,
       title: 'Real-time availability, intelligent directions',
       caption: 'Simulated live availability and guidance, from the first search to the faculty door.',
       shot: { preset: 'cinematic3d', target: 'campus', move: { from: 'fsktm', zoom: [0.5, 0.95], turn: [-12, 16], slope: [0.55, 0.62] } },

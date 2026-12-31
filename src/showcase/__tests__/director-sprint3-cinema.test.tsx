@@ -139,7 +139,7 @@ describe('Sprint 3: Director Mode cinematic 3D scenario controls', () => {
     expect(faculty().occupiedBays).toBe(faculty().totalBays)
     // Exactly the scripted events: no extra arrivals accumulated.
     const cinemaEnd = await (async () => {
-      await seek(116)
+      await seek(118)
       return faculty().occupiedBays
     })()
     expect(cinemaEnd).toBe(faculty().totalBays)

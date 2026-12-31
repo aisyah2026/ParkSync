@@ -141,11 +141,13 @@ function closestOnOutline(outline: Point[], to: Point): Point {
 }
 
 /** Whether a line passes over one of the places, other than the one it leads to. */
-const crosses = (line: Point[], spots: Stall[], own: number) => spots.filter((spot, i) => i !== own && line.slice(1).some((b, n) => {
+const crosses = (line: Point[], spots: Stall[], own: number) => spots.filter((spot, i) => i !== own && isCrossed(line, spot)).length
+
+const isCrossed = (line: Point[], spot: Stall) => line.slice(1).some((b, n) => {
   const a = line[n]!
   const steps = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y))
   return Array.from({ length: steps + 1 }, (_, k) => ({ x: a.x + ((b.x - a.x) * k) / Math.max(1, steps), y: a.y + ((b.y - a.y) * k) / Math.max(1, steps) })).some((p) => pointInPolygon(p, spot.corners))
-})).length
+})
 
 /** The place a guided car can reach most freely, near the middle, entered straight from its open side. */
 function arrival(outline: Point[], spots: Stall[], road: Point, entrance: Point): { arrivalSpot: number; way: Point[] } {
@@ -156,9 +158,15 @@ function arrival(outline: Point[], spots: Stall[], road: Point, entrance: Point)
     for (const side of [1, -1]) {
       const front = { x: spot.centre.x + (d.x - a.x) * side, y: spot.centre.y + (d.y - a.y) * side }
       if (buildings().some((wall) => pointInPolygon(front, wall) && !pointInPolygon(spot.centre, wall))) continue
-      const way = [road, entrance, front, spot.centre]
-      const score = crosses(way, spots, i) * 100 + Math.hypot(spot.centre.x - middle.x, spot.centre.y - middle.y)
-      if (score < best.score) best = { arrivalSpot: i, way, score }
+      // Straight to the space, or first along the lane in front of its row, from the end near the entrance.
+      const size = Math.hypot(d.x - a.x, d.y - a.y)
+      const lane = spots.map((s) => ({ x: s.centre.x + (d.x - a.x) * side, y: s.centre.y + (d.y - a.y) * side }))
+        .filter((p) => Math.abs((p.x - front.x) * (d.x - a.x) + (p.y - front.y) * (d.y - a.y)) / size < 0.5)
+        .sort((p, q) => Math.hypot(p.x - entrance.x, p.y - entrance.y) - Math.hypot(q.x - entrance.x, q.y - entrance.y))[0]!
+      for (const way of [[road, entrance, front, spot.centre], [road, entrance, lane, front, spot.centre]]) {
+        const score = crosses(way, spots, i) * 8 + Math.hypot(spot.centre.x - middle.x, spot.centre.y - middle.y)
+        if (score < best.score) best = { arrivalSpot: i, way, score }
+      }
     }
   })
   return { arrivalSpot: best.arrivalSpot, way: best.way }
@@ -175,8 +183,12 @@ export function parkingLayout(facilityId: string): ParkingLayout | null {
   const illustrative = !facility.boundary || facility.boundary.length < 3
   const outline = illustrative ? illustrativeOutline(facility, road) : facility.boundary!
   const area = demoAreas.find((item) => item.id === facilityId)
-  const spots = stallsFor(outline, area?.totalBays ?? 0, facility.parkingType === 'motorcycle')
-  const entrance = closestOnOutline(outline, road.point)
+  const all = stallsFor(outline, area?.totalBays ?? 0, facility.parkingType === 'motorcycle')
+  // A driveway that ends inside the area is the way in itself.
+  const entrance = pointInPolygon(road.point, outline) ? road.point : closestOnOutline(outline, road.point)
+  // Nothing is marked where cars drive in.
+  const { arrivalSpot: own, way } = arrival(outline, all, road.point, entrance)
+  const spots = all.filter((spot, i) => i === own || !isCrossed(way, spot))
   const layout: ParkingLayout = {
     facilityId,
     outline,
@@ -185,7 +197,8 @@ export function parkingLayout(facilityId: string): ParkingLayout | null {
     spots,
     road,
     entrance,
-    ...arrival(outline, spots, road.point, entrance),
+    way,
+    arrivalSpot: own < 0 ? -1 : spots.indexOf(all[own]!),
   }
   cache.set(facilityId, layout)
   return layout

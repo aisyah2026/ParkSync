@@ -77,6 +77,10 @@ src/simulation/
 
 **Playback ownership (6B.3).** useSimulationStore.play/pause/reset/setPlaybackSpeed/setDemand are the sole runtime authority; a DEV-only verification harness (src/app/components/DevSimulationHarness.tsx, rendered under import.meta.env.DEV and stripped from production) exposes playback, manual events, outage and recovery for reviewers. Navigation between pages never reinitialises the simulation; StrictMode double-play cannot double-start it.
 
+## 0a. Detections in the cinema scenario (C4.4)
+
+`Scenario.detections` holds the moments of each shown detection: `at` (the car stands in its space), `sent`, `cloud`, `counted`, `until`. It changes no figures. `counted` equals the time of the one compiled arrival event for that car, and `c4-journey.test.ts` checks this. The effects, the flow strip, the 3D label and the phone all read the same playhead and the same store. The area change `'recovered'` compiles to a `sensor-recovered` event followed by a `sensor-reading`.
+
 ## 1. How data flows today
 
 ## 0. Simulation foundation (Part 6B.1, implemented)

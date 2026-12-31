@@ -139,12 +139,12 @@ function entranceOf(landmarkId: string, from: Point): Point | null {
   return doors.find((door) => !blocked(from, door, walls)) ?? doors[0]!
 }
 
-/** The destination's own car park, which gives walkers a way in from the road. */
-const HOME_FACILITY: Record<string, string> = { fsktm: 'demo-faculty-a' }
+/** Where a mapped footpath reaches the destination's own car park. */
+const GATE: Record<string, { facility: string; at: Point }> = { fsktm: { facility: 'demo-faculty-a', at: { x: -728, y: 974 } } }
 
 /**
- * Walk from a facility to a landmark. From further away it follows the road,
- * then enters through the destination's own parking area.
+ * Walk from a facility to a landmark. From further away it follows roads and
+ * mapped footpaths, then enters through the destination's own parking area.
  */
 export function walkFrom(facilityId: string, landmarkId: string): JourneyLeg | null {
   const from = access(facilityId)
@@ -153,16 +153,13 @@ export function walkFrom(facilityId: string, landmarkId: string): JourneyLeg | n
     const door = entranceOf(landmarkId, from.stop)
     return door && leg([from.stop, door], [])
   }
-  const home = HOME_FACILITY[landmarkId]
-  if (!home || home === facilityId) return direct()
-  const to = access(home)
-  // Walkers may use a one-way road in either direction.
-  const back = to && !roadRoute(from.road, to.road)
-  const route = to && (back ? roadRoute(to.road, from.road) : roadRoute(from.road, to.road))
-  const door = to && entranceOf(landmarkId, to.stop)
-  if (!route || !to || !door) return direct()
-  const road = back ? [...route.path].reverse() : route.path
-  return leg([...[...from.way].reverse().slice(0, -1), ...road, ...to.way.slice(1), door], route.edgeIds)
+  const gate = GATE[landmarkId]
+  if (!gate || gate.facility === facilityId) return direct()
+  const [start, end] = [snapToRoad(from.road.point, true), snapToRoad(gate.at, true)]
+  const route = start && end && roadRoute(start, end, true)
+  const door = entranceOf(landmarkId, gate.at)
+  if (!route || !door) return direct()
+  return leg([...[...from.way].reverse().slice(0, -1), ...route.path, door], route.edgeIds)
 }
 
 const journeys = new Map<string, ScriptedJourney | null>()

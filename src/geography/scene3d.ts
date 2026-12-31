@@ -297,7 +297,7 @@ export function parkingMeshSpecs(): ParkingMeshSpec[] {
       spots: (layout?.spots ?? []).map((spot) => spot.corners.map(world)),
       arrivalSpot: layout?.arrivalSpot ?? -1,
       motorcycle: facility.parkingType === 'motorcycle',
-      access: layout ? [layout.road.point, layout.entrance].map(world) : [],
+      access: layout && layout.entrance !== layout.road.point ? [layout.road.point, layout.entrance].map(world) : [],
     }
   })
 }

@@ -5,7 +5,7 @@ This document hands the ParkSync project to the next developer (or AI assistant)
 - **Repository:** https://github.com/aisyah2026/ParkSync
 - **Working branch:** [`development-accelerated`](https://github.com/aisyah2026/ParkSync/tree/development-accelerated)
 - **ILMUcode handover commit:** `9341f76` (its parent `c16ea02` holds the Sprint 3 code)
-- **Work since then:** branch `claude/project-thread-bt2vev`, stages C1 to C3 (see `docs/DEVELOPMENT_PROGRESS.md`). Not merged and not deployed. 3D code map: `architecture.ts` and `solidMesh.ts` (buildings), `landscape.ts` (trees, markings), `parkedCars.ts`, `traffic.ts`, `SceneDetails.tsx` (light, vehicles, trees), `SceneEffects.tsx` (sensor, cloud, notice), `sceneViews.ts`, `src/showcase/cinematicCamera.ts` and `cinematicTravel.ts` (camera and vehicles from the playhead)
+- **Work since then:** branch `claude/project-thread-bt2vev`, stages C1 to C4 (see `docs/DEVELOPMENT_PROGRESS.md`). Not merged and not deployed. 3D code map: `architecture.ts` and `solidMesh.ts` (buildings), `landscape.ts` (trees, markings), `parkedCars.ts`, `traffic.ts`, `SceneDetails.tsx` (light, vehicles, trees), `Surroundings.tsx` (mapped surroundings), `IotEffects.tsx` (sensor, gateway, cloud), `RouteLine.tsx`, `guidance.ts`, `src/showcase/phone/LiveGuidance.tsx` (live phone map), `SceneEffects.tsx` (labels, notice), `sceneViews.ts`, `src/showcase/cinematicCamera.ts` and `cinematicTravel.ts` (camera and vehicles from the playhead)
 - **C1.1 and C1.2 (stabilisation, story order):** built on top of `9341f76`, on the branch `claude/project-thread-bt2vev`. Sections 10, 11, 14, 16 and 17 describe the state after it.
 - **Do not merge into `main` or deploy publicly without the project owner's explicit approval.**
 
@@ -69,7 +69,7 @@ Deterministic simulation engine → canonical store → projections → all UI. 
 
 ## 9. Interactive 3D renderer architecture
 
-- `src/geography/CampusScene3D.tsx` — the R3F scene root: buildings (per-landmark `ARCHITECTURE_STYLES`), roads (TubeGeometry ribbons), parking surfaces with live availability `Html` labels, trees, lake, guided vehicle, navigation route reveal, IoT effects (`SensorRing`, `CloudNode`, `DataPacket`), `CinematicCamera` (chase camera) and `CameraFocus` (static transitions).
+- `src/geography/CampusScene3D.tsx` — the R3F scene root: buildings (per-landmark `ARCHITECTURE_STYLES`), roads (TubeGeometry ribbons), parking surfaces with live availability `Html` labels, trees, lake, guided vehicle, route line, IoT effects (`IotEffects.tsx`), `ScriptedCamera` (cinema) and `SceneCamera` (campus page).
 - `src/geography/scene3d.ts` — pure mesh-spec builders (`buildingMeshSpecs`, `roadMeshSpecs`, `parkingMeshSpecs`, …), `PALETTE`, `webglAvailable()`, Sprint-2 attachment functions.
 - `src/campus/Campus3DView.tsx` — the campus page's 3D/2D switcher with WebGL fallback.
 - Loaded via `lazy()` — the 3D bundle (`CampusScene3D-*.js`, ~966 kB) is code-split away from the landing/app bundles.
@@ -93,7 +93,7 @@ Deterministic simulation engine → canonical store → projections → all UI. 
 
 ## 12. Existing automated tests
 
-31 files, **452 tests**, all passing. Highlights: `phase7c-sprint3.test.ts` (cinema scenario canonical replay, exactly-once events, no count-only bay recommendations), `director-sprint3-cinema.test.tsx` (real Director controls mounted: select/seek/restart idempotence, pause freezes playhead), `director6b4*.test.ts(x)`, `audit6b2*.test.ts`, `phase7a*.test.ts`, `phase7b1*.test.ts`, `phase6c/d/d1.test.ts(x)`. Run the full suite before committing.
+32 files, **460 tests**, all passing. Highlights: `phase7c-sprint3.test.ts` (cinema scenario canonical replay, exactly-once events, no count-only bay recommendations), `director-sprint3-cinema.test.tsx` (real Director controls mounted: select/seek/restart idempotence, pause freezes playhead), `director6b4*.test.ts(x)`, `audit6b2*.test.ts`, `phase7a*.test.ts`, `phase7b1*.test.ts`, `phase6c/d/d1.test.ts(x)`. Run the full suite before committing.
 
 ## 13. Completed functionality
 
@@ -125,7 +125,7 @@ Deterministic simulation engine → canonical store → projections → all UI. 
 ## 17. Reproducing the primary demonstration
 
 1. `npm run dev`, open `http://localhost:5173/showcase?scenario=cinema` (or open Director Mode and pick "Cinematic 3D journey").
-2. Press **Play** (or Space). 98 seconds, 10 scenes: a busy period at Faculty zone A (44 to 4 free, one arrival at a time), search, recommendation, drive (4 to 1), another car takes the last space (1 to 0, sensor and cloud), the driver is told while still on the road, new route to KK10 from the car's position, parked at KK10 (12 to 11), walk to FSKTM, closing view.
+2. Press **Play** (or Space). 118 seconds, 12 scenes: a busy period at Faculty zone A (44 to 4 free, one arrival at a time), search, recommendation, drive (4 to 1), another car takes the last space and is followed step by step from the bay sensor to the gateway, the cloud and the app (1 to 0), the driver is told while still on the road and chooses KK10, new route to KK10 from the car's position, parked at KK10 (12 to 11), walk to FSKTM, closing view.
 3. Pause/seek/restart at will — occupancy is always the canonical replay position, never duplicated.
 4. For recording: **Record → Start recording mode** (hides controls), capture with OBS; Esc exits.
 

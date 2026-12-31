@@ -302,8 +302,18 @@ Recorded at the time of Part 6A. The temporary mark and the placeholder graphic 
 - [x] Checks in `src/geography/__tests__/c2-environment.test.ts`.
 - [x] C2.3: all nine landmarks redrawn after the owner's reference photos: FSKTM purple fascias and glazed bays, the Chancellery arch with its blue frame and lattice, DTC concrete towers, PPUM ward block and red-winged tower, brown KK10 roofs, blue KK2 roofs, brick Law porch, leaning blue and yellow struts at UM Central. Yellow bay lines, raised crossings, black and white kerbs. The photos themselves are not in the repository, because several are third-party images and show number plates.
 
-## C3 — cinematic production (2027-01-01, awaiting visual approval)
+## C3 — cinematic production (2027-01-01, conditionally approved 2027-01-01)
 
 - [x] C3.1: every scene has a camera move worked out from the playhead (`cinematicCamera.ts`, `shot.move`), a glide between nearby scenes and a cloud veil on cuts to far places.
 - [x] C3.2: detection rings, data points and cloud at the detected vehicle, step by step (`SceneEffects.tsx`); a notice at the guided car; background traffic (`traffic.ts`); a walking figure.
 - [x] Checks in `src/showcase/__tests__/c3-cinema.test.ts`.
+
+## C4 — final refinement and production readiness (2027-01-01, awaiting final approval)
+
+- [x] C4.1: baseline verified on `0ddaf64` (452 tests, types, lint, build) and kept as the branch `claude/project-thread-bt2vev-c3-backup`.
+- [x] C4.2: 2,767 surrounding buildings, 20 water areas, 75 sports pitches and 106 woods from mapped outlines (`surroundings.json`, `Surroundings.tsx`), about 12,000 trees of five kinds with a near and a far version, shrubs, hedges, lamps and pavements, ground and façade textures, contact shadows. FSKTM, KK10 and UM Central remodelled. The UM Central shelters now stand on their three mapped outlines.
+- [x] C4.3: 118 seconds in 12 scenes, with chase, bay and overview shots. Slim route line with moving arrows, dots for walking, rounded corners, and cars that keep left.
+- [x] C4.4: one detection shown step by step (bay sensor, gateway, cloud, count, app), each with its own effect and colour. The count changes in the simulation store at the moment the effects announce it. The phone shows a live map, and its distance follows the car.
+- [x] Mapped driveways of KK10 and FSKTM and the footpath between them added to the road network (`tools/geography/add_driveways.py`), so no route crosses grass.
+- [x] Scenario 4 ends with the sensors reconnecting.
+- [x] C4.5: checks in `src/showcase/__tests__/c4-journey.test.ts`, and browser checks of the app, the campus and all eight scenarios. Results are in the completion report, which is kept outside the repository.

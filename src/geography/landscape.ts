@@ -131,7 +131,7 @@ function clearance() {
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (cells.get(`${i + a},${j + b}`)?.some((r) => Math.hypot(r.x - p.x, r.z - p.z) < r.r + keep)) return false
     return !inSurroundings(p, keep)
       && !walls.some((o) => Math.hypot(o[0]!.x - p.x, o[0]!.z - p.z) < 120 && distanceToPolygon(p, o) < keep)
-      && !lots.some((l) => Math.hypot(l.boundary[0]!.x - p.x, l.boundary[0]!.z - p.z) < 200 && (distanceToPolygon(p, l.boundary) < Math.min(keep, 1) || evenPoints(l.access, 2).some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 4.2 + keep)))
+      && !lots.some((l) => Math.hypot(l.boundary[0]!.x - p.x, l.boundary[0]!.z - p.z) < 200 && (distanceToPolygon(p, l.boundary) < Math.min(keep, 1) || (l.access.length > 1 ? evenPoints(l.access, 2) : []).some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 4.2 + keep)))
       && distanceToPolygon(p, hub) > 0
   }
   return test

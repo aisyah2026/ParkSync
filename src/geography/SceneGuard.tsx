@@ -73,5 +73,5 @@ export function SceneGuard({ children }: { children: ReactNode }) {
 
   const retry = useCallback(() => { setLost(false); setRun(0) }, [])
   if (lost) return <WebGLFallback message="The browser stopped the 3D view. Closing other tabs can help." onRetry={retry} />
-  return <div ref={frame} className="h-full w-full"><div key={run} className="h-full w-full">{children}</div></div>
+  return <div ref={frame} className="h-full w-full"><div key={run} className="relative h-full w-full">{children}</div></div>
 }

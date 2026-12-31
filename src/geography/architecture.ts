@@ -1,6 +1,7 @@
 import type { GroundPoint } from './groundShapes'
 import type { BuildingMeshSpec } from './scene3d'
 import { surroundingBuildings } from './surroundings'
+import { snapToRoad } from './roadRouting'
 import { fitRectangle, grown, outward, rectangle, SolidMesh } from './solidMesh'
 
 /**
@@ -63,7 +64,7 @@ export function buildingModel(spec: BuildingMeshSpec): BuildingModel {
     walls.prism(grown(outline, 0.4), low, low + 0.4, look.trim, look.trim, true)
     return { walls, glass }
   }
-  if (fit.width < 6.5 && fit.length > 14) { walkway(walls, spec.landmarkId === 'kk10' ? { ...look, roof: '#58bfbd' } : look, fit); return { walls, glass } }
+  if (isWalkway(spec)) { walkway(walls, spec.landmarkId === 'kk10' ? { ...look, roof: '#58bfbd' } : look, fit); return { walls, glass } }
   if (spec.style === 'chancellery') { chancellery(walls, glass, look, outline, fit, height); return { walls, glass } }
   if (spec.style === 'hospital' && spec.isLandmarkRepresentation) { hospital(walls, glass, look, outline, fit); return { walls, glass } }
   const storeys = Math.max(1, Math.round(height / 3.2))
@@ -235,11 +236,22 @@ function features(walls: SolidMesh, look: Look, spec: BuildingMeshSpec, outline:
 }
 
 /** A covered walkway: posts and a low roof, open at the sides. */
+/** A long narrow outline is a covered way on posts, open at the sides. */
+export function isWalkway(spec: BuildingMeshSpec): boolean {
+  const outline = outward(spec.polygon)
+  const fit = fitRectangle(outline)
+  return areaOf(outline) >= SMALL && fit.width < 6.5 && fit.length > 14
+}
+
 function walkway(walls: SolidMesh, look: Look, { at, u, length, width }: ReturnType<typeof fitRectangle>) {
-  walls.box(at, u, length, width, 0, 0.3, look.base, '#e9cfc9')
+  walls.box(at, u, length, width, 0, 0.08, look.base, '#e9cfc9')
   walls.gable(at, u, length, width + 0.8, 3.1, 0.9, look.roof, look.trim)
   const v = { x: -u.z, z: u.x }
-  for (let s = -length / 2 + 0.6; s <= length / 2; s += 4.5) for (const w of [-0.42, 0.42]) walls.box({ x: at.x + u.x * s + v.x * width * w, z: at.z + u.z * s + v.z * width * w }, u, 0.28, 0.28, 0.3, 3.1, '#8a93ad')
+  for (let s = -length / 2 + 0.6; s <= length / 2; s += 4.5) for (const w of [-0.42, 0.42]) {
+    const post = { x: at.x + u.x * s + v.x * width * w, z: at.z + u.z * s + v.z * width * w }
+    // No post stands on a driveway that passes below.
+    if ((snapToRoad({ x: post.x, y: -post.z })?.offset ?? 99) > 3) walls.box(post, u, 0.28, 0.28, 0.08, 3.1, '#8a93ad')
+  }
 }
 
 /** Places on one long side of a rectangle: metres along it, metres out of it, and height. */

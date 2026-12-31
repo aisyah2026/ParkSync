@@ -563,6 +563,8 @@ export default function CampusScene3D({ focusLandmark, focusParkingId, viewMode,
 
         {pose ? <ScriptedCamera pose={pose} time={time ?? 0} /> : <SceneCamera view={view} viewMode={viewMode} travel={travelRef} />}
       </Canvas>
+      {/* The licence of the map outlines asks for this credit. */}
+      <p className="pointer-events-none absolute bottom-1 right-2 z-10 text-[11px] font-semibold leading-none text-navy/75">Map outlines © OpenStreetMap contributors, Overture Maps</p>
     </SceneGuard>
   )
 }

@@ -34,12 +34,14 @@ export const lineLength = (line: Point[]) => line.slice(1).reduce((sum, p, i) =>
 export const isRoad = (edge: GeoNetworkEdge) =>
   edge.category === 'primary-road' || edge.category === 'secondary-road' || edge.category === 'service-road'
 
-let cached: Graph | null = null
+const cached: { roads?: Graph; walks?: Graph } = {}
+const isWalk = (edge: GeoNetworkEdge) => isRoad(edge) || edge.category === 'footway' || edge.category === 'pedestrian-path'
 
-/** The largest connected group of roads. Isolated fragments are left out. */
-function mainGraph(): Graph {
-  if (cached) return cached
-  const roads = geoNetwork.edges.filter(isRoad)
+/** The largest connected group of roads. Isolated fragments are left out. Walkers also use footpaths, and one-way roads in both directions. */
+function mainGraph(walking = false): Graph {
+  const known = walking ? cached.walks : cached.roads
+  if (known) return known
+  const roads = walking ? geoNetwork.edges.filter(isWalk).map((edge) => ({ ...edge, oneway: false })) : geoNetwork.edges.filter(isRoad)
   const touching = new Map<string, GeoNetworkEdge[]>()
   for (const edge of roads) for (const id of [edge.from, edge.to]) touching.set(id, [...(touching.get(id) ?? []), edge])
   const seen = new Set<string>()
@@ -63,14 +65,13 @@ function mainGraph(): Graph {
     link(edge.from, { to: edge.to, edge, forward: true })
     if (!edge.oneway) link(edge.to, { to: edge.from, edge, forward: false })
   }
-  cached = { edges, links, length: new Map(edges.map((edge) => [edge.id, lineLength(edge.geometry)])) }
-  return cached
+  return (cached[walking ? 'walks' : 'roads'] = { edges, links, length: new Map(edges.map((edge) => [edge.id, lineLength(edge.geometry)])) })
 }
 
 /** The nearest point on a road that belongs to the main network. */
-export function snapToRoad(position: Point): RoadSnap | null {
+export function snapToRoad(position: Point, walking = false): RoadSnap | null {
   let best: RoadSnap | null = null
-  for (const edge of mainGraph().edges) {
+  for (const edge of mainGraph(walking).edges) {
     let along = 0
     for (let i = 1; i < edge.geometry.length; i++) {
       const a = edge.geometry[i - 1]!
@@ -109,8 +110,8 @@ export function sliceLine(line: Point[], from: number, to: number): Point[] {
 }
 
 /** Shortest route between two snapped positions, respecting one-way roads. */
-export function roadRoute(start: RoadSnap, end: RoadSnap): RoadRoute | null {
-  const { links, length } = mainGraph()
+export function roadRoute(start: RoadSnap, end: RoadSnap, walking = false): RoadRoute | null {
+  const { links, length } = mainGraph(walking)
   const size = (edge: GeoNetworkEdge) => length.get(edge.id)!
   const cost = new Map<string, number>()
   const via = new Map<string, { from: string | null; link: Link }>()

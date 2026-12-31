@@ -79,6 +79,8 @@ Zustand store holds: selected user role, vehicle type, destination, parking zone
 
 6A foundation → 6A.1 initial visual refinement → 6A.2a to 6A.2d visual design and Claude handover → GitHub review and merge (PR #1, merged) → 6B.0 verification → 6B.1 simulation foundation → 6B.1a corrective review and audit corrections → 6B.2 dynamic simulation engine and scheduling → 6B.3 shared data integration → 6B.4 Director Mode integration → 6C functional parking application integration → 6D recommendations and predictions → 7A accurate UM geographical foundation → 7B recognisable UM 3D modelling → 7C interactive campus and navigation → 8A IoT sensor simulations → 8B extravagant cinematic simulations → 8C accurate campus asset replacement → 9 testing and deployment → 10 presentation production.
 
+**Since ILMUcode (2027-01-01):** C1 technical stabilisation → C2 architecture and environment → C3 cinematic production → C4 final refinement and production readiness (awaiting final approval). The 3D campus is geographically informed: mapped outlines, illustrative heights, façades and planting. The main showcase is Director Mode scenario 8, `cinema`.
+
 ## 9. Constraints
 
 - Do not invent official UM parking capacities, layouts or permissions.

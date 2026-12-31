@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { demoAreas } from '../../data/demo/areas'
 import { journeyCinemaScenario as cinema } from '../../showcase/data/journeyCinema'
 import { legFor, travelAt } from '../../showcase/cinematicTravel'
+import { isWalkway } from '../architecture'
 import { buildJourney, driveBetween, JOURNEY_START, pointAt, walkFrom, type JourneyLeg } from '../demoVehicle'
 import { geoLandmarks, geoParking } from '../geographicSelectors'
 import { parkingLayout } from '../parkingGeometry'
@@ -45,7 +46,8 @@ describe('C1.1 journeys follow the mapped roads', () => {
   })
 
   it('does not take the drive or the walk through a building', () => {
-    const buildings = buildingMeshSpecs().map((b) => b.polygon.map(local))
+    // Covered ways stand on posts, and the FSKTM driveway passes below one.
+    const buildings = buildingMeshSpecs().filter((b) => !isWalkway(b)).map((b) => b.polygon.map(local))
     const legs = [buildJourney('demo-faculty-a', 'fsktm')!.drive, driveBetween('demo-faculty-a', 'demo-kk10')!, walkFrom('demo-faculty-a', 'fsktm')!, walkFrom('demo-kk10', 'fsktm')!]
     for (const leg of legs) for (const p of walkAlong(leg)) expect(buildings.some((b) => pointInPolygon(local(p), b))).toBe(false)
   })

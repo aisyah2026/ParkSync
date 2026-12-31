@@ -24,6 +24,17 @@
       "kind": "measured-by-community (OSM), treated as class-A for mapped features"
     },
     {
+      "id": "overture-surroundings",
+      "url": "https://overturemaps.org (release 2026-12-16.0: buildings, base/water, base/land, base/land_use)",
+      "rawFile": "src/geography/data/surroundings.json (made by tools/geography/build_surroundings.py)",
+      "accessed": "2027-01-01",
+      "licence": "Open Database Licence (ODbL) 1.0",
+      "attribution": "© OpenStreetMap contributors, Overture Maps Foundation, Google Open Buildings, Microsoft ML Buildings",
+      "limitations": "Outlines are mapped by the community or detected from aerial pictures. Heights, colours, windows and roof shapes are illustrative. Not surveyed or checked on site.",
+      "coverage": "Surrounding buildings, water, woods, sports pitches and mapped trees around the campus; the KK10 and FSKTM driveways and one footpath in network.json",
+      "kind": "measured-by-community and machine-detected outlines; illustrative appearance"
+    },
+    {
       "id": "estimated-positions",
       "url": "(project documentation)",
       "rawFile": "—",

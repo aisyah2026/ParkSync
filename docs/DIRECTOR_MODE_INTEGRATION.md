@@ -1,6 +1,6 @@
 # Director Mode integration (Phase 8)
 
-Director Mode (`/showcase`) stages a demonstration for the video team. **Since Part 6B.4 it plays its approved scenarios through the canonical simulation engine**: each scenario's staged changes are compiled into valid simulation events (arrivals, departures, sensor events) and replayed deterministically from the scenario's seed and clock keyframe. It does not move a camera through 3D, and it does not record video itself.
+Director Mode (`/showcase`) stages a demonstration for the video team. **Since Part 6B.4 it plays its approved scenarios through the canonical simulation engine**: each scenario's staged changes are compiled into valid simulation events (arrivals, departures, sensor events) and replayed deterministically from the scenario's seed and clock keyframe. Scenario 8 (`cinema`) moves a camera through the 3D campus. Director Mode does not record video itself.
 
 **Scenario controller (6B.4, `src/simulation/scenarioController.ts`):** `replayScenarioTo(scenario, areas, seconds)` rebuilds the canonical state for any presentation position — deterministic initial state at the scenario's clock keyframe, compiled scene events applied when due, automatic traffic per the scenario's demand intensity for free-running scenarios (scripted scenarios run compiled events only). Seeking backward replays from the initial state; forward playback and direct seeks produce identical canonical states. The mapping is one presentation second = one campus second from the scenario's clock keyframe.
 
@@ -10,17 +10,18 @@ Director Mode (`/showcase`) stages a demonstration for the video team. **Since P
 
 ## 1. Scenarios
 
-All seven are plain data in `src/showcase/data/scenarios.ts`.
+All eight are plain data in `src/showcase/data/scenarios.ts` and `journeyCinema.ts`. Scenarios 1 to 7 use the approved 2D pictures. Scenario 8 is the main showcase.
 
 | # | Id | Name | Length | Shows |
 | --- | --- | --- | --- | --- |
 | 1 | `normal` | Normal operation | 32 s | An arrival, a departure, current counts |
 | 2 | `peak` | Peak hour | 36 s | Areas filling up |
 | 3 | `full` | Parking full | 40 s | An area fills on the way, and the driver picks an alternative |
-| 4 | `sensor` | Sensor failure | 38 s | Readings stop, and the area becomes not verified |
+| 4 | `sensor` | Sensor failure | 48 s | Readings stop, the area becomes not verified and is left out of suggestions, then the sensors reconnect |
 | 5 | `iot` | IoT visualisation | 48 s | One reading from the bay to the phone |
 | 6 | `journey` | Complete journey | 56 s | Search to front door |
 | 7 | `compare` | Before and after | 40 s | Two trips side by side, distances illustrative |
+| 8 | `cinema` | Cinematic 3D journey | 118 s | The full story in 3D, with the sensor sequence, the redirect to KK10 and the walk |
 
 A `Scene` has a start time, title, caption, camera shot, and optional staged changes, route, detection, event, data-flow stage, phone screen and Industry 5.0 principle (`src/showcase/types.ts`).
 
