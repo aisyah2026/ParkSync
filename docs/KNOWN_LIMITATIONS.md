@@ -111,5 +111,5 @@ No open functional bug was found in the Part 6A.2d tests. Two known behaviours:
 - The opening of the cinema scenario is speeded up: 40 simulated arrivals in 10 seconds.
 - 3D canvas: a wrong size and a lost graphics context now recover without a reload (C1.1). Tested in Chromium only.
 - Intermittent test-environment flake: `audit6b2b.test.ts` (event-id monotonicity stress test) occasionally times out in full-suite runs, passes in isolation and on rerun (worker-state/timing contention). No assertion weakened.
-- Build chunk-size warnings (CampusScene3D ~966 kB, geographicSelectors ~1.34 MB minified) remain open; acceptable for a prototype, flagged for future code-splitting.
-- The owner's optional visual reference inputs (DTC/Chancellery façade photos, UM Sentral hub ground layout, current KK10 aerial imagery) were never supplied; those landmarks keep their documented representative geometry.
+- Build chunk-size warnings (CampusScene3D ~1,009 kB, geographicSelectors ~1.34 MB minified) remain open; acceptable for a prototype, flagged for future code-splitting.
+- The owner supplied reference photos for the landmarks on 2027-01-01. They guide the models but are not in the repository. A ground layout of the UM Central shelters is still missing.
