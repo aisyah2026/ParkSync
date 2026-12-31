@@ -13,6 +13,7 @@ import { project } from '../campus/projection'
 import type { ScenePoint } from '../campus/types'
 import { CampusViewport } from '../campus/viewport/CampusViewport'
 import type { CameraHandle, Shot } from '../campus/viewport/shot'
+import { CinematicViewport } from './CinematicViewport'
 import { MapAnchor } from '../app/components/map/MapMarkers'
 import { destinations } from '../hooks/useParkingData'
 import type { ParkingArea } from '../types/parkingView'
@@ -66,7 +67,12 @@ function FoundFull({ shot, areas }: { shot: Shot; areas: ParkingArea[] }) {
 
 /** The production viewport: the campus viewport with whatever the current scene needs. */
 export function DirectorViewport(props: DirectorViewportProps) {
-  return props.director.scenario.id === 'compare' ? <CompareViewport {...props} /> : <SceneViewport {...props} />
+  if (props.director.scenario.id === 'compare') return <CompareViewport {...props} />
+  // Sprint 3 3C: the cinema scenario renders through the actual interactive
+  // 3D campus renderer; the seven original scenarios keep the approved 2D
+  // concept viewport unchanged.
+  if (props.director.scenario.id === 'cinema') return <CinematicViewport director={props.director} />
+  return <SceneViewport {...props} />
 }
 
 function SceneViewport({ director, areas, clock, insets, dusk, zoom, markerSize, camera }: DirectorViewportProps) {

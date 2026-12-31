@@ -16,6 +16,8 @@ import { ScenarioPhone } from '../../showcase/phone/ScenarioPhone'
 import { useDirector, usePlayback, useScenarioAreas, useDirectorScenario } from '../../showcase/useDirector'
 import { useDirectorKeys } from '../../showcase/useDirectorKeys'
 import { useShowcaseStore, type Stage } from '../../showcase/useShowcaseStore'
+import { findScenario } from '../../showcase/data/scenarios'
+import type { ScenarioId } from '../../showcase/types'
 import { Button } from '../components/Button'
 import { FloatingBar } from '../components/FloatingBar'
 import { Popover } from '../components/overlay/Popover'
@@ -54,6 +56,17 @@ export function DirectorPage() {
 
   // Coming back to this page always starts in the workspace.
   useEffect(() => () => setStage('edit'), [setStage])
+
+  // Deep link (?scenario=cinema): select the scenario named in the URL once
+  // on mount, so the primary 3D demonstration is directly reachable for
+  // presentations and verification. Unknown ids are ignored.
+  useEffect(() => {
+    const requested = new URLSearchParams(window.location.search).get('scenario')
+    if (requested && requested !== scenario.id && findScenario(requested).id === requested) {
+      select(requested as ScenarioId)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const editing = stage === 'edit'
   const clock = controls.clock ?? scenario.clock

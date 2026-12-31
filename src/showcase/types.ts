@@ -1,8 +1,8 @@
 import type { UserRole, VehicleType } from '../types'
 
-export type ScenarioId = 'normal' | 'peak' | 'full' | 'sensor' | 'iot' | 'journey' | 'compare'
+export type ScenarioId = 'normal' | 'peak' | 'full' | 'sensor' | 'iot' | 'journey' | 'compare' | 'cinema'
 
-export type CameraPresetId = 'aerial' | 'isometric' | 'landmark' | 'area' | 'follow' | 'street' | 'bay' | 'sensor' | 'flythrough'
+export type CameraPresetId = 'aerial' | 'isometric' | 'landmark' | 'area' | 'follow' | 'street' | 'bay' | 'sensor' | 'flythrough' | 'cinematic3d'
 
 export interface CameraShot {
   preset: CameraPresetId

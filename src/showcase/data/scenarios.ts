@@ -1,4 +1,5 @@
 import type { AreaChange, Scenario } from '../types'
+import { journeyCinemaScenario } from './journeyCinema'
 
 /** Fills every car park to at least this share. Used to stage busier hours. */
 const crowd = (share: number, except: Record<string, AreaChange> = {}): Record<string, AreaChange> => ({
@@ -89,6 +90,7 @@ export const scenarios: Scenario[] = [
       { at: 28, title: 'What could change', caption: 'Less uncertainty for the driver, and potentially less driving.', shot: { preset: 'aerial' }, event: { kind: 'driver', text: 'Searching driver has parked' }, pillar: 'sustainability' },
     ],
   },
+  journeyCinemaScenario,
 ]
 
 export const findScenario = (id: string | null) => scenarios.find((item) => item.id === id) ?? scenarios[0]!

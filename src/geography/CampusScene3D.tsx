@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, useEffect } from 'react'
-import { Canvas, useThree } from '@react-three/fiber'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { OrbitControls, Html } from '@react-three/drei'
 import * as THREE from 'three'
 import { buildingMeshSpecs, roadMeshSpecs, parkingMeshSpecs, landmarkMarkerSpecs, lakeSpec, greenerySpecs, groundExtent, PALETTE, type BuildingMeshSpec, type ParkingMeshSpec } from './scene3d'
@@ -220,14 +220,20 @@ function Tree({ position, scale }: { position: [number, number, number]; scale: 
 }
 
 
-/** Journey animation state (Sprint 2 §2/§3): deterministic, single-event. */
-function useGuidedJourney(enabled: boolean) {
+/** Journey animation state (Sprint 2 §2/§3): deterministic, single-event.
+ * In cinematic mode the Director playhead owns progress (Sprint 3 3C):
+ * progress is derived directly from the route share, no internal clock runs,
+ * so pause genuinely pauses the journey. */
+function useGuidedJourney(enabled: boolean, cinematic?: CinematicDrive | null) {
   const journey = useMemo(() => buildFsktmJourney(), [])
   const [progress, setProgress] = useState(0)
   const arrivedRef = useRef(false)
   const [arrived, setArrived] = useState(false)
+  // Cinematic progress/arrival are pure functions of the playhead share.
+  const cinematicProgress = cinematic ? Math.max(0, Math.min(1, cinematic.driveShare)) : null
+  const cinematicArrived = cinematic ? cinematic.driveShare >= FSKTM_JOURNEY_SCHEDULE.arrivalAt : null
   useEffect(() => {
-    if (!enabled || !journey) return
+    if (!enabled || !journey || cinematic) return
     let raf = 0
     let last = performance.now()
     const SPEED_M_PER_S = 120 // compressed presentation timeline: full journey ≈ 12s
@@ -243,10 +249,12 @@ function useGuidedJourney(enabled: boolean) {
     }
     raf = requestAnimationFrame(step)
     return () => cancelAnimationFrame(raf)
-  }, [enabled, journey])
-  // Apply the parking arrival exactly once when the vehicle reaches the facility.
+  }, [enabled, journey, cinematic])
+  // Apply the parking arrival exactly once when the vehicle reaches the
+  // facility. Skipped in cinematic mode: the Director scenario's scripted
+  // events already carry occupancy through the canonical replay controller.
   useEffect(() => {
-    if (!journey || !enabled) return
+    if (!journey || !enabled || cinematic) return
     if (progress >= FSKTM_JOURNEY_SCHEDULE.arrivalAt && !arrivedRef.current) {
       arrivedRef.current = true
       setArrived(true)
@@ -262,9 +270,14 @@ function useGuidedJourney(enabled: boolean) {
         source: 'system',
       })
     }
-  }, [progress, journey, enabled])
+  }, [progress, journey, enabled, cinematic])
   const reset = () => { arrivedRef.current = false; setArrived(false); setProgress(0) }
-  return { journey, progress, arrived, reset }
+  return {
+    journey,
+    progress: cinematic ? cinematicProgress ?? 0 : progress,
+    arrived: cinematic ? (cinematicArrived ?? false) : arrived,
+    reset,
+  }
 }
 
 /** The guided demonstration vehicle mesh. */
@@ -474,6 +487,65 @@ function CameraFocus({ target, viewMode }: { target: { x: number; z: number } | 
   )
 }
 
+/** Follow camera for the cinematic drive (Sprint 3 3D): tracks the guided
+ * vehicle from behind and above with smooth damping, so presentation
+ * recordings get a road-level chase view. Static fallback for none. */
+function CinematicCamera({ vehicle, viewMode, staticTarget }: { vehicle: { pos: [number, number, number]; walking: boolean } | null; viewMode: 'angled' | 'top'; staticTarget: { x: number; z: number } | null }) {
+  const controls = useRef<React.ComponentRef<typeof OrbitControls>>(null)
+  const { camera } = useThree()
+  const followPos = useRef(new THREE.Vector3())
+  const initialised = useRef(false)
+  useFrame(() => {
+    if (!controls.current) return
+    const follow = vehicle && !vehicle.walking
+    if (follow && vehicle) {
+      const [x, , z] = vehicle.pos
+      // Chase position behind the vehicle's heading.
+      const behind = new THREE.Vector3(x, 260, z + 190)
+      const target = new THREE.Vector3(x, 4, z)
+      if (!initialised.current) {
+        camera.position.copy(behind)
+        controls.current.target.copy(target)
+        initialised.current = true
+      } else {
+        camera.position.lerp(behind, 0.06)
+        controls.current.target.lerp(target, 0.08)
+      }
+      followPos.current.copy(target)
+    } else {
+      // Static composition (reuse CameraFocus logic inline for the frame).
+      const distance = viewMode === 'top' ? 700 : 950
+      const target = staticTarget
+        ? new THREE.Vector3(staticTarget.x, 0, staticTarget.z)
+        : new THREE.Vector3(groundExtent().centreX, 0, groundExtent().centreZ)
+      const offset = viewMode === 'top'
+        ? new THREE.Vector3(0, distance, 0.001)
+        : new THREE.Vector3(distance * 0.42, distance * 0.55, distance * 0.42)
+      const to = target.clone().add(offset)
+      if (!initialised.current) {
+        camera.position.copy(to)
+        controls.current.target.copy(target)
+        initialised.current = true
+      } else {
+        camera.position.lerp(to, 0.045)
+        controls.current.target.lerp(target, 0.05)
+      }
+    }
+    controls.current.update()
+  })
+  return (
+    <OrbitControls
+      ref={controls}
+      enableDamping
+      dampingFactor={0.08}
+      maxPolarAngle={Math.PI / 2.05}
+      minDistance={40}
+      maxDistance={2600}
+      makeDefault
+    />
+  )
+}
+
 export interface CampusScene3DProps {
   focusLandmark: string | null
   /** Parking facility to focus (world target from parking.json). */
@@ -482,10 +554,28 @@ export interface CampusScene3DProps {
   /** Run the scripted guided-vehicle journey (Sprint 2 demonstration). */
   demoJourney?: boolean
   onLandmarkSelect?: (id: string) => void
+  /**
+   * Director Mode drive (Sprint 3 3C): the scenario playhead owns the
+   * journey. Progress and occupancy come from the canonical scenario
+   * replay; this scene only renders what the playhead says.
+   */
+  cinematic?: CinematicDrive | null
+}
+
+/** Playhead-driven journey parameters supplied by Director Mode. */
+export interface CinematicDrive {
+  /** Route share 0..1 of the driving scene. */
+  driveShare: number
+  /** Walk leg reveal 0..1 (alternative arrival → destination). */
+  walkShare: number
+  /** Facility the guided vehicle currently parks at. */
+  facilityId: string
+  /** Playhead when the scene was last evaluated. */
+  startedAt: number
 }
 
 /** The scene root: lazily loaded, mounted only on the campus page. */
-export default function CampusScene3D({ focusLandmark, focusParkingId, viewMode, demoJourney = false, onLandmarkSelect }: CampusScene3DProps) {
+export default function CampusScene3D({ focusLandmark, focusParkingId, viewMode, demoJourney = false, onLandmarkSelect, cinematic }: CampusScene3DProps) {
   const buildings = useMemo(() => buildingMeshSpecs(), [])
   const roads = useMemo(() => roadMeshSpecs(), [])
   const parkings = useMemo(() => parkingMeshSpecs(), [])
@@ -508,11 +598,22 @@ export default function CampusScene3D({ focusLandmark, focusParkingId, viewMode,
     return marker ? { x: marker.world.x, z: marker.world.z } : null
   }, [focusParkingId, focusLandmark, markers, parkings])
 
-  const { journey, progress, arrived } = useGuidedJourney(demoJourney)
+  const { journey, progress, arrived } = useGuidedJourney(demoJourney || !!cinematic, cinematic ?? null)
+  const journeyActive = demoJourney || !!cinematic
   // Drive phase: progress maps over drive length; walk phase drives the walk leg.
   const driveEnd = journey ? journey.drive.lengthM / (journey.drive.lengthM + journey.walk.lengthM) : 1
   const vehicleState = useMemo(() => {
-    if (!journey || !demoJourney) return null
+    if (!journey || !journeyActive) return null
+    if (cinematic) {
+      // Director-driven: the walk leg starts once the drive share completes;
+      // walkShare reveals it across its own scene.
+      if (cinematic.driveShare < 1 && cinematic.walkShare <= 0) {
+        const at = pointAt(journey.drive.path, Math.min(1, Math.max(0, cinematic.driveShare)))
+        return { pos: [at.x, 0, at.z] as [number, number, number], heading: at.heading, walking: false }
+      }
+      const at = pointAt(journey.walk.path, Math.min(1, Math.max(0, cinematic.walkShare)))
+      return { pos: [at.x, 0, at.z] as [number, number, number], heading: at.heading, walking: true }
+    }
     if (progress <= driveEnd) {
       const t = driveEnd === 0 ? 0 : progress / driveEnd
       const at = pointAt(journey.drive.path, t)
@@ -521,7 +622,7 @@ export default function CampusScene3D({ focusLandmark, focusParkingId, viewMode,
     const t = driveEnd === 1 ? 0 : (progress - driveEnd) / (1 - driveEnd)
     const at = pointAt(journey.walk.path, t)
     return { pos: [at.x, 0, at.z] as [number, number, number], heading: at.heading, walking: true }
-  }, [journey, progress, demoJourney, driveEnd])
+  }, [journey, progress, journeyActive, driveEnd, cinematic])
 
   const handleLandmarkSelect = (id: string) => {
     setSelectedLandmark(id)
@@ -576,9 +677,11 @@ export default function CampusScene3D({ focusLandmark, focusParkingId, viewMode,
         </mesh>
       ))}
 
-      {/* Sprint 2 §4/§5: IoT detection + cloud transmission visualisation */}
-      {demoJourney && journey && arrived && (() => {
-        const facility = parkings.find((p) => p.facilityId === journey.facilityId)
+      {/* Sprint 2 §4/§5: IoT detection + cloud transmission visualisation.
+          Cinematic mode ties activation to the Director playhead: effects are
+          live while the scenario is in the sensor/arrival scenes. */}
+      {journeyActive && journey && (cinematic ? cinematic.driveShare >= FSKTM_JOURNEY_SCHEDULE.arrivalAt && cinematic.walkShare < 0.9 : arrived) && (() => {
+        const facility = parkings.find((p) => p.facilityId === (cinematic?.facilityId ?? journey.facilityId))
         const cloudPos = [extent.centreX - 300, 60, extent.centreZ - 200] as [number, number, number]
         const facilityCentre = facility ? centroid(facility.boundary) : { x: extent.centreX, z: extent.centreZ }
         return (
@@ -602,14 +705,26 @@ export default function CampusScene3D({ focusLandmark, focusParkingId, viewMode,
       ))}
 
       {/* Sprint 2: guided journey navigation route + vehicle */}
-      {journey && demoJourney && vehicleState && (
+      {journey && journeyActive && vehicleState && (
         <group>
-          <NavigationRoute path={journey.drive.path} colour='#2e6fce' reveal={Math.min(1, progress / Math.max(0.01, driveEnd))} />
-          {progress > FSKTM_JOURNEY_SCHEDULE.walkStartAt && (
-            <NavigationRoute path={journey.walk.path} colour='#c26b1d' reveal={Math.min(1, (progress - FSKTM_JOURNEY_SCHEDULE.walkStartAt) / Math.max(0.01, 1 - FSKTM_JOURNEY_SCHEDULE.walkStartAt))} />
+          <NavigationRoute path={journey.drive.path} colour='#2e6fce' reveal={cinematic ? Math.min(1, Math.max(0, cinematic.driveShare)) : Math.min(1, progress / Math.max(0.01, driveEnd))} />
+          {(cinematic ? cinematic.walkShare > 0 : progress > FSKTM_JOURNEY_SCHEDULE.walkStartAt) && (
+            <NavigationRoute path={journey.walk.path} colour='#c26b1d' reveal={cinematic ? Math.min(1, Math.max(0, cinematic.walkShare)) : Math.min(1, (progress - FSKTM_JOURNEY_SCHEDULE.walkStartAt) / Math.max(0.01, 1 - FSKTM_JOURNEY_SCHEDULE.walkStartAt))} />
           )}
-          {!vehicleState.walking && progress < FSKTM_JOURNEY_SCHEDULE.arrivalAt && (
+          {(cinematic ? !vehicleState.walking : !vehicleState.walking && progress < FSKTM_JOURNEY_SCHEDULE.arrivalAt) && (
             <GuidedVehicle position={vehicleState.pos} headingDeg={vehicleState.heading} />
+          )}
+          {cinematic && vehicleState.walking && (
+            <group position={vehicleState.pos} rotation={[0, (vehicleState.heading * Math.PI) / 180, 0]}>
+              <mesh position={[0, 1.4, 0]} castShadow>
+                <capsuleGeometry args={[0.55, 1.6, 6, 12]} />
+                <meshStandardMaterial color='#c94f4f' roughness={0.5} />
+              </mesh>
+              <mesh position={[0, 2.35, 0]} castShadow>
+                <sphereGeometry args={[0.5, 12, 10]} />
+                <meshStandardMaterial color='#f4d9c6' roughness={0.7} />
+              </mesh>
+            </group>
           )}
         </group>
       )}
@@ -618,7 +733,11 @@ export default function CampusScene3D({ focusLandmark, focusParkingId, viewMode,
         <LandmarkMarker key={marker.id} spec={marker} selected={selectedLandmark === marker.id} onSelect={handleLandmarkSelect} />
       ))}
 
-      <CameraFocus target={focusTarget} viewMode={viewMode} />
+      {cinematic ? (
+        <CinematicCamera vehicle={cinematic.driveShare < 1 && cinematic.walkShare <= 0 ? vehicleState : null} viewMode={viewMode} staticTarget={focusTarget} />
+      ) : (
+        <CameraFocus target={focusTarget} viewMode={viewMode} />
+      )}
     </Canvas>
   )
 }
