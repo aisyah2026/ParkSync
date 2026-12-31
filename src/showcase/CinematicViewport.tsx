@@ -11,14 +11,14 @@ const CinematicCampus = lazy(() => import('./CinematicCampus'))
  * Director playhead drives it: the car, the route, the walker and the sensor
  * effects are all worked out from the current position (`travelAt`), so pause
  * stops them and a seek always gives the same picture. Occupancy comes from the
- * canonical scenario replay, never from here.
+ * canonical scenario replay, never from here. `isolate` keeps the 3D labels behind the phone and panels.
  */
 export function CinematicViewport({ director }: { director: Director }) {
   if (!webglAvailable()) {
     return <div className="absolute inset-0 flex items-center justify-center bg-[#dfe9f2]"><div className="max-w-md"><WebGLFallback /></div></div>
   }
   return (
-    <div className="absolute inset-0 bg-[#dfe9f2]">
+    <div className="absolute inset-0 isolate bg-[#dfe9f2]">
       <SceneBoundary>
         <Suspense fallback={
           <div className="flex h-full w-full items-center justify-center" role="status">
