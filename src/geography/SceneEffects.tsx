@@ -104,7 +104,7 @@ export function SensorStory({ vehicle, cloud, since, scale }: { vehicle: Spot; c
 
 /** The guided driver receives an update on the road. */
 export function DriverNotice({ car, since }: { car: Spot; since: number }) {
-  const above = useMemo<Spot>(() => [car[0], car[1] + 17, car[2]], [car])
+  const above = useMemo<Spot>(() => [car[0], car[1] + 11, car[2]], [car])
   return (
     <group>
       <Rings at={car} since={since} colour="#2e6fce" size={8} />
