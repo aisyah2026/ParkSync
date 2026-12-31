@@ -36,8 +36,8 @@ export const journeyCinemaScenario: Scenario = {
   // where the driver is redirected. UM Central is only listed, and its walk is an estimate over
   // mapped roads and paths.
   trips: {
-    'demo-faculty-a': { walkMetres: 70, driveMetres: 1370, driveMinutes: 4 },
-    'demo-kk10': { walkMetres: 530, driveMetres: 780, driveMinutes: 2 },
+    'demo-faculty-a': { walkMetres: 70, driveMetres: 1380, driveMinutes: 4 },
+    'demo-kk10': { walkMetres: 540, driveMetres: 790, driveMinutes: 2 },
     'demo-um-central': { walkMetres: 1400, driveMetres: 1110, driveMinutes: 4 },
   },
   thumb: 'overview',

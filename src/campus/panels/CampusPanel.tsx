@@ -73,7 +73,9 @@ function LandmarkPanel({ explorer }: { explorer: CampusExplorer }) {
   const near = (nearbyAreas[landmark.id] ?? []).map((id) => areas.find((area) => area.id === id)).filter((area) => area !== undefined).sort((a, b) => walkMetres(landmark.id, a.id) - walkMetres(landmark.id, b.id))
   return (
     <div className="space-y-5">
-      <p className="leading-relaxed text-ink">A conceptual model stands in for this building. A recognisable one arrives with the real campus geography.</p>
+      <p className="leading-relaxed text-ink">{landmark.id === 'umcentral'
+          ? 'This is a stylised miniature. OpenStreetMap has no outline of the shelters, so their size and exact place are illustrative.'
+          : 'This is a stylised miniature. Its position comes from OpenStreetMap, and details such as window spacing are illustrative.'}</p>
       <div>
         <Heading>Parking nearby, simulated</Heading>
         <ul className="-mx-2">

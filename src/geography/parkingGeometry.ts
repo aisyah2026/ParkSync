@@ -18,6 +18,12 @@ export interface ParkingLayout {
   readonly outline: Point[]
   readonly illustrative: boolean
   readonly stalls: Stall[]
+  /** Places where cars are drawn: the marked spaces, or plain rows where the area has a total only. */
+  readonly spots: Stall[]
+  /** The place a guided car takes, or -1. */
+  readonly arrivalSpot: number
+  /** From the road to that place. */
+  readonly way: Point[]
   /** Point on the road where the access begins. */
   readonly road: RoadSnap
   /** Point on the outline where the access meets the parking area. */
@@ -132,6 +138,30 @@ function closestOnOutline(outline: Point[], to: Point): Point {
   return best
 }
 
+/** Whether a line passes over one of the places, other than the one it leads to. */
+const crosses = (line: Point[], spots: Stall[], own: number) => spots.filter((spot, i) => i !== own && line.slice(1).some((b, n) => {
+  const a = line[n]!
+  const steps = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y))
+  return Array.from({ length: steps + 1 }, (_, k) => ({ x: a.x + ((b.x - a.x) * k) / Math.max(1, steps), y: a.y + ((b.y - a.y) * k) / Math.max(1, steps) })).some((p) => pointInPolygon(p, spot.corners))
+})).length
+
+/** The place a guided car can reach most freely, near the middle, entered straight from its open side. */
+function arrival(outline: Point[], spots: Stall[], road: Point, entrance: Point): { arrivalSpot: number; way: Point[] } {
+  const middle = mean(outline)
+  let best = { arrivalSpot: -1, way: [road, entrance, middle], score: Infinity }
+  spots.forEach((spot, i) => {
+    const [a, , , d] = spot.corners as [Point, Point, Point, Point]
+    for (const side of [1, -1]) {
+      const front = { x: spot.centre.x + (d.x - a.x) * side, y: spot.centre.y + (d.y - a.y) * side }
+      if (buildings().some((wall) => pointInPolygon(front, wall) && !pointInPolygon(spot.centre, wall))) continue
+      const way = [road, entrance, front, spot.centre]
+      const score = crosses(way, spots, i) * 100 + Math.hypot(spot.centre.x - middle.x, spot.centre.y - middle.y)
+      if (score < best.score) best = { arrivalSpot: i, way, score }
+    }
+  })
+  return { arrivalSpot: best.arrivalSpot, way: best.way }
+}
+
 const cache = new Map<string, ParkingLayout>()
 
 export function parkingLayout(facilityId: string): ParkingLayout | null {
@@ -143,13 +173,17 @@ export function parkingLayout(facilityId: string): ParkingLayout | null {
   const illustrative = !facility.boundary || facility.boundary.length < 3
   const outline = illustrative ? illustrativeOutline(facility, road) : facility.boundary!
   const area = demoAreas.find((item) => item.id === facilityId)
+  const spots = stallsFor(outline, area?.totalBays ?? 0, facility.parkingType === 'motorcycle')
+  const entrance = closestOnOutline(outline, road.point)
   const layout: ParkingLayout = {
     facilityId,
     outline,
     illustrative,
-    stalls: area?.hasBayLevelData ? stallsFor(outline, area.totalBays, facility.parkingType === 'motorcycle') : [],
+    stalls: area?.hasBayLevelData ? spots : [],
+    spots,
     road,
-    entrance: closestOnOutline(outline, road.point),
+    entrance,
+    ...arrival(outline, spots, road.point, entrance),
   }
   cache.set(facilityId, layout)
   return layout

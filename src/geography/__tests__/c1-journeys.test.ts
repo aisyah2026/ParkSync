@@ -37,7 +37,9 @@ describe('C1.1 journeys follow the mapped roads', () => {
 
   it('stays on roads between the start and the parking access', () => {
     const { drive } = buildJourney('demo-faculty-a', 'fsktm')!
-    for (const p of drive.path.slice(0, -2)) expect(snapToRoad(local(p))!.offset).toBeLessThan(0.5)
+    // Past its road point, the access way is on the parking area's own ground.
+    const offRoad = parkingLayout('demo-faculty-a')!.way.length - 1
+    for (const p of drive.path.slice(0, -offRoad)) expect(snapToRoad(local(p))!.offset).toBeLessThan(0.5)
     expect(Math.max(...steps(drive))).toBeLessThan(250)
   })
 

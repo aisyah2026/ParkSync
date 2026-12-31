@@ -102,7 +102,9 @@ No open functional bug was found in the Part 6A.2d tests. Two known behaviours:
 - Parking markings in the 3D scene are decorative; only facility-level availability labels carry simulation state. Count-only facilities never gain invented bays.
 - IoT visuals (sensor ring, cloud node, data packets) are facility-level and illustrative; they correspond to the guided facility and the scenario's sensor events, not to individual real bays.
 - Director Mode: only the `cinema` scenario renders through the actual 3D renderer (preset `cinematic3d`); the seven original scenarios remain the approved 2D concept viewport by design. This is documented in CLAUDE_HANDOVER.md §11.
-- Parked cars are not drawn yet, so a full area still looks empty in 3D apart from the guided car and one other. Labels show the count. Planned for C2.
+- Parked cars are drawn in proportion to the simulated count (C2.1). Where fewer places are drawn than the total, one car stands for more than one vehicle. The label shows the exact count.
+- Trees, road markings, window spacing and small roof parts are illustrative (C2). Storeys follow the source where it reports them.
+- UM Central has no mapped outline. Its bus shelters are illustrative and stand on the nearest open ground, about 80 m from the mapped point (C2.2).
 - The opening of the cinema scenario is speeded up: 40 simulated arrivals in 10 seconds.
 - 3D canvas: a wrong size and a lost graphics context now recover without a reload (C1.1). Tested in Chromium only.
 - Intermittent test-environment flake: `audit6b2b.test.ts` (event-id monotonicity stress test) occasionally times out in full-suite runs, passes in isolation and on rerun (worker-state/timing contention). No assertion weakened.

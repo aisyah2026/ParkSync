@@ -43,10 +43,7 @@ const leg = (points: Point[], edgeIds: string[]): JourneyLeg => {
 function access(facilityId: string): { road: RoadSnap; way: Point[]; stop: Point } | null {
   const layout = parkingLayout(facilityId)
   if (!layout) return null
-  const middle = { x: layout.outline.reduce((s, p) => s + p.x, 0) / layout.outline.length, y: layout.outline.reduce((s, p) => s + p.y, 0) / layout.outline.length }
-  const far = (p: Point) => Math.hypot(p.x - middle.x, p.y - middle.y)
-  const stop = [...layout.stalls].sort((a, b) => far(a.centre) - far(b.centre))[0]?.centre ?? middle
-  return { road: layout.road, way: [layout.road.point, layout.entrance, stop], stop }
+  return { road: layout.road, way: layout.way, stop: layout.way.at(-1)! }
 }
 
 /** Drive from a position on a road to a facility. */

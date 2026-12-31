@@ -56,6 +56,11 @@ export interface ParkingMeshSpec {
   readonly illustrative: boolean
   /** Corners of the marked spaces. Empty for areas that only have a total. */
   readonly stalls: { x: number; z: number }[][]
+  /** Places where cars are drawn. Without `stalls` they are plain rows, not bays. */
+  readonly spots: { x: number; z: number }[][]
+  /** The place a guided car takes, or -1. It is the last one to fill. */
+  readonly arrivalSpot: number
+  readonly motorcycle: boolean
   /** Illustrative link from the mapped road to the parking area. */
   readonly access: { x: number; z: number }[]
 }
@@ -73,13 +78,16 @@ const PALETTE = {
   massing: ['#f4f1ea', '#eef0f4', '#f7f3ec', '#eceff3', '#f2efe7', '#e8ecf2'],
   roof: '#c9d4e4',
   primaryBuilding: '#e6ebf4',
-  ground: '#e9efe4',
-  grass: '#d7e5cc',
-  lake: '#bcd8ea',
-  road: '#9aa3b0',
-  serviceRoad: '#b0b7c0',
-  path: '#d8d2c4',
-  parkingSurface: '#8f98a8',
+  ground: '#b4dfb4',
+  grass: '#bfe5bc',
+  site: '#c9eac4',
+  lake: '#9fd0f2',
+  road: '#b3bfe0',
+  serviceRoad: '#c0cae6',
+  path: '#e4e6f2',
+  kerb: '#f1f5fd',
+  marking: '#ffffff',
+  parkingSurface: '#7d89b2',
   parkingBoundary: { A: '#2f8a57', B: '#c2912b', C: '#c26b1d' },
   siteBoundary: '#a4b978',
 }
@@ -188,6 +196,15 @@ export function polygonArea(polygon: { x: number; z: number }[]): number {
   return Math.abs(area / 2)
 }
 
+/** Storeys that the source reports for single-building landmarks, kept in their notes. */
+const SOURCE_LEVELS: Record<string, string> = { chancellery: '10', dtc: '3' }
+
+/**
+ * UM Central is a mapped point without an outline. Its shelters stand on the
+ * nearest open ground, 80 m from that point, clear of every mapped road.
+ */
+export const UM_CENTRAL_HUB = { at: { x: -376, z: -15 }, u: { x: 0, z: 1 }, rows: 2, length: 44 }
+
 /** The KK10 car park is also listed among the KK10 buildings. It is a parking surface, so no block stands on it. */
 const isMappedParking = (polygon: LocalPoint[]) =>
   geoParking.some((p) => p.boundary?.length === polygon.length && p.boundary.every((q, i) => q.x === polygon[i]!.x && q.y === polygon[i]!.y))
@@ -220,7 +237,7 @@ export function buildingMeshSpecs(): BuildingMeshSpec[] {
     // Single-building landmarks: the footprint IS the building.
     if (landmark.footprint) {
       const world = landmark.footprint.map((p) => ({ x: p.x, z: -p.y }))
-      push(`${landmark.id}:main:${(landmark as { source?: { id?: number } }).source?.id ?? 'main'}`, landmark.name, world, undefined, true, true)
+      push(`${landmark.id}:main:${(landmark as { source?: { id?: number } }).source?.id ?? 'main'}`, landmark.name, world, SOURCE_LEVELS[landmark.id], true, true)
     }
     // Institutional sites: individual buildings only (never the site boundary).
     for (const b of landmark.buildings ?? []) {
@@ -267,6 +284,9 @@ export function parkingMeshSpecs(): ParkingMeshSpec[] {
       environmentApplied: ['demo-sports', 'demo-faculty-a', 'demo-moto-fsktm', 'demo-law', 'demo-chancellery-court'].includes(facility.id),
       illustrative: layout?.illustrative ?? true,
       stalls: (layout?.stalls ?? []).map((stall) => stall.corners.map(world)),
+      spots: (layout?.spots ?? []).map((spot) => spot.corners.map(world)),
+      arrivalSpot: layout?.arrivalSpot ?? -1,
+      motorcycle: facility.parkingType === 'motorcycle',
       access: layout ? [layout.road.point, layout.entrance].map(world) : [],
     }
   })

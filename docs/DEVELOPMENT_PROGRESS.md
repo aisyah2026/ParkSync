@@ -288,9 +288,16 @@ Recorded at the time of Part 6A. The temporary mark and the placeholder graphic 
 - [x] All thirteen facilities drawn, with flat asphalt and marked spaces. No building block on the KK10 car park.
 - [x] Recovery from a wrong canvas size and a lost graphics context. One WebGL check for the whole session, and geometry is released when replaced.
 
-## C1.2 — story order, occupancy events and camera framing (2027-01-01, awaiting approval)
+## C1.2 — story order, occupancy events and camera framing (approved 2027-01-01)
 
 - [x] The recommended area fills while the driver is still on the way. The driver is told on the road, and the new route starts at the car.
 - [x] 45 changes in the counts, 45 arrival events, each at its own moment. Event lines are checked against the replay by a test.
 - [x] Each scene names the place it shows. The camera picks a side where no building hides the parking area.
 - [x] The cloud and sensor effects appear only after the car is in its space, inside the picture.
+
+## C2 — architecture and environment (2027-01-01, under the standing authorisation for C1 to C3)
+
+- [x] C2.1: parked cars that follow the simulated count, kerbs, centre lines, crossings, about 5,000 trees clear of roads, parking and buildings, daylight, haze and soft shadows.
+- [x] C2.2: detailed models on the mapped footprints (`architecture.ts`, `solidMesh.ts`): windows, sills, ledges, roofs, canopies and columns. FSKTM has a curved red roof and purple stair towers, Chancellery turquoise glazing and pointed arches, UM Central blue-roofed bus shelters.
+- [x] Checks in `src/geography/__tests__/c2-environment.test.ts`.
+- No photos were supplied. The styles follow the written notes in the geography data.
