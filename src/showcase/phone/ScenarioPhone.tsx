@@ -194,8 +194,8 @@ function PhoneContent({ screen, scenario, areaId, chosenId, clock }: PhoneConten
           <img src={parked ? '/images/app/state-arrival.webp' : '/images/landing/campus-diorama-1000.webp'} alt="" className="w-full" />
           <span className="mt-5 grid size-16 place-items-center rounded-full bg-[var(--ps-status-success)] text-white"><Check size={36} strokeWidth={3.2} /></span>
           <p className="mt-4 font-heading text-[2.5rem] leading-tight font-extrabold tracking-tight">{parked ? 'You’ve parked' : 'You’ve arrived'}</p>
-          <p className="mt-2 text-[1.2rem] leading-snug text-ink">{parked ? first.area.name : destination.name}</p>
-          {parked && <Action>Walk there, {formatDistance(first.walkMetres)}</Action>}
+          <p className="mt-2 text-[1.2rem] leading-snug text-ink">{parked ? chosen.area.name : destination.name}</p>
+          {parked && <Action>Walk there, {formatDistance(chosen.walkMetres)}</Action>}
         </div>
       )
     }

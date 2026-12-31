@@ -1,8 +1,15 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
 import { findScenario } from '../../showcase/data/scenarios'
 import { journeyCinemaScenario } from '../../showcase/data/journeyCinema'
 import { replayScenarioTo, compileScenario } from '../scenarioController'
 import { demoAreas } from '../../data/demo/areas'
+import { renderHook } from '@testing-library/react'
+import { createElement, type ReactNode } from 'react'
+import { ParkingScenarioContext } from '../../hooks/ParkingScenarioContext'
+import { useParkingOptions } from '../../hooks/useParkingData'
+import { eventTime } from '../../showcase/timeline'
+import { projectAreas } from '../selectors'
 import { availabilityLevel } from '../../utils/availability'
 
 /**
@@ -21,7 +28,7 @@ describe('Sprint 3 cinematic 3D scenario', () => {
     // Every scene is a genuinely 3D scene (Sprint 3 3C documentation rule).
     expect(scenario.scenes.every((scene) => scene.shot.preset === 'cinematic3d')).toBe(true)
     const titles = scenario.scenes.map((scene) => scene.title)
-    expect(titles).toHaveLength(9)
+    expect(titles).toHaveLength(10)
     expect(scenario.seconds).toBeGreaterThan(0)
   })
 
@@ -41,52 +48,81 @@ describe('Sprint 3 cinematic 3D scenario', () => {
     expect(alternativeId).toBe('demo-kk10')
     const parkedAt = (replay: ReturnType<typeof replayScenarioTo>, id: string) => Object.values(replay.state.bays).filter((b) => b.areaId === id && b.hasVehicle).length
 
-    // Before the scripted arrival: baseline occupancy.
-    const early = replayScenarioTo(scenario, demoAreas, 20)
-    const earlyFaculty = Object.values(early.state.bays).filter((b) => b.areaId === faculty.id && b.hasVehicle).length
-    expect(earlyFaculty).toBe(36)
-
-    // Sensor scene (t=40): exactly one arrival applied — 37.
-    const detected = replayScenarioTo(scenario, demoAreas, 45)
-    const detectedFaculty = Object.values(detected.state.bays).filter((b) => b.areaId === faculty.id && b.hasVehicle).length
-    expect(detectedFaculty).toBe(37)
-
-    // Full scene (t=52): the recommended facility is full through the store.
-    const full = replayScenarioTo(scenario, demoAreas, 56)
-    const fullFaculty = Object.values(full.state.bays).filter((b) => b.areaId === faculty.id && b.hasVehicle).length
-    expect(fullFaculty).toBe(faculty.totalBays)
-    expect(availabilityLevel({ ...faculty, occupiedBays: fullFaculty, status: 'occupied' })).toBe('full')
-
-    // KK10 changes only when the driver arrives (t=70): 58 to 59.
-    expect(parkedAt(replayScenarioTo(scenario, demoAreas, 69), alternativeId)).toBe(58)
-    expect(parkedAt(replayScenarioTo(scenario, demoAreas, 71), alternativeId)).toBe(59)
-
-    // End: figures unchanged from t=70 (no drift after the last scripted event).
+    const at = (seconds: number, id = faculty.id) => parkedAt(replayScenarioTo(scenario, demoAreas, seconds), id)
+    // Busy period 36 to 76, then 79 during the drive, then the last space.
+    expect(at(0)).toBe(36)
+    expect(at(10)).toBe(76)
+    expect(at(26)).toBe(76)
+    expect(at(38)).toBe(79)
+    expect(at(42.75)).toBe(79)
+    expect(at(43)).toBe(faculty.totalBays)
+    expect(availabilityLevel({ ...faculty, occupiedBays: at(43), status: 'occupied' })).toBe('full')
+    // KK10 changes only when the driver parks.
+    expect(at(69, alternativeId)).toBe(58)
+    expect(at(70, alternativeId)).toBe(59)
     const end = replayScenarioTo(scenario, demoAreas, scenario.seconds)
-    expect(Object.values(end.state.bays).filter((b) => b.areaId === faculty.id && b.hasVehicle).length).toBe(faculty.totalBays)
+    expect(parkedAt(end, faculty.id)).toBe(faculty.totalBays)
     expect(parkedAt(end, alternativeId)).toBe(59)
     // UM Central is only listed as another choice.
     expect(end.state.countOnly['demo-um-central']?.physicalOccupied).toBe(areasById.get('demo-um-central')!.occupiedBays)
   })
 
-  it('applies each scripted event exactly once per replay position and replays identically after a backward seek', () => {
+  it('has one arrival event, at its own moment, for every change in a count', () => {
+    const compiled = compileScenario(findScenario('cinema'), demoAreas)
+    for (const entry of compiled) expect(entry.requests).toHaveLength(1)
+    const events = compiled.flatMap((entry) => entry.requests)
+    expect(events.every((r) => r.type === 'arrival')).toBe(true)
+    expect(events.filter((r) => r.areaId === 'demo-faculty-a')).toHaveLength(44)
+    expect(events.filter((r) => r.areaId === 'demo-kk10')).toHaveLength(1)
+    expect(new Set(events.map((r) => r.requestId)).size).toBe(45)
+    expect(new Set(events.map((r) => r.timestamp)).size).toBe(45)
+  })
+
+  it('states the figures that the replay reaches in its event lines', () => {
+    const scenario = findScenario('cinema')
+    let checked = 0
+    for (const scene of scenario.scenes) {
+      const stated = scene.event?.text.match(/(\d+) free/)
+      if (!stated) continue
+      const area = demoAreas.find((item) => item.id === scene.areaId)!
+      const { state } = replayScenarioTo(scenario, demoAreas, eventTime(scene))
+      const occupied = Object.values(state.bays).filter((b) => b.areaId === area.id && b.hasVehicle).length
+      expect(area.totalBays - occupied, scene.title).toBe(Number(stated[1]))
+      checked += 1
+    }
+    expect(checked).toBe(4)
+  })
+
+  it('recommends Faculty zone A with four spaces left, and offers KK10 first once it is full', () => {
+    const scenario = findScenario('cinema')
+    const optionsAt = (seconds: number) => {
+      const areas = projectAreas(replayScenarioTo(scenario, demoAreas, seconds).state, demoAreas)
+      const wrapper = ({ children }: { children: ReactNode }) => createElement(ParkingScenarioContext.Provider, { value: { areas, role: scenario.role, vehicle: scenario.vehicle, trips: scenario.trips } }, children)
+      return renderHook(() => useParkingOptions('fsktm'), { wrapper }).result.current
+    }
+    expect(optionsAt(22).recommended?.area.id).toBe('demo-faculty-a')
+    const full = optionsAt(50)
+    expect(full.recommended?.area.id).toBe('demo-kk10')
+    expect(full.open.map((option) => option.area.id)).not.toContain('demo-faculty-a')
+  })
+
+  it('counts a manual arrival during the busy period, and still lands on the scripted figure', () => {
+    const scenario = findScenario('cinema')
+    const start = scenario.clock * 60_000
+    const bay = Object.values(replayScenarioTo(scenario, demoAreas, 0).state.bays).filter((b) => b.areaId === 'demo-faculty-a' && b.selectable && !b.hasVehicle).map((b) => b.id).sort().at(-1)!
+    const manual = [{ requestId: 'manual-1', type: 'arrival' as const, timestamp: start + 5_100, areaId: 'demo-faculty-a', bayId: bay, source: 'manual' as const }]
+    const result = replayScenarioTo(scenario, demoAreas, 12, manual)
+    expect(result.rejected).toEqual([])
+    expect(Object.values(result.state.bays).filter((b) => b.areaId === 'demo-faculty-a' && b.hasVehicle)).toHaveLength(76)
+  })
+
+  it('replays identically, also after a backward seek', () => {
     const scenario = findScenario('cinema')
     const first = replayScenarioTo(scenario, demoAreas, scenario.seconds)
-    // Replaying to the same position is idempotent (Director pause/reseek).
-    const second = replayScenarioTo(scenario, demoAreas, scenario.seconds)
-    expect(second.state).toEqual(first.state)
-    // Backward seek rebuilds from the deterministic baseline: the scenario
-    // restart contract (Sprint 3 3C).
-    const backward = replayScenarioTo(scenario, demoAreas, 12)
-    const backwardFaculty = Object.values(backward.state.bays).filter((b) => b.areaId === 'demo-faculty-a' && b.hasVehicle).length
-    expect(backwardFaculty).toBe(36)
-    // No event is duplicated: exactly one scripted batch per change scene.
-    const compiled = compileScenario(scenario, demoAreas)
-    const arrivalBatch = compiled.filter((entry) => entry.requests.some((r) => r.areaId === 'demo-faculty-a'))
-    expect(arrivalBatch).toHaveLength(2) // occupied 37, then full
-    // One extra occupied space at KK10 is one arrival event.
-    const kk10 = compiled.flatMap((entry) => entry.requests.filter((r) => r.areaId === 'demo-kk10'))
-    expect(kk10.map((r) => r.type)).toEqual(['arrival'])
+    expect(replayScenarioTo(scenario, demoAreas, scenario.seconds).state).toEqual(first.state)
+    const parked = (seconds: number) => Object.values(replayScenarioTo(scenario, demoAreas, seconds).state.bays).filter((b) => b.areaId === 'demo-faculty-a' && b.hasVehicle).length
+    expect(parked(5)).toBe(56)
+    expect(parked(0)).toBe(36)
   })
 
   it('compiles without rejections from the scenario controller', () => {

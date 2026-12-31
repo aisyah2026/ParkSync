@@ -5,7 +5,7 @@ This document hands the ParkSync project to the next developer (or AI assistant)
 - **Repository:** https://github.com/aisyah2026/ParkSync
 - **Working branch:** [`development-accelerated`](https://github.com/aisyah2026/ParkSync/tree/development-accelerated)
 - **ILMUcode handover commit:** `9341f76` (its parent `c16ea02` holds the Sprint 3 code)
-- **C1.1 (technical stabilisation):** built on top of `9341f76`. Sections 10, 11, 14, 16 and 17 describe the state after it.
+- **C1.1 and C1.2 (stabilisation, story order):** built on top of `9341f76`, on the branch `claude/project-thread-bt2vev`. Sections 10, 11, 14, 16 and 17 describe the state after it.
 - **Do not merge into `main` or deploy publicly without the project owner's explicit approval.**
 
 ---
@@ -85,13 +85,14 @@ Deterministic simulation engine → canonical store → projections → all UI. 
 
 - Eight scenarios in `src/showcase/data/scenarios.ts` (7 × 2D concept viewport) + `journeyCinema.ts` (`cinema`, the genuinely 3D scenario, preset `cinematic3d`).
 - `src/showcase/CinematicViewport.tsx` loads `CinematicCampus.tsx`, which mounts `CampusScene3D`. `cinematicTravel.ts` works out the car, walker and route from the playhead alone.
+- `Scene.over` spreads a scene's changes over some seconds, one event each, and reports the scene's `event` at the end. `Scene.visitor` draws another driver's car arriving in that time. `shot.target` names the place a 3D scene shows; without it the camera follows the driver.
 - `Scenario.trips` holds distances and driving times for one scenario. The cinema scenario uses it, so its phone and pills match the 3D routes. Other screens keep the shared figures.
 - Controls (all pre-existing, reused): **Play/Pause/Restart, Next/Previous scene, timeline slider + scene buttons, Present (fullscreen), Record (clean recording mode), speed 0.5–2×, keyboard shortcuts**. The scenario is also deep-linkable: `/showcase?scenario=cinema`.
 - Scenario state stays synchronised because the 3D viewport holds **no simulation state of its own** — everything is read from the canonical store, replayed by `useDirectorScenario`.
 
 ## 12. Existing automated tests
 
-29 files, **431 tests**, all passing. Highlights: `phase7c-sprint3.test.ts` (cinema scenario canonical replay, exactly-once events, no count-only bay recommendations), `director-sprint3-cinema.test.tsx` (real Director controls mounted: select/seek/restart idempotence, pause freezes playhead), `director6b4*.test.ts(x)`, `audit6b2*.test.ts`, `phase7a*.test.ts`, `phase7b1*.test.ts`, `phase6c/d/d1.test.ts(x)`. Run the full suite before committing.
+29 files, **438 tests**, all passing. Highlights: `phase7c-sprint3.test.ts` (cinema scenario canonical replay, exactly-once events, no count-only bay recommendations), `director-sprint3-cinema.test.tsx` (real Director controls mounted: select/seek/restart idempotence, pause freezes playhead), `director6b4*.test.ts(x)`, `audit6b2*.test.ts`, `phase7a*.test.ts`, `phase7b1*.test.ts`, `phase6c/d/d1.test.ts(x)`. Run the full suite before committing.
 
 ## 13. Completed functionality
 
@@ -123,13 +124,13 @@ Deterministic simulation engine → canonical store → projections → all UI. 
 ## 17. Reproducing the primary demonstration
 
 1. `npm run dev`, open `http://localhost:5173/showcase?scenario=cinema` (or open Director Mode and pick "Cinematic 3D journey").
-2. Press **Play** (or Space). 92 seconds, 9 scenes: campus introduction, search, recommendation, guided drive, sensor detection and cloud (Faculty zone A 36 to 37), Faculty zone A full with alternatives, new route to KK10, arrival at KK10 (58 to 59) and walk to FSKTM, closing overview. The story order is revised in C1.2.
+2. Press **Play** (or Space). 98 seconds, 10 scenes: a busy period at Faculty zone A (44 to 4 free, one arrival at a time), search, recommendation, drive (4 to 1), another car takes the last space (1 to 0, sensor and cloud), the driver is told while still on the road, new route to KK10 from the car's position, parked at KK10 (12 to 11), walk to FSKTM, closing view.
 3. Pause/seek/restart at will — occupancy is always the canonical replay position, never duplicated.
 4. For recording: **Record → Start recording mode** (hides controls), capture with OBS; Esc exits.
 
 ## 18. Recommended next development tasks (priority order)
 
-1. C1.2: story order (the area fills while the driver is still on the way), occupancy events one by one, and camera framing.
+1. C2: architecture, parked cars, landscape and light.
 2. Characterise/fix the audit6b2b stress-test timing flake (consider splitting the file or raising its timeout budget).
 3. Bay-level IoT visuals in the 3D scene for the sensor scenario.
 4. Optional secondary cinematic polish: UM Central and Chancellery camera moments.

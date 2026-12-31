@@ -11,6 +11,7 @@ import { comparison } from '../data/comparison'
 import { needsDisclosure } from '../data/overlayOptions'
 import { pillars } from '../data/pillars'
 import type { Scene } from '../types'
+import { eventTime } from '../timeline'
 import type { Director } from '../useDirector'
 import { useShowcaseStore } from '../useShowcaseStore'
 import { FlowStrip } from './FlowStrip'
@@ -69,11 +70,12 @@ interface PresentationOverlaysProps {
 /** Everything a viewer of the recording can see on top of the campus. Each part has its own switch. */
 export function PresentationOverlays({ director, areas, clock, showBrand }: PresentationOverlaysProps) {
   const { scenario, scene, index } = director
+  const reported = useShowcaseStore((state) => scenario.scenes.filter((item) => state.time >= eventTime(item)).length)
   const overlays = useShowcaseStore((state) => state.overlays)
   const compare = scenario.id === 'compare'
   const area = areas.find((item) => item.id === scene.areaId)
   const flow = overlays.sensors ? scene.flow : undefined
-  const events = scenario.scenes.slice(0, index + 1).flatMap((item) => (item.event ? [item.event] : [])).slice(-2)
+  const events = scenario.scenes.slice(0, reported).flatMap((item) => (item.event ? [item.event] : [])).slice(-2)
   const route = scene.route && (scene.route.kind === 'driving' ? conceptScene.driving[scene.route.areaId] : conceptScene.walking[`${scenario.destinationId}|${scene.route.areaId}`])
 
   const trip = scene.route && scenario.trips?.[scene.route.areaId]

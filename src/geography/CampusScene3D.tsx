@@ -6,6 +6,7 @@ import { buildingMeshSpecs, roadMeshSpecs, parkingMeshSpecs, landmarkMarkerSpecs
 import { geoParking } from './geographicSelectors'
 import { evenPoints, GroundMesh, type GroundPoint } from './groundShapes'
 import { SceneGuard } from './SceneGuard'
+import { clearBearing, DEFAULT_BEARING, VIEW_SLOPE } from './viewBearing'
 import { useSimulationStore } from '../simulation/useSimulationStore'
 import { buildFsktmJourney, pointAt, type JourneyLeg } from './demoVehicle'
 
@@ -233,6 +234,10 @@ export interface TravelState {
   /** The guided car, driving or parked. */
   readonly car: { x: number; z: number; heading: number } | null
   readonly walker: { x: number; z: number; heading: number } | null
+  /** Another driver's car. */
+  readonly visitor: { x: number; z: number; heading: number } | null
+  /** Whether the camera follows the traveller, or shows the place in focus. */
+  readonly follow: boolean
   /** Facility whose sensor is reporting now. */
   readonly sensingId: string | null
 }
@@ -284,6 +289,8 @@ function useDemoJourney(enabled: boolean): TravelState | null {
     route: arrived ? { leg: journey.walk, share: walk, kind: 'walking' } : { leg: journey.drive, share: drive, kind: 'driving' },
     car: pointAt(journey.drive.path, drive),
     walker: arrived ? pointAt(journey.walk.path, walk) : null,
+    visitor: null,
+    follow: true,
     sensingId: arrived && walk < 1 ? journey.facilityId : null,
   }
 }
@@ -294,13 +301,13 @@ const turn = (heading: number) => (-heading * Math.PI) / 180
 /** Drawn larger than life, so the guided car stays readable in a campus-sized scene. */
 const CAR_SCALE = 1.7
 
-/** The guided demonstration vehicle mesh. */
-function GuidedVehicle({ position, headingDeg }: { position: [number, number, number]; headingDeg: number }) {
+/** A car. The guided one is blue. */
+function Car({ position, headingDeg, colour }: { position: [number, number, number]; headingDeg: number; colour: string }) {
   return (
     <group position={position} rotation={[0, turn(headingDeg), 0]} scale={CAR_SCALE}>
       <mesh position={[0, 1.1, 0]} castShadow>
         <boxGeometry args={[4.4, 1.1, 2]} />
-        <meshStandardMaterial color='#2f6fe0' roughness={0.4} metalness={0.2} />
+        <meshStandardMaterial color={colour} roughness={0.4} metalness={0.2} />
       </mesh>
       <mesh position={[-0.3, 1.95, 0]} castShadow>
         <boxGeometry args={[2.4, 0.9, 1.8]} />
@@ -379,11 +386,11 @@ function SensorRing({ position, time, colour }: { position: [number, number, num
 }
 
 /** Illustrative cloud node that receives the reading. */
-function CloudNode({ position, time }: { position: [number, number, number]; time: number | null }) {
+function CloudNode({ position, scale, time }: { position: [number, number, number]; scale: number; time: number | null }) {
   const cloud = useRef<THREE.MeshStandardMaterial>(null)
   usePhase(1.2, time, (t) => { if (cloud.current) cloud.current.emissiveIntensity = 0.3 + t * 0.4 })
   return (
-    <group position={position}>
+    <group position={position} scale={scale}>
       <mesh>
         <sphereGeometry args={[7, 20, 14]} />
         <meshStandardMaterial ref={cloud} color='#f0f4fa' roughness={0.4} emissive='#4a80d6' transparent opacity={0.92} />
@@ -404,32 +411,32 @@ function DataPacket({ from, to, time }: { from: [number, number, number]; to: [n
   return <mesh ref={packet}><sphereGeometry args={[1.6, 12, 10]} /><meshBasicMaterial color='#2e6fce' /></mesh>
 }
 
-/** Distance and direction for a still view of the campus, a building or a parking area. */
-function stillView(target: { x: number; z: number } | null, close: boolean, viewMode: 'angled' | 'top') {
-  const extent = groundExtent()
-  const look = target ? new THREE.Vector3(target.x, 0, target.z) : new THREE.Vector3(extent.centreX, 0, extent.centreZ)
-  const distance = !target ? 2300 : close ? 230 : 480
-  const offset = viewMode === 'top' ? new THREE.Vector3(0, distance, 0.001) : new THREE.Vector3(distance * 0.5, distance * 0.62, distance * 0.6)
-  return { look, position: look.clone().add(offset) }
+interface StillView { look: { x: number; z: number }; distance: number; bearing: number }
+
+/** Camera position for a still view. */
+function stillCamera({ look, distance, bearing }: StillView, viewMode: 'angled' | 'top') {
+  const angle = (bearing * Math.PI) / 180
+  const flat = distance * 0.78
+  const at = new THREE.Vector3(look.x, 0, look.z)
+  const offset = viewMode === 'top' ? new THREE.Vector3(0, distance, 0.001) : new THREE.Vector3(Math.cos(angle) * flat, flat * VIEW_SLOPE, Math.sin(angle) * flat)
+  return { look: at, position: at.clone().add(offset) }
 }
 
 /** One camera for the whole scene: it follows the car or the walker, and glides between still views. */
-function SceneCamera({ target, close, viewMode, travel }: { target: { x: number; z: number } | null; close: boolean; viewMode: 'angled' | 'top'; travel: RefObject<TravelState | null> }) {
+function SceneCamera({ view, viewMode, travel }: { view: StillView; viewMode: 'angled' | 'top'; travel: RefObject<TravelState | null> }) {
   const controls = useRef<React.ComponentRef<typeof OrbitControls>>(null)
   const { camera } = useThree()
   /** Still view being approached. Cleared on arrival, or when the user takes over. */
-  const goal = useRef<ReturnType<typeof stillView> | null>(null)
+  const goal = useRef<ReturnType<typeof stillCamera> | null>(null)
   const started = useRef(false)
   const following = useRef(false)
-  const x = target?.x
-  const z = target?.z
-  const still = useMemo(() => stillView(x === undefined || z === undefined ? null : { x, z }, close, viewMode), [x, z, close, viewMode])
+  const still = useMemo(() => stillCamera(view, viewMode), [view, viewMode])
   useEffect(() => { goal.current = still }, [still])
   useFrame((_, delta) => {
     const orbit = controls.current
     if (!orbit) return
     const route = travel.current?.route
-    const follow = route && route.share > 0 && route.share < 1
+    const follow = route && travel.current?.follow && route.share > 0 && route.share < 1
     if (follow) {
       // The direction is taken over a stretch of road, so bends turn the camera gently.
       const span = Math.min(0.5, 35 / route.leg.lengthM)
@@ -558,19 +565,35 @@ export interface CinematicDrive extends TravelState {
   readonly time: number
 }
 
+/** Landmarks in the opening picture of Director Mode. */
+const STORY_LANDMARKS = ['fsktm', 'kk10']
+
 /** The scene root: lazily loaded by the campus page and Director Mode. */
 export default function CampusScene3D({ focusLandmark, focusParkingId, viewMode, demoJourney = false, onLandmarkSelect, cinematic }: CampusScene3DProps) {
   const parkings = useMemo(() => parkingMeshSpecs(), [])
   const markers = useMemo(() => landmarkMarkerSpecs(), [])
   const extent = useMemo(() => groundExtent(), [])
   const [selectedLandmark, setSelectedLandmark] = useState<string | null>(null)
-  const focusTarget = useMemo(() => {
-    // Parking focus wins: the camera targets the actual facility surface.
+  const isCinematic = !!cinematic
+  const view = useMemo<StillView>(() => {
+    const buildings = buildingMeshSpecs()
+    // Parking focus wins: the camera targets the actual facility surface, from a side with a free view.
     const parking = focusParkingId ? parkings.find((p) => p.facilityId === focusParkingId) : undefined
-    if (parking) return centroid(parking.boundary)
+    if (parking) {
+      const look = centroid(parking.boundary)
+      // Small areas are seen from closer by.
+      const reach = Math.max(...parking.boundary.map((p) => Math.hypot(p.x - look.x, p.z - look.z)))
+      return { look, distance: Math.min(230, Math.max(130, reach * 7)), bearing: clearBearing([look, ...parking.boundary], buildings) }
+    }
+    // The buildings, not the map pin, which can stand at the edge of a site.
+    const own = focusLandmark ? buildings.filter((b) => b.landmarkId === focusLandmark) : []
+    if (own.length > 0) return { look: centroid(own.map((b) => centroid(b.polygon))), distance: 480, bearing: DEFAULT_BEARING }
     const marker = focusLandmark ? markers.find((m) => m.id === focusLandmark) : undefined
-    return marker ? { x: marker.world.x, z: marker.world.z } : null
-  }, [focusParkingId, focusLandmark, markers, parkings])
+    if (marker) return { look: marker.world, distance: 480, bearing: DEFAULT_BEARING }
+    // Director Mode opens on the part of campus where its story happens.
+    if (isCinematic) return { look: centroid(markers.filter((m) => STORY_LANDMARKS.includes(m.id)).map((m) => m.world)), distance: 900, bearing: DEFAULT_BEARING }
+    return { look: { x: extent.centreX, z: extent.centreZ }, distance: 2300, bearing: DEFAULT_BEARING }
+  }, [focusParkingId, focusLandmark, markers, parkings, extent, isCinematic])
 
   const demo = useDemoJourney(demoJourney && !cinematic)
   const travel = cinematic ?? demo
@@ -585,7 +608,10 @@ export default function CampusScene3D({ focusLandmark, focusParkingId, viewMode,
   const sensing = travel?.sensingId ? parkings.find((p) => p.facilityId === travel.sensingId) : undefined
   const sensor = sensing && centroid(sensing.boundary)
   const time = cinematic ? cinematic.time : null
-  const start = useMemo(() => stillView(focusTarget, !!focusParkingId, viewMode).position.toArray(), []) // eslint-disable-line react-hooks/exhaustive-deps
+  // The cloud floats behind the parking area, inside the picture, and is drawn to the scale of the view.
+  const scale = Math.min(1, view.distance / 230)
+  const cloud: [number, number, number] | null = sensor ? [sensor.x - Math.cos((view.bearing * Math.PI) / 180) * 26 * scale, 26 * scale, sensor.z - Math.sin((view.bearing * Math.PI) / 180) * 26 * scale] : null
+  const start = useMemo(() => stillCamera(view, viewMode).position.toArray(), []) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <SceneGuard>
@@ -597,16 +623,17 @@ export default function CampusScene3D({ focusLandmark, focusParkingId, viewMode,
 
         <StaticCampus focusLandmark={focusLandmark} selected={selectedLandmark} onSelect={select} />
 
-        {sensor && (
+        {sensor && cloud && (
           <group>
             <SensorRing position={[sensor.x, 1.6, sensor.z]} time={time} colour="#2f8a57" />
-            <DataPacket from={[sensor.x, 3, sensor.z]} to={[sensor.x - 35, 48, sensor.z - 45]} time={time} />
-            <CloudNode position={[sensor.x - 35, 48, sensor.z - 45]} time={time} />
+            <DataPacket from={[sensor.x, 3, sensor.z]} to={cloud} time={time} />
+            <CloudNode position={cloud} scale={scale} time={time} />
           </group>
         )}
 
         {travel?.route && <NavigationRoute path={travel.route.leg.path} colour={travel.route.kind === 'driving' ? '#2e6fce' : '#ef476f'} width={travel.route.kind === 'driving' ? 4 : 2.2} share={travel.route.share} />}
-        {travel?.car && <GuidedVehicle position={[travel.car.x, LAYER.lot, travel.car.z]} headingDeg={travel.car.heading} />}
+        {travel?.car && <Car position={[travel.car.x, LAYER.lot, travel.car.z]} headingDeg={travel.car.heading} colour='#2f6fe0' />}
+        {travel?.visitor && <Car position={[travel.visitor.x, LAYER.lot, travel.visitor.z]} headingDeg={travel.visitor.heading} colour='#f3f5f8' />}
         {travel?.walker && (
           <group position={[travel.walker.x, LAYER.lot, travel.walker.z]} scale={CAR_SCALE}>
             <mesh position={[0, 1.4, 0]} castShadow>
@@ -620,7 +647,7 @@ export default function CampusScene3D({ focusLandmark, focusParkingId, viewMode,
           </group>
         )}
 
-        <SceneCamera target={focusTarget} close={!!focusParkingId} viewMode={viewMode} travel={travelRef} />
+        <SceneCamera view={view} viewMode={viewMode} travel={travelRef} />
       </Canvas>
     </SceneGuard>
   )

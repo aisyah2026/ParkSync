@@ -83,7 +83,7 @@ export function DirectorPage() {
   const phoneHeight = Math.min(room.height, (editing ? 540 : 700 * size))
   const showPhone = overlays.phone && scene.phone && !compare && room.width > 560
   const phoneWidth = showPhone ? phoneHeight * 0.508 : 0
-  const chosenId = scenario.alternativeId && scene.route?.areaId === scenario.alternativeId ? scenario.alternativeId : scenario.areaId
+  const chosenId = scenario.alternativeId && (scene.route?.areaId ?? scene.areaId) === scenario.alternativeId ? scenario.alternativeId : scenario.areaId
 
   return (
     <div ref={root} className="ps-parking-app bg-powder font-body text-navy">

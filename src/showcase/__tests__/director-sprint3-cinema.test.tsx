@@ -14,7 +14,7 @@
  *  c. Pause → the playhead freezes (pause actually pauses the animation).
  *  d. Next scene → jumps to the next scene boundary.
  *  e. Previous scene → jumps back.
- *  f. Seek to the sensor scene → Faculty zone A reads 37 occupied (43 free)
+ *  f. Seek to the sensor scene → Faculty zone A reads 79 occupied (1 free)
  *     through the canonical store — exactly once, from the scripted event.
  *  g. Seek to the full scene → Faculty zone A is full, not a visual override.
  *  h. Seek to the alternative scene → KK10 reads 59 occupied, one arrival.
@@ -81,10 +81,10 @@ describe('Sprint 3: Director Mode cinematic 3D scenario controls', () => {
     await seek(0)
     expect(faculty().occupiedBays).toBe(36)
 
-    // f. Sensor scene: one scripted arrival — exactly 37.
-    await seek(45)
-    expect(faculty().occupiedBays).toBe(37)
-    expect(faculty().totalBays - faculty().occupiedBays).toBe(43)
+    // f. End of the busy period and the drive: 79, one space left.
+    await seek(38)
+    expect(faculty().occupiedBays).toBe(79)
+    expect(faculty().totalBays - faculty().occupiedBays).toBe(1)
 
     // g. Full scene: full through the canonical store, never a visual counter.
     await seek(56)
@@ -139,7 +139,7 @@ describe('Sprint 3: Director Mode cinematic 3D scenario controls', () => {
     expect(faculty().occupiedBays).toBe(faculty().totalBays)
     // Exactly the scripted events: no extra arrivals accumulated.
     const cinemaEnd = await (async () => {
-      await seek(92)
+      await seek(98)
       return faculty().occupiedBays
     })()
     expect(cinemaEnd).toBe(faculty().totalBays)

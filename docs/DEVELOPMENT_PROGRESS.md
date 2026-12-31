@@ -280,11 +280,17 @@ Recorded at the time of Part 6A. The temporary mark and the placeholder graphic 
 - [x] Checkpoint 3H: `CLAUDE_HANDOVER.md` created; this file and `docs/KNOWN_LIMITATIONS.md` updated.
 - [x] Final state: branch `development-accelerated`, 8 new tests (6 engine-level + 2 UI), evidence in ParkSync-Part-Sprint3-Evidence.zip (outside the repository).
 
-## C1.1 — technical stabilisation (approved start 2027-01-01, awaiting approval of the result)
+## C1.1 — technical stabilisation (approved start 2027-01-01, approved 2027-01-01)
 
 - [x] Continuous routes on connected roads. The old corridor joined 408 separate road pieces into 54 km of line; the drive is now 1.37 km.
 - [x] The redirect goes to KK10 with its own drive (460 m) and walk (about 530 m). KK10 gains exactly one arrival; UM Central no longer changes.
 - [x] Vehicle direction, arrival in a space, and a camera that follows the car and the walker.
 - [x] All thirteen facilities drawn, with flat asphalt and marked spaces. No building block on the KK10 car park.
 - [x] Recovery from a wrong canvas size and a lost graphics context. One WebGL check for the whole session, and geometry is released when replaced.
-- [ ] C1.2: story order, one event for each occupancy change, camera framing.
+
+## C1.2 — story order, occupancy events and camera framing (2027-01-01, awaiting approval)
+
+- [x] The recommended area fills while the driver is still on the way. The driver is told on the road, and the new route starts at the car.
+- [x] 45 changes in the counts, 45 arrival events, each at its own moment. Event lines are checked against the replay by a test.
+- [x] Each scene names the place it shows. The camera picks a side where no building hides the parking area.
+- [x] The cloud and sensor effects appear only after the car is in its space, inside the picture.

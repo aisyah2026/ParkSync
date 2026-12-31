@@ -10,6 +10,9 @@ export const sceneIndexAt = (scenario: Scenario, time: number) => {
 
 export const sceneEnd = (scenario: Scenario, index: number) => scenario.scenes[index + 1]?.at ?? scenario.seconds
 
+/** When the scene's event is reported: once its changes have happened. */
+export const eventTime = (scene: Scene) => scene.at + (scene.over ?? 0)
+
 /** Share of the scene that has played, 0 to 1. */
 export const sceneShare = (scenario: Scenario, index: number, time: number) => {
   const start = scenario.scenes[index]!.at
@@ -39,7 +42,7 @@ export function buildTracks(scenario: Scenario): Track[] {
     return list
   }
   const marks = (kind: NonNullable<Scene['event']>['kind']): Mark[] =>
-    scenes.flatMap((scene) => (scene.event?.kind === kind ? [{ at: scene.at, label: scene.event.text }] : []))
+    scenes.flatMap((scene) => (scene.event?.kind === kind ? [{ at: eventTime(scene), label: scene.event.text }] : []))
   return [
     { id: 'camera', label: 'Camera', clips: clips((scene) => cameraPresets.find((item) => item.id === scene.shot.preset)?.label, 'royal'), marks: [] },
     { id: 'vehicles', label: 'Vehicles', clips: clips((scene) => (scenario.id === 'compare' ? 'Two trips' : scene.route ? (scene.route.kind === 'driving' ? 'Driver’s trip' : 'On foot') : scene.detection ? undefined : 'Campus traffic'), 'sky'), marks: [] },

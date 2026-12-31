@@ -1,3 +1,4 @@
+import { destinations } from '../data/demo/destinations'
 import CampusScene3D from '../geography/CampusScene3D'
 import { travelAt } from './cinematicTravel'
 import { sceneShare } from './timeline'
@@ -11,14 +12,14 @@ const ignoreSelection = () => undefined
 export default function CinematicCampus({ director }: { director: Director }) {
   const { scenario, scene, index } = director
   const time = useShowcaseStore((state) => state.time)
-  // The opening shows the campus. A walk shows the destination, and other scenes the place they talk about.
-  const parkingId = scene.route?.kind === 'walking' ? null : scene.areaId ?? null
-  const landmarkId = parkingId || index === 0 ? null : scenario.destinationId
+  // A scene names the place it shows. Without one, the camera follows the driver or shows the whole campus.
+  const target = scene.shot.target
+  const isLandmark = !!target && destinations.some((item) => item.id === target)
   return (
     <CampusScene3D
       cinematic={travelAt(scenario, index, sceneShare(scenario, index, time), time)}
-      focusLandmark={landmarkId}
-      focusParkingId={parkingId}
+      focusLandmark={isLandmark ? target : null}
+      focusParkingId={isLandmark ? null : target ?? null}
       viewMode="angled"
       onLandmarkSelect={ignoreSelection}
     />

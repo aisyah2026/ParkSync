@@ -167,9 +167,54 @@ export function compileScenario(
     }
   }
 
+  /**
+   * A scene with `over`: the same arrivals or departures, but each at its own
+   * moment, the last one at the end of the window. Every step looks at the
+   * state reached by then, so a manual event in between is counted as well.
+   */
+  const compileSpread = (scene: Scenario['scenes'][number], over: number) => {
+    for (const [areaId, change] of Object.entries(scene.changes!)) {
+      const area = areas.find((a) => a.id === areaId)
+      if (!area || change === 'unverified') continue
+      const target = change === 'full' ? area.totalBays
+        : 'occupied' in change ? Math.min(area.totalBays, Math.max(0, change.occupied))
+          : Math.round(area.totalBays * Math.min(0.97, Math.max(0, change.share)))
+      const reached = () => (area.layout ? occupiedCountForArea(cursor, areaId, area) : cursor.countOnly[areaId]!.physicalOccupied)
+      drainManual(campusMillisAt(def, scene.at))
+      const total = Math.abs(target - reached())
+      for (let i = 1; i <= total; i++) {
+        const at = scene.at + (over * i) / total
+        const timestamp = campusMillisAt(def, at)
+        drainManual(timestamp)
+        const now = reached()
+        if (now === target) break
+        const arriving = now < target
+        const bayId = area.layout && Object.values(cursor.bays)
+          .filter((b) => b.areaId === areaId && (arriving ? b.selectable && !b.hasVehicle : b.hasVehicle))
+          .map((b) => b.id)
+          .sort()[0]
+        if (area.layout && !bayId) break
+        const type = arriving ? 'arrival' as const : 'departure' as const
+        const request: SimulationEventRequest = {
+          requestId: `sc-${areaId}-${type}-${timestamp}-${seqBase}`, type, timestamp, areaId, source: 'automatic', ...(bayId ? { bayId } : {}),
+        }
+        const result = reduceEvent(cursor, request, areas)
+        if (!result.outcome.accepted) break
+        cursor = result.state
+        seqBase += 1
+        occupied.set(areaId, reached())
+        push({ at, requests: [request], sensorRequests: [], manual: [] })
+      }
+    }
+  }
+
   for (const scene of scenario.scenes) {
     const timestamp = campusMillisAt(def, scene.at)
     if (!scene.changes) continue
+    if (scene.over) {
+      compileSpread(scene, scene.over)
+      continue
+    }
     // Manual events dated at or before this scene's time are part of the
     // state this scene's delta is computed from.
     drainManual(timestamp)

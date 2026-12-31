@@ -116,7 +116,9 @@ export function useScenarioAreas(_director: Director) {
    * (single scheduler rule).
    */
   export function useDirectorScenario(scenario: ReturnType<typeof findScenario>) {
-    const time = useShowcaseStore((state) => Math.floor(state.time))
+    // Vehicles that arrive one by one need finer steps than a second.
+    const steps = scenario.scenes.some((scene) => scene.over) ? 4 : 1
+    const time = useShowcaseStore((state) => Math.floor(state.time * steps) / steps)
     const replayedFor = useShowcaseStore((state) => state.replayedFor)
     const stage = useShowcaseStore((state) => state.stage)
     const manualEvents = useShowcaseStore((state) => state.manualEvents)

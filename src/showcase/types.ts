@@ -31,6 +31,14 @@ export interface Scene {
   shot: CameraShot
   /** Merged over the changes of earlier scenes. */
   changes?: Record<string, AreaChange>
+  /**
+   * Seconds over which `changes` happen, one vehicle at a time. The last one
+   * lands at the end, and only then is `event` reported. Without it, both
+   * happen when the scene starts.
+   */
+  over?: number
+  /** Another driver's car arrives at `areaId` during `over`. Drawn in 3D only; the count comes from `changes`. */
+  visitor?: boolean
   /** Area shown on the information overlay. */
   areaId?: string
   route?: { kind: 'driving' | 'walking'; areaId: string; from?: number; to?: number }

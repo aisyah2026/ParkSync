@@ -6,6 +6,8 @@ import { buildJourney, driveBetween, JOURNEY_START, walkFrom, type JourneyLeg } 
 import { geoLandmarks, geoParking } from '../geographicSelectors'
 import { parkingLayout } from '../parkingGeometry'
 import { snapToRoad } from '../roadRouting'
+import { eventTime } from '../../showcase/timeline'
+import { clearBearing, hiddenPoints } from '../viewBearing'
 import { buildingMeshSpecs, parkingMeshSpecs } from '../scene3d'
 import { pointInPolygon } from '../validation'
 
@@ -45,17 +47,45 @@ describe('C1.1 journeys follow the mapped roads', () => {
     for (const leg of legs) for (const p of walkAlong(leg)) expect(buildings.some((b) => pointInPolygon(local(p), b))).toBe(false)
   })
 
-  it('gives the first drive, the redirect and the walk their own geometry', () => {
-    const [first, second] = cinema.scenes.flatMap((scene, i) => (scene.route?.kind === 'driving' ? [legFor(cinema, i)!] : []))
+  it('redirects from the road, never from inside the full area', () => {
+    const drives = cinema.scenes.flatMap((scene, i) => (scene.route?.kind === 'driving' ? [i] : []))
+    const change = drives.find((i) => cinema.scenes[i]!.route!.areaId === 'demo-kk10')!
+    const before = travelAt(cinema, change - 1, 1, 0).car!
+    const after = travelAt(cinema, change, 0, 0).car!
+    expect(Math.hypot(before.x - after.x, before.z - after.z)).toBeLessThan(1)
+    const inside = (car: { x: number; z: number }, id: string) => pointInPolygon(local(car), parkingLayout(id)!.outline)
+    // At every moment before the redirect the guided car is on the road.
+    for (const i of drives.filter((n) => n < change)) for (let s = 0; s <= 1; s += 0.05) expect(inside(travelAt(cinema, i, s, 0).car!, 'demo-faculty-a')).toBe(false)
+    expect(inside(travelAt(cinema, change, 1, 0).car!, 'demo-kk10')).toBe(true)
+    // The walk begins where the car stands and ends at the faculty.
     const walk = legFor(cinema, cinema.scenes.findIndex((scene) => scene.route?.kind === 'walking'))!
-    expect(pointInPolygon(local(first!.path.at(-1)!), parkingLayout('demo-faculty-a')!.outline)).toBe(true)
-    // The redirect starts where the car stands and ends at KK10, where the walk begins.
-    expect(second!.path[0]).toEqual(first!.path.at(-1))
-    expect(pointInPolygon(local(second!.path.at(-1)!), parkingLayout('demo-kk10')!.outline)).toBe(true)
-    expect(walk.path[0]).toEqual(second!.path.at(-1))
+    const parked = legFor(cinema, change)!.path.at(-1)!
+    expect(walk.path[0]).toEqual(parked)
     const door = local(walk.path.at(-1)!)
     const fsktm = geoLandmarks.find((l) => l.id === 'fsktm')!
     expect(Math.min(...fsktm.buildings!.flatMap((b) => b.polygon.map((p) => Math.hypot(p.x - door.x, p.y - door.y))))).toBeLessThan(5)
+  })
+
+  it('continues each drive where the scene before it stopped', () => {
+    cinema.scenes.forEach((scene, i) => {
+      const previous = cinema.scenes[i - 1]
+      if (scene.route?.kind !== 'driving' || previous?.route?.kind !== 'driving') return
+      const a = travelAt(cinema, i - 1, 1, 0).car!
+      const b = travelAt(cinema, i, 0, 0).car!
+      expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeLessThan(1)
+    })
+  })
+
+  it('brings the other car into its space when the count changes, not before', () => {
+    const i = cinema.scenes.findIndex((scene) => scene.visitor)
+    const scene = cinema.scenes[i]!
+    const inside = (time: number) => pointInPolygon(local(travelAt(cinema, i, 0, time).visitor!), parkingLayout(scene.areaId!)!.outline)
+    expect(travelAt(cinema, i - 1, 1, scene.at).visitor).toBeNull()
+    expect(inside(scene.at)).toBe(false)
+    expect(inside(eventTime(scene))).toBe(true)
+    // The sensor reports only once the car stands there.
+    expect(travelAt(cinema, i, 0, eventTime(scene) - 0.1).sensingId).toBeNull()
+    expect(travelAt(cinema, i, 0, eventTime(scene)).sensingId).toBe('demo-faculty-a')
   })
 
   it('shows trip figures that match the drawn routes', () => {
@@ -63,18 +93,20 @@ describe('C1.1 journeys follow the mapped roads', () => {
     const close = (shown: number, leg: JourneyLeg) => expect(Math.abs(shown - leg.lengthM)).toBeLessThanOrEqual(10)
     close(trips['demo-faculty-a']!.driveMetres, buildJourney('demo-faculty-a', 'fsktm')!.drive)
     close(trips['demo-faculty-a']!.walkMetres, walkFrom('demo-faculty-a', 'fsktm')!)
-    close(trips['demo-kk10']!.driveMetres, driveBetween('demo-faculty-a', 'demo-kk10')!)
+    close(trips['demo-kk10']!.driveMetres, legFor(cinema, cinema.scenes.findIndex((scene) => scene.route?.areaId === 'demo-kk10'))!)
     close(trips['demo-kk10']!.walkMetres, walkFrom('demo-kk10', 'fsktm')!)
     close(trips['demo-um-central']!.driveMetres, buildJourney('demo-um-central', 'fsktm')!.drive)
   })
 
   it('gives the same picture at the same playhead position', () => {
     cinema.scenes.forEach((_, i) => expect(travelAt(cinema, i, 0.4, 50)).toEqual(travelAt(cinema, i, 0.4, 50)))
-    const full = cinema.scenes.findIndex((scene) => scene.phone === 'full')
-    // Parked at the end of the first drive, and still there while the area is full.
-    const parked = travelAt(cinema, full, 0.5, 56).car!
-    const end = legFor(cinema, full - 2)!.path.at(-1)!
-    expect(Math.hypot(parked.x - end.x, parked.z - end.z)).toBeLessThan(0.01)
+  })
+})
+
+describe('C1.2 camera', () => {
+  it('sees every parking area without a building in the way', () => {
+    const buildings = buildingMeshSpecs()
+    for (const spec of parkingMeshSpecs()) expect(hiddenPoints(spec.boundary, clearBearing(spec.boundary, buildings), buildings), spec.facilityId).toBe(0)
   })
 })
 
