@@ -11,7 +11,7 @@ import { PhonePreview } from '../../app/components/parking/PhonePreview'
 import { drivingSteps, findDestination, navigationScenes, searchDestinations, useCampusMapSource, useParkingArea, useParkingAreas, useParkingOption, useParkingOptions, walkingSteps } from '../../hooks/useParkingData'
 import type { MapPoint } from '../../types/campusMap'
 import { availabilityLevel, formatClock, formatDistance, freeSpaces } from '../../utils/availability'
-import { metresLeft, routeShareAt } from '../timeline'
+import { eventTime, metresLeft, routeShareAt } from '../timeline'
 import type { PhoneScreen, Scenario } from '../types'
 import { useShowcaseStore } from '../useShowcaseStore'
 
@@ -105,6 +105,8 @@ function Directions({ scenario, index, driving, totalMetres, minutes, place, goa
 function PhoneContent({ screen, scenario, areaId, chosenId, clock, index }: PhoneContentProps) {
   const choice = scenario.scenes[index]!.choice
   const picked = useShowcaseStore((state) => (choice && state.time >= scenario.scenes[index]!.at + choice.after ? choice.areaId : null))
+  // The notice comes with the change, never before it.
+  const announced = useShowcaseStore((state) => state.time >= eventTime(scenario.scenes[index]!))
   const source = useCampusMapSource()
   const destination = findDestination(scenario.destinationId)!
   const { recommended, open } = useParkingOptions(destination.id)
@@ -133,10 +135,10 @@ function PhoneContent({ screen, scenario, areaId, chosenId, clock, index }: Phon
       return (
         <>
           <PhoneMap centre={source.parking[area.id] ?? place} areaId={area.id} />
-          <div key={area.occupiedBays} className="ps-pop absolute inset-x-4 top-16 flex items-center gap-3.5 rounded-[1.75rem] bg-white p-4 shadow-lift">
-            <span className="grid size-13 shrink-0 place-items-center rounded-2xl bg-[image:var(--ps-gradient-royal)] text-white"><BellRing size={26} /></span>
-            <span><span className="block text-[1.15rem] leading-tight font-bold">Availability updated</span><span className="mt-0.5 block text-base text-ink">Just now, simulated</span></span>
-          </div>
+          {announced && <div key={area.occupiedBays} className="ps-pop absolute inset-x-4 top-16 flex items-center gap-3.5 rounded-[1.75rem] bg-white p-4 shadow-lift">
+              <span className="grid size-13 shrink-0 place-items-center rounded-2xl bg-[image:var(--ps-gradient-royal)] text-white"><BellRing size={26} /></span>
+              <span><span className="block text-[1.15rem] leading-tight font-bold">Availability updated</span><span className="mt-0.5 block text-base text-ink">Just now, simulated</span></span>
+            </div>}
           <Card>
             <div className="flex items-start justify-between gap-2"><span className="font-heading text-[1.5rem] leading-tight font-extrabold tracking-tight">{area.name}</span><AvailabilityBadge level={level} /></div>
             <p className="mt-2 mb-3"><span className="font-heading text-[3.6rem] leading-none font-extrabold tabular-nums">{freeSpaces(area)}</span><span className="ml-2 text-xl text-ink">of {area.totalBays} free</span></p>

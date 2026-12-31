@@ -68,7 +68,7 @@ function findView(id: string): StillView | null {
     const front = id === 'chancellery' ? archBearing(own.find((b) => b.isLandmarkRepresentation) ?? own[0]!) - 28 : DEFAULT_BEARING
     return { look, distance: Math.min(480, Math.max(230, reach * 4.4)), bearing: front, lift: id === 'chancellery' ? 13 : 0 }
   }
-  if (id === 'umcentral') return { look: UM_CENTRAL_HUB.at, distance: 150, bearing: DEFAULT_BEARING }
+  if (id === 'umcentral') return { look: UM_CENTRAL_HUB.at, distance: 150, bearing: DEFAULT_BEARING + 160 }
   const marker = landmarkMarkerSpecs().find((m) => m.id === id)
   return marker ? { look: marker.world, distance: 480, bearing: DEFAULT_BEARING } : null
 }

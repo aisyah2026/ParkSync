@@ -96,6 +96,33 @@ const discGeometry = () => (disc ??= new THREE.PlaneGeometry(1, 1).rotateX(-Math
 const BLOCK = 330
 /** Metres from the camera within which trees are drawn in detail. */
 const DETAIL = 520
+const quality = { trees: DETAIL, treeShadows: true }
+/** Below this many pictures a second the scene draws less. */
+const SLOW = 24
+
+/** Keeps the scene usable on a slow computer: first fewer pixels, then simpler trees without cast shadows, which are most of the work. It never adds detail back, so nothing flickers. */
+export function QualityGuard({ onSlow }: { onSlow: () => void }) {
+  const run = useRef({ step: 0, frames: 0, seconds: 0, wait: 2 })
+  useEffect(() => () => { quality.trees = DETAIL; quality.treeShadows = true }, [])
+  useFrame((_, delta) => {
+    const r = run.current
+    // A long pause is a hidden tab, not a slow computer. The first seconds are spent on loading.
+    if (r.step > 1 || delta > 3) return
+    if (r.wait > 0) { r.wait -= delta; return }
+    r.frames += 1
+    r.seconds += delta
+    if (r.seconds < 2) return
+    if (r.frames / r.seconds < SLOW) {
+      if (r.step === 0) onSlow()
+      else { quality.trees = 150; quality.treeShadows = false }
+      r.step += 1
+      r.wait = 1
+    }
+    r.frames = 0
+    r.seconds = 0
+  })
+  return null
+}
 const TINTS = ['#ffffff', '#f4ffe9', '#e9f6ee', '#fffbe6', '#dff2e4']
 
 function TreeBlock({ kind, items }: { kind: TreeKind; items: Placed[] }) {
@@ -103,9 +130,10 @@ function TreeBlock({ kind, items }: { kind: TreeKind; items: Placed[] }) {
   const far = useRef<THREE.Group>(null)
   const middle = useMemo(() => new THREE.Vector3(items.reduce((s, t) => s + t.x, 0) / items.length, 0, items.reduce((s, t) => s + t.z, 0) / items.length), [items])
   useFrame(({ camera }) => {
-    const close = camera.position.distanceTo(middle) < DETAIL
+    const close = camera.position.distanceTo(middle) < quality.trees
     if (near.current) near.current.visible = close
     if (far.current) far.current.visible = !close
+    for (const group of [near.current, far.current]) if (group?.children[0]) group.children[0].castShadow = quality.treeShadows
   })
   return (
     <>

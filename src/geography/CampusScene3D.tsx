@@ -1,4 +1,4 @@
-import { memo, useMemo, useRef, useState, useEffect, type RefObject } from 'react'
+import { memo, useCallback, useMemo, useRef, useState, useEffect, type RefObject } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import * as THREE from 'three'
@@ -14,7 +14,7 @@ import { geoParking } from './geographicSelectors'
 import { evenPoints, GroundMesh } from './groundShapes'
 import { roadMarks } from './landscape'
 import { parkedCars } from './parkedCars'
-import { SKY, Daylight, MovingCar, ParkedVehicles, Planting, Trees } from './SceneDetails'
+import { SKY, Daylight, MovingCar, ParkedVehicles, Planting, QualityGuard, Trees } from './SceneDetails'
 import { Surroundings } from './Surroundings'
 import { asphaltTexture, grassTexture } from './textures'
 import { seeded } from './landscape'
@@ -539,11 +539,13 @@ export default function CampusScene3D({ focusLandmark, focusParkingId, viewMode,
   const marks = travel?.noticeFor != null ? OFFERED.map((id) => `${id}:${travel.choiceId === id ? 'chosen' : 'offered'}`).join(' ') : ''
   const areaName = useSimulationStore((state) => state.areas.find((a) => a.id === FULL_AREA)?.name ?? '')
   const chosenName = useSimulationStore((state) => state.areas.find((a) => a.id === travel?.choiceId)?.name ?? null)
+  const [sharp, setSharp] = useState(true)
+  const onSlow = useCallback(() => setSharp(false), [])
   const start = useMemo(() => stillCamera(view, viewMode).position.toArray(), []) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <SceneGuard>
-      <Canvas shadows="percentage" dpr={[1, 1.75]} gl={{ antialias: true }} onCreated={({ gl }) => { gl.toneMapping = THREE.NeutralToneMapping }} camera={{ fov: 40, near: 3, far: 9000, position: pose?.position ?? start }} style={{ width: '100%', height: '100%', background: SKY }}>
+      <Canvas shadows="percentage" dpr={sharp ? [1, 1.75] : 1} gl={{ antialias: true }} onCreated={({ gl }) => { gl.toneMapping = THREE.NeutralToneMapping }} camera={{ fov: 40, near: 3, far: 9000, position: pose?.position ?? start }} style={{ width: '100%', height: '100%', background: SKY }}>
         <Daylight />
 
         <StaticCampus focusLandmark={focusLandmark} taken={taken} marks={marks} quiet={flow ? (flow.since >= flow.steps.counted && flow.since < flow.steps.counted + 4.6 ? 'all' : travel!.sensingId) : null} selected={selectedLandmark} onSelect={select} />
@@ -561,10 +563,11 @@ export default function CampusScene3D({ focusLandmark, focusParkingId, viewMode,
           </mesh>
         )}
 
+        <QualityGuard onSlow={onSlow} />
         {pose ? <ScriptedCamera pose={pose} time={time ?? 0} /> : <SceneCamera view={view} viewMode={viewMode} travel={travelRef} />}
       </Canvas>
       {/* The licence of the map outlines asks for this credit. */}
-      <p className="pointer-events-none absolute bottom-1 right-2 z-10 text-[11px] font-semibold leading-none text-navy/75">Map outlines © OpenStreetMap contributors, Overture Maps</p>
+      {cinematic && <p className="pointer-events-none absolute bottom-1 right-2 z-10 text-[11px] font-semibold leading-none text-navy/75">Map outlines © OpenStreetMap contributors, Overture Maps</p>}
     </SceneGuard>
   )
 }

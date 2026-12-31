@@ -118,4 +118,4 @@ No open functional bug was found in the Part 6A.2d tests. Two known behaviours:
 - The ground is flat. The real campus has hills, so slopes, bridges and retaining walls are missing.
 - The live phone map and distances appear in the cinema scenario. The navigation screens of the driver app still use fixed illustrative steps such as "120 m, turn left", because there is no positioning.
 - Walking times, arrival times and distances are illustrative, also where they are measured on the mapped network.
-- Real-time speed has not been measured on a computer with a graphics card.
+- Real-time speed has not been measured on a computer with a graphics card. Without one, Chromium drew about one picture a second (C4.5). Below 24 pictures a second the 3D view lowers its resolution and then simplifies the trees and drops their cast shadows (`QualityGuard`).

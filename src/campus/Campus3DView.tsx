@@ -15,7 +15,7 @@ const sceneButton = 'flex min-h-11 items-center gap-2 rounded-full px-4 text-[0.
  * renders unchanged. Opening or closing the 3D scene never touches the
  * simulation stores — availability labels read the projection reactively.
  */
-export function Campus3DView({ landmarkId, focusParkingId, onSelectLandmark }: { landmarkId: string | null; focusParkingId?: string | null; onSelectLandmark?: (id: string) => void }) {
+export function Campus3DView({ inset = 12, landmarkId, focusParkingId, onSelectLandmark }: { /** Pixels on the left that a panel covers. */ inset?: number; landmarkId: string | null; focusParkingId?: string | null; onSelectLandmark?: (id: string) => void }) {
   const [view3d, setView3d] = useState(true)
   const [resetCounter, setResetCounter] = useState(0)
   const [viewMode, setViewMode] = useState<'angled' | 'top'>('angled')
@@ -49,7 +49,7 @@ export function Campus3DView({ landmarkId, focusParkingId, onSelectLandmark }: {
       )}
 
       {/* Scene controls */}
-      <div className="absolute left-3 top-[calc(var(--ps-appbar)+1.5rem)] z-40 flex flex-wrap gap-2">
+      <div style={{ left: inset }} className="absolute top-[calc(var(--ps-appbar)+1.5rem)] z-40 flex flex-wrap gap-2">
         <button type="button" aria-pressed={view3d} className={`${sceneButton} ${view3d ? 'bg-[image:var(--ps-gradient-royal)] text-white shadow-soft' : 'ps-panel text-navy hover:shadow-soft'}`} onClick={() => setView3d((v) => !v)}>
           {view3d ? <><Orbit size={19} aria-hidden="true" />3D campus</> : <><MapIcon size={19} aria-hidden="true" />2D map</>}
         </button>

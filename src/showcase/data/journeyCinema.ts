@@ -65,7 +65,7 @@ export const journeyCinemaScenario: Scenario = {
       at: 12,
       title: 'The driver searches',
       caption: 'At UM Central, a student opens ParkSync and searches for the Faculty of Computer Science and Information Technology.',
-      shot: { preset: 'cinematic3d', target: 'umcentral', move: { zoom: [0.72, 0.42], turn: [172, 140], slope: 0.4 } },
+      shot: { preset: 'cinematic3d', target: 'umcentral', move: { zoom: [0.72, 0.42], turn: [12, -20], slope: 0.4 } },
       event: { kind: 'driver', text: 'Destination: FSKTM (search)' },
       phone: 'search',
     },
