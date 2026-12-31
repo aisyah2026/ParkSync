@@ -71,7 +71,7 @@ export function DirectorPage() {
   const editing = stage === 'edit'
   const clock = controls.clock ?? scenario.clock
   const compare = scenario.id === 'compare'
-  const scenarioData = useMemo(() => ({ areas, role: scenario.role, vehicle: scenario.vehicle }), [areas, scenario])
+  const scenarioData = useMemo(() => ({ areas, role: scenario.role, vehicle: scenario.vehicle, trips: scenario.trips }), [areas, scenario])
 
   const clean = { top: 24, right: 24, bottom: stage === 'present' ? 92 : 24, left: 24 }
   const insets = !editing ? clean

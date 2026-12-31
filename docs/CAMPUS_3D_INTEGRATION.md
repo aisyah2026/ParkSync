@@ -1,5 +1,7 @@
 # Campus and 3D integration (Phase 7)
 
+> Written before the 3D campus existed. For the current 3D scene, read `CLAUDE_HANDOVER.md` in the project root.
+
 The campus is **conceptual**. Its streets, buildings, distances, capacities and permissions are invented and do not describe Universiti Malaya. What looks like 3D is a set of still pictures rendered in Blender. No Three.js code runs in the website today.
 
 ## 1. How it works now

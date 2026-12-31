@@ -4,7 +4,8 @@ This document hands the ParkSync project to the next developer (or AI assistant)
 
 - **Repository:** https://github.com/aisyah2026/ParkSync
 - **Working branch:** [`development-accelerated`](https://github.com/aisyah2026/ParkSync/tree/development-accelerated)
-- **Latest verified commit at handover:** `c16ea02` (Sprint 3: cinematic 3D scenario in Director Mode)
+- **ILMUcode handover commit:** `9341f76` (its parent `c16ea02` holds the Sprint 3 code)
+- **C1.1 (technical stabilisation):** built on top of `9341f76`. Sections 10, 11, 14, 16 and 17 describe the state after it.
 - **Do not merge into `main` or deploy publicly without the project owner's explicit approval.**
 
 ---
@@ -74,20 +75,23 @@ Deterministic simulation engine → canonical store → projections → all UI. 
 
 ## 10. Vehicle and navigation implementation
 
-- `src/geography/demoVehicle.ts` — `buildFsktmJourney()`: BFS `roadPath()` over connected vehicle edges with the documented `corridorRoadPath()` fallback (the road network has **47 vehicle components**, so distant facilities are not always BFS-reachable); `pointAt()` interpolator; `FSKTM_JOURNEY_SCHEDULE = { arrivalAt: 0.82, walkStartAt: 0.86 }`.
+- `src/geography/roadRouting.ts`: shortest route over connected mapped roads. A position is snapped onto the nearest road in the largest connected group, and one-way roads are respected. All thirteen facilities can be reached this way.
+- `src/geography/parkingGeometry.ts`: outline, entrance and marked spaces of each facility. Three outlines are mapped; ten are illustrative rectangles beside the nearest road and are marked `illustrative`. Spaces are drawn only where the simulation has bays.
+- `src/geography/demoVehicle.ts`: `buildJourney(facility, landmark)`, `driveBetween(a, b)` and `walkFrom(facility, landmark)`. Every leg belongs to one facility. The link from the road to the parking area, and to the door, is illustrative.
 - On the campus page (`demoJourney`), the vehicle self-drives and applies its arrival through `applyEvent` exactly once (`arrivedRef` guard) with free-bay selection.
 - In Director Mode (`cinematic` prop), the **playhead owns the vehicle**: progress is derived from the scenario route share, and occupancy comes from the canonical replay — the scene only renders what the playhead says, so pause/seek/restart are all deterministic.
 
 ## 11. Director Mode integration and scenario controls
 
 - Eight scenarios in `src/showcase/data/scenarios.ts` (7 × 2D concept viewport) + `journeyCinema.ts` (`cinema`, the genuinely 3D scenario, preset `cinematic3d`).
-- `src/showcase/CinematicViewport.tsx` mounts `CampusScene3D` with `cinematic` drive parameters derived from the playhead (`sceneShare`).
+- `src/showcase/CinematicViewport.tsx` loads `CinematicCampus.tsx`, which mounts `CampusScene3D`. `cinematicTravel.ts` works out the car, walker and route from the playhead alone.
+- `Scenario.trips` holds distances and driving times for one scenario. The cinema scenario uses it, so its phone and pills match the 3D routes. Other screens keep the shared figures.
 - Controls (all pre-existing, reused): **Play/Pause/Restart, Next/Previous scene, timeline slider + scene buttons, Present (fullscreen), Record (clean recording mode), speed 0.5–2×, keyboard shortcuts**. The scenario is also deep-linkable: `/showcase?scenario=cinema`.
 - Scenario state stays synchronised because the 3D viewport holds **no simulation state of its own** — everything is read from the canonical store, replayed by `useDirectorScenario`.
 
 ## 12. Existing automated tests
 
-27 files, **421 tests**, all passing. Highlights: `phase7c-sprint3.test.ts` (cinema scenario canonical replay, exactly-once events, no count-only bay recommendations), `director-sprint3-cinema.test.tsx` (real Director controls mounted: select/seek/restart idempotence, pause freezes playhead), `director6b4*.test.ts(x)`, `audit6b2*.test.ts`, `phase7a*.test.ts`, `phase7b1*.test.ts`, `phase6c/d/d1.test.ts(x)`. Run the full suite before committing.
+29 files, **431 tests**, all passing. Highlights: `phase7c-sprint3.test.ts` (cinema scenario canonical replay, exactly-once events, no count-only bay recommendations), `director-sprint3-cinema.test.tsx` (real Director controls mounted: select/seek/restart idempotence, pause freezes playhead), `director6b4*.test.ts(x)`, `audit6b2*.test.ts`, `phase7a*.test.ts`, `phase7b1*.test.ts`, `phase6c/d/d1.test.ts(x)`. Run the full suite before committing.
 
 ## 13. Completed functionality
 
@@ -99,7 +103,7 @@ Deterministic simulation engine → canonical store → projections → all UI. 
 
 ## 14. Partially completed functionality
 
-- Road network: 47 vehicle components; BFS routing works only within components; the corridor fallback covers the demo. A validated 3 m proximity-merge fix exists at `reports/scripts/fix-sprint2-connectivity.cjs` (outside the repo) but is **deliberately not applied** to `network.json` pending full re-validation.
+- Road network: 47 separate groups of vehicle roads remain in `network.json`. Routes use the largest group, which passes near every facility.
 - IoT visuals are illustrative (sensor ring, cloud node, data packet tied to the guided facility) — not per-bay.
 - 16:9 presentation composition exists but the browser pane was flaky during verification; the chase camera and scene composition are implemented and verified once.
 
@@ -107,26 +111,25 @@ Deterministic simulation engine → canonical store → projections → all UI. 
 
 - Per-bay IoT sensor visuals in the 3D scene (currently facility-level).
 - Additional cinematic scenarios for the other 7 Director scenarios (they remain 2D concept viewports by design).
-- Network connectivity merge (see above).
 - Blender-imported hero models (see §22).
 
 ## 16. Known bugs and visual discrepancies
 
 - **Intermittent test flake:** `src/simulation/__tests__/audit6b2b.test.ts` ("event ids stay unique and monotonic across more than 2000 applied events") occasionally times out in full-suite runs; passes in isolation and on rerun. Worker-state/timing contention; documented, not a defect. No assertions were weakened.
-- **R3F canvas sizing in the embedded browser pane:** after mounting inside a collapsed/hidden pane, the canvas can stay at 300×150 until a resize event fires (ResizeObserver). Resize/navigate fixes it. Ordinary browsers are unaffected.
+- **Blank 3D view:** two causes, both handled in C1.1. The canvas could stay at 300×150 when the browser did not report its size; `SceneGuard` now checks and corrects it. Director Mode also opened a new WebGL context on every render, until the browser closed the campus one; the check now runs once (`webgl.ts`). A lost context rebuilds the scene, up to twice, then shows a message with a Try again button.
 - Large chunks after minification (CampusScene3D ~966 kB, geographicSelectors ~1.34 MB) — acceptable for a prototype; documented Vite warning.
 - Dev-only harness shows only in `import.meta.env.DEV` (verified absent from `dist/`).
 
 ## 17. Reproducing the primary demonstration
 
 1. `npm run dev`, open `http://localhost:5173/showcase?scenario=cinema` (or open Director Mode and pick "Cinematic 3D journey").
-2. Press **Play** (or Space). 84 seconds, 8 scenes: campus introduction → search → recommendation → guided drive with chase camera → sensor detection + cloud transmission (Faculty zone A 36→37, campus total −1) → full notification + alternatives → driver chooses UM Central lot (aggregate 68→76) → walk to FSKTM → closing overview.
+2. Press **Play** (or Space). 92 seconds, 9 scenes: campus introduction, search, recommendation, guided drive, sensor detection and cloud (Faculty zone A 36 to 37), Faculty zone A full with alternatives, new route to KK10, arrival at KK10 (58 to 59) and walk to FSKTM, closing overview. The story order is revised in C1.2.
 3. Pause/seek/restart at will — occupancy is always the canonical replay position, never duplicated.
 4. For recording: **Record → Start recording mode** (hides controls), capture with OBS; Esc exits.
 
 ## 18. Recommended next development tasks (priority order)
 
-1. Apply + fully re-validate the road-network proximity merge (fix-sprint2-connectivity) to unlock true BFS routing everywhere.
+1. C1.2: story order (the area fills while the driver is still on the way), occupancy events one by one, and camera framing.
 2. Characterise/fix the audit6b2b stress-test timing flake (consider splitting the file or raising its timeout budget).
 3. Bay-level IoT visuals in the 3D scene for the sensor scenario.
 4. Optional secondary cinematic polish: UM Central and Chancellery camera moments.

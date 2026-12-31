@@ -1,6 +1,7 @@
 import type { LocalPoint } from './coordinateTransforms'
 import { geoLandmarks, geoParking, geoNetwork } from './geographicSelectors'
 import { localToWorld } from './coordinateTransforms'
+import { parkingLayout } from './parkingGeometry'
 
 /**
  * 3D scene data assembly (Phase 7B.1 §4): converts the processed geography
@@ -51,6 +52,12 @@ export interface ParkingMeshSpec {
   readonly verified: boolean
   readonly markings: { colour: 'yellow' | 'white'; kind: 'bays' | 'crossing' }[]
   readonly environmentApplied: boolean
+  /** The outline is a stand-in rectangle, because no mapped outline exists. */
+  readonly illustrative: boolean
+  /** Corners of the marked spaces. Empty for areas that only have a total. */
+  readonly stalls: { x: number; z: number }[][]
+  /** Illustrative link from the mapped road to the parking area. */
+  readonly access: { x: number; z: number }[]
 }
 
 export interface LandmarkMarkerSpec {
@@ -72,7 +79,7 @@ const PALETTE = {
   road: '#9aa3b0',
   serviceRoad: '#b0b7c0',
   path: '#d8d2c4',
-  parkingSurface: '#c9ccd4',
+  parkingSurface: '#8f98a8',
   parkingBoundary: { A: '#2f8a57', B: '#c2912b', C: '#c26b1d' },
   siteBoundary: '#a4b978',
 }
@@ -181,6 +188,10 @@ export function polygonArea(polygon: { x: number; z: number }[]): number {
   return Math.abs(area / 2)
 }
 
+/** The KK10 car park is also listed among the KK10 buildings. It is a parking surface, so no block stands on it. */
+const isMappedParking = (polygon: LocalPoint[]) =>
+  geoParking.some((p) => p.boundary?.length === polygon.length && p.boundary.every((q, i) => q.x === polygon[i]!.x && q.y === polygon[i]!.y))
+
 /** Collect every building mesh across the nine landmarks (deduplicated). */
 export function buildingMeshSpecs(): BuildingMeshSpec[] {
   const meshes: BuildingMeshSpec[] = []
@@ -213,6 +224,7 @@ export function buildingMeshSpecs(): BuildingMeshSpec[] {
     }
     // Institutional sites: individual buildings only (never the site boundary).
     for (const b of landmark.buildings ?? []) {
+      if (isMappedParking(b.polygon)) continue
       const world = b.polygon.map((p) => ({ x: p.x, z: -p.y }))
       push(`${landmark.id}:${b.osmWayId}`, b.name, world, b.buildingLevels, b.verified, b.osmWayId === landmark.representativeBuilding?.osmWayId)
     }
@@ -239,18 +251,25 @@ export function roadMeshSpecs(): RoadMeshSpec[] {
   return specs
 }
 
-/** Parking meshes with corrected surfaces and environment-driven markings. */
+/** Parking surfaces for all thirteen facilities, with an illustrative outline where none is mapped. */
 export function parkingMeshSpecs(): ParkingMeshSpec[] {
-  return geoParking.map((facility) => ({
-    key: `parking:${facility.id}`,
-    facilityId: facility.id,
-    name: facility.name,
-    boundary: (facility.boundary ?? [facility.local]).map((p) => ({ x: p.x, z: -p.y })),
-    colour: PALETTE.parkingSurface,
-    verified: facility.verification === 'A',
-    markings: facility.verification === 'A' ? [{ colour: 'white' as const, kind: 'bays' as const }] : [{ colour: 'yellow' as const, kind: 'bays' as const }],
-    environmentApplied: ['demo-sports', 'demo-faculty-a', 'demo-moto-fsktm', 'demo-law', 'demo-chancellery-court'].includes(facility.id),
-  }))
+  const world = (p: LocalPoint) => ({ x: p.x, z: -p.y })
+  return geoParking.map((facility) => {
+    const layout = parkingLayout(facility.id)
+    return {
+      key: `parking:${facility.id}`,
+      facilityId: facility.id,
+      name: facility.name,
+      boundary: (layout?.outline ?? facility.boundary ?? [facility.local]).map(world),
+      colour: PALETTE.parkingSurface,
+      verified: facility.verification === 'A',
+      markings: facility.verification === 'A' ? [{ colour: 'white' as const, kind: 'bays' as const }] : [{ colour: 'yellow' as const, kind: 'bays' as const }],
+      environmentApplied: ['demo-sports', 'demo-faculty-a', 'demo-moto-fsktm', 'demo-law', 'demo-chancellery-court'].includes(facility.id),
+      illustrative: layout?.illustrative ?? true,
+      stalls: (layout?.stalls ?? []).map((stall) => stall.corners.map(world)),
+      access: layout ? [layout.road.point, layout.entrance].map(world) : [],
+    }
+  })
 }
 
 /** Landmark markers with site boundaries as ground outlines. */
@@ -329,16 +348,6 @@ export function groundExtent(): { minX: number; minZ: number; width: number; dep
     depth: maxZ - minZ + margin * 2,
     centreX: (minX + maxX) / 2,
     centreZ: (minZ + maxZ) / 2,
-  }
-}
-
-/** WebGL availability probe (7B.1 §7 fallback). */
-export function webglAvailable(): boolean {
-  try {
-    const canvas = document.createElement('canvas')
-    return Boolean(canvas.getContext('webgl2') ?? canvas.getContext('webgl'))
-  } catch {
-    return false
   }
 }
 

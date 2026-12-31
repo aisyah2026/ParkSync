@@ -5,9 +5,7 @@ import type { Scenario } from '../types'
  *
  * One reproducible FSKTM driver journey rendered by the actual interactive
  * 3D campus (CampusScene3D) inside the approved Director Mode interface.
- * The ten Sprint-3 demonstration scenes are combined into eight timeline
- * scenes; scenes 1 and 10 are single end titles and scenes 9/10 share the
- * arrival composition, per the "combine scenes when time is short" rule.
+ * The story has nine timeline scenes.
  *
  * Occupancy figures are SIMULATED demonstration values, like every scenario.
  * The guided vehicle's arrival at the alternative is part of the scripted
@@ -27,12 +25,20 @@ export const journeyCinemaScenario: Scenario = {
   number: 8,
   name: 'Cinematic 3D journey',
   summary: 'The complete FSKTM driver story in the interactive 3D campus, from search to arrival.',
-  seconds: 84,
+  seconds: 92,
   clock: 620,
   traffic: 0.5,
   destinationId: 'fsktm',
   areaId: 'demo-faculty-a',
-  alternativeId: 'demo-um-central',
+  alternativeId: 'demo-kk10',
+  // Lengths of the routes drawn in 3D, rounded to 10 m. The drive to KK10 starts at
+  // Faculty zone A. UM Central is only listed, and its walk is an estimate over
+  // mapped roads and paths.
+  trips: {
+    'demo-faculty-a': { walkMetres: 70, driveMetres: 1370, driveMinutes: 4 },
+    'demo-kk10': { walkMetres: 530, driveMetres: 460, driveMinutes: 2 },
+    'demo-um-central': { walkMetres: 1400, driveMetres: 1110, driveMinutes: 4 },
+  },
   thumb: 'overview',
   role: 'student',
   vehicle: 'car',
@@ -65,16 +71,14 @@ export const journeyCinemaScenario: Scenario = {
       pillar: 'human',
     },
     // Scenes 4+5 — cinematic transition into the 3D campus, then the drive.
-    // Route share 0 → 0.96 by scene end: the guided vehicle follows real
-    // campus road geometry (documented illustrative corridor where the road
-    // graph is not fully connected).
+    // The guided vehicle follows connected mapped roads and stops in a space.
     {
       at: 24,
       title: 'Guided to a space',
       caption: 'The 3D campus takes over: a guided vehicle follows campus roads toward Faculty zone A. Routing is illustrative, not GPS-verified navigation.',
       shot: { preset: 'cinematic3d' },
       areaId: 'demo-faculty-a',
-      route: { kind: 'driving', areaId: 'demo-faculty-a', from: 0, to: 0.96 },
+      route: { kind: 'driving', areaId: 'demo-faculty-a', from: 0, to: 1 },
       phone: 'navigate',
     },
     // Scene 6 — sensor detection + cloud transmission at the recommended bay.
@@ -90,38 +94,43 @@ export const journeyCinemaScenario: Scenario = {
       event: { kind: 'sensor', text: 'Vehicle detected — Faculty zone A: 43 free (simulated)' },
       phone: 'parked',
     },
-    // Scene 8 (demo) — the recommended area fills while the driver is walking.
-    // The recommended facility goes full; ParkSync notifies and offers
-    // verified alternatives. The driver chooses UM Central lot.
+    // The recommended area fills, and ParkSync offers verified alternatives.
     {
       at: 52,
-      title: 'Full — with a way out',
-      caption: 'Faculty zone A fills completely on the way there. ParkSync shows the change and offers verified alternatives; the driver chooses UM Central lot.',
+      title: 'Full, with a way out',
+      caption: 'Faculty zone A fills completely. ParkSync shows the change and offers verified alternatives, and the driver chooses the KK10 parking area.',
       shot: { preset: 'cinematic3d' },
-      areaId: 'demo-um-central',
+      areaId: 'demo-faculty-a',
       changes: { 'demo-faculty-a': 'full' },
-      event: { kind: 'parking', text: 'Faculty zone A is full (simulated) — alternatives offered' },
+      event: { kind: 'parking', text: 'Faculty zone A is full (simulated), alternatives offered' },
       phone: 'full',
       pillar: 'resilience',
     },
-    // Scene 9 — arrival at the alternative and the walk to FSKTM.
-    // The alternative leg replays the same guided-vehicle system toward
-    // UM Central (count-only facility: aggregate simulated counts only,
-    // no invented bay recommendations), then walking directions appear.
+    // A second drive with its own route, from Faculty zone A to KK10.
     {
-      at: 64,
-      title: 'Arriving at the alternative',
-      caption: 'The driver reaches UM Central lot. One more simulated arrival is counted there, then directions continue on foot to FSKTM.',
+      at: 60,
+      title: 'A new route',
+      caption: 'Directions change straight away. The driver follows the campus road from Faculty zone A to the KK10 parking area.',
       shot: { preset: 'cinematic3d' },
-      areaId: 'demo-um-central',
-      changes: { 'demo-um-central': { occupied: 76 } },
-      route: { kind: 'walking', areaId: 'demo-um-central', from: 0, to: 0.9 },
-      event: { kind: 'data', text: 'UM Central lot: 44 free (simulated)' },
+      areaId: 'demo-kk10',
+      route: { kind: 'driving', areaId: 'demo-kk10', from: 0, to: 1 },
+      phone: 'navigate',
+    },
+    // Exactly one arrival at KK10 (58 to 59), then the walk from KK10 to FSKTM.
+    {
+      at: 70,
+      title: 'Parked, and on foot to FSKTM',
+      caption: 'The driver parks at KK10, which now has one space fewer. Walking directions continue along the road to FSKTM.',
+      shot: { preset: 'cinematic3d' },
+      areaId: 'demo-kk10',
+      changes: { 'demo-kk10': { occupied: 59 } },
+      route: { kind: 'walking', areaId: 'demo-kk10', from: 0, to: 1 },
+      event: { kind: 'data', text: 'KK10: one arrival, 11 free (simulated)' },
       phone: 'walk',
     },
     // Scene 10 — closing overview.
     {
-      at: 76,
+      at: 84,
       title: 'Real-time availability, intelligent directions',
       caption: 'Live simulated availability and parking guidance across the whole campus — that is the ParkSync idea.',
       shot: { preset: 'cinematic3d' },

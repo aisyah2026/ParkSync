@@ -1,5 +1,7 @@
 # Handover from Claude to ILMUcode
 
+> Older handover, from Part 6A.2d. The current one is `CLAUDE_HANDOVER.md` in the project root.
+
 Start here. This describes the project at the end of Part 6A.2d (29 December 2026).
 
 ## 1. Overview

@@ -76,6 +76,9 @@ export function PresentationOverlays({ director, areas, clock, showBrand }: Pres
   const events = scenario.scenes.slice(0, index + 1).flatMap((item) => (item.event ? [item.event] : [])).slice(-2)
   const route = scene.route && (scene.route.kind === 'driving' ? conceptScene.driving[scene.route.areaId] : conceptScene.walking[`${scenario.destinationId}|${scene.route.areaId}`])
 
+  const trip = scene.route && scenario.trips?.[scene.route.areaId]
+  const metres = trip ? (scene.route!.kind === 'driving' ? trip.driveMetres : trip.walkMetres) : route ? lineMetres(conceptScene, route) : null
+
   return (
     <div className="flex h-full flex-col justify-between gap-3">
       <div className="flex w-[17rem] max-w-full flex-col items-start gap-2.5">
@@ -90,8 +93,8 @@ export function PresentationOverlays({ director, areas, clock, showBrand }: Pres
             })}
           </ul>
         )}
-        {overlays.route && scene.route && route && (
-          <Pill>{scene.route.kind === 'driving' ? <Route size={16} strokeWidth={2.5} className="text-royal" aria-hidden="true" /> : <Footprints size={16} strokeWidth={2.5} className="text-rose-deep" aria-hidden="true" />}{formatDistance(lineMetres(conceptScene, route))} {scene.route.kind === 'driving' ? 'drive' : 'walk'}, illustrative</Pill>
+        {overlays.route && scene.route && metres !== null && (
+          <Pill>{scene.route.kind === 'driving' ? <Route size={16} strokeWidth={2.5} className="text-royal" aria-hidden="true" /> : <Footprints size={16} strokeWidth={2.5} className="text-rose-deep" aria-hidden="true" />}{formatDistance(metres)} {scene.route.kind === 'driving' ? 'drive' : 'walk'}, illustrative</Pill>
         )}
         {overlays.industry && <div className="w-full"><IndustryCard scene={scene} /></div>}
       </div>

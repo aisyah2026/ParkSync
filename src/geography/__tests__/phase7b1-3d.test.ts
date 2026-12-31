@@ -203,7 +203,7 @@ describe('geometric helpers (7B.1-revised §8)', () => {
 })
 
 describe('scripted FSKTM journey (Sprint 2 §2/§3)', () => {
-  it('builds a road-following drive leg with a documented corridor fallback', async () => {
+  it('builds a road-following drive leg and a direct walk', async () => {
     const { buildFsktmJourney } = await import('../demoVehicle')
     const journey = buildFsktmJourney()
     expect(journey).not.toBeNull()
@@ -214,7 +214,7 @@ describe('scripted FSKTM journey (Sprint 2 §2/§3)', () => {
     expect(journey!.drive.lengthM).toBeGreaterThan(300)
     expect(journey!.drive.edgeIds.length).toBeGreaterThan(0)
     // Walk leg connects the facility to the FSKTM entrance.
-    expect(journey!.walk.path.length).toBe(3)
+    expect(journey!.walk.path.length).toBe(2)
     expect(journey!.walk.lengthM).toBeGreaterThan(20)
   })
 

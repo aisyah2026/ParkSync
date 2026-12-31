@@ -1,6 +1,7 @@
-import { lazy, Suspense, useState, useEffect } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Box, Map as MapIcon, Orbit, Eye } from 'lucide-react'
-import { webglAvailable } from '../geography/scene3d'
+import { SceneBoundary } from '../geography/SceneGuard'
+import { webglAvailable } from '../geography/webgl'
 
 /** The 3D scene loads lazily with the campus page. */
 const CampusScene3D = lazy(() => import('../geography/CampusScene3D'))
@@ -21,16 +22,6 @@ export function Campus3DView({ landmarkId, focusParkingId, onSelectLandmark }: {
   const [demoJourney, setDemoJourney] = useState(false)
   const webgl = useState(() => webglAvailable())[0]
 
-  const [sceneError, setSceneError] = useState<string | null>(null)
-  useEffect(() => {
-    if (!view3d || !webgl) return
-    const onError = (event: ErrorEvent) => { setSceneError(String(event.message) + ' | ' + String(event.filename ?? '').slice(-60) + ':' + String(event.lineno ?? '')) }
-    window.addEventListener('error', onError)
-    return () => window.removeEventListener('error', onError)
-  }, [view3d, webgl])
-  if (sceneError) {
-    return <div className="p-6"><p className="font-bold text-rose">3D scene error:</p><p className="text-sm text-ink">{sceneError}</p></div>
-  }
   if (!view3d) {
     return (
       <div className="flex h-full w-full items-end justify-start p-3">
@@ -44,13 +35,13 @@ export function Campus3DView({ landmarkId, focusParkingId, onSelectLandmark }: {
   return (
     <div className="relative h-full w-full">
       {webgl ? (
-        <Suspense fallback={
+        <SceneBoundary><Suspense fallback={
           <div className="flex h-full w-full items-center justify-center" role="status">
             <p className="rounded-full bg-white px-5 py-2.5 text-sm font-bold text-navy shadow-soft">Loading the 3D campus…</p>
           </div>
         }>
           <CampusScene3D key={resetCounter} focusLandmark={landmarkId} focusParkingId={focusParkingId ?? null} viewMode={viewMode} demoJourney={demoJourney} onLandmarkSelect={onSelectLandmark} />
-        </Suspense>
+        </Suspense></SceneBoundary>
       ) : (
         <div className="h-full w-full p-3">
           <div className="ps-panel rounded-card p-4 text-sm text-ink">3D view needs WebGL, which this browser does not provide. Use the 2D campus map instead.</div>

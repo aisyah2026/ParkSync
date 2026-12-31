@@ -20,9 +20,8 @@ describe('Sprint 3 cinematic 3D scenario', () => {
     expect(scenario.role).toBe('student')
     // Every scene is a genuinely 3D scene (Sprint 3 3C documentation rule).
     expect(scenario.scenes.every((scene) => scene.shot.preset === 'cinematic3d')).toBe(true)
-    // The ten demonstration beats are all present in order.
     const titles = scenario.scenes.map((scene) => scene.title)
-    expect(titles).toHaveLength(8)
+    expect(titles).toHaveLength(9)
     expect(scenario.seconds).toBeGreaterThan(0)
   })
 
@@ -38,7 +37,9 @@ describe('Sprint 3 cinematic 3D scenario', () => {
     const scenario = findScenario('cinema')
     const areasById = new Map(demoAreas.map((area) => [area.id, area]))
     const faculty = areasById.get('demo-faculty-a')!
-    const central = areasById.get('demo-um-central')!
+    const alternativeId = scenario.alternativeId!
+    expect(alternativeId).toBe('demo-kk10')
+    const parkedAt = (replay: ReturnType<typeof replayScenarioTo>, id: string) => Object.values(replay.state.bays).filter((b) => b.areaId === id && b.hasVehicle).length
 
     // Before the scripted arrival: baseline occupancy.
     const early = replayScenarioTo(scenario, demoAreas, 20)
@@ -56,14 +57,16 @@ describe('Sprint 3 cinematic 3D scenario', () => {
     expect(fullFaculty).toBe(faculty.totalBays)
     expect(availabilityLevel({ ...faculty, occupiedBays: fullFaculty, status: 'occupied' })).toBe('full')
 
-    // Alternative arrival scene (t=64): UM Central (count-only) at 76 aggregate.
-    const alternative = replayScenarioTo(scenario, demoAreas, 70)
-    expect(alternative.state.countOnly[central.id]?.physicalOccupied).toBe(76)
+    // KK10 changes only when the driver arrives (t=70): 58 to 59.
+    expect(parkedAt(replayScenarioTo(scenario, demoAreas, 69), alternativeId)).toBe(58)
+    expect(parkedAt(replayScenarioTo(scenario, demoAreas, 71), alternativeId)).toBe(59)
 
-    // End: figures unchanged from t=64 (no drift after the last scripted event).
+    // End: figures unchanged from t=70 (no drift after the last scripted event).
     const end = replayScenarioTo(scenario, demoAreas, scenario.seconds)
     expect(Object.values(end.state.bays).filter((b) => b.areaId === faculty.id && b.hasVehicle).length).toBe(faculty.totalBays)
-    expect(end.state.countOnly[central.id]?.physicalOccupied).toBe(76)
+    expect(parkedAt(end, alternativeId)).toBe(59)
+    // UM Central is only listed as another choice.
+    expect(end.state.countOnly['demo-um-central']?.physicalOccupied).toBe(areasById.get('demo-um-central')!.occupiedBays)
   })
 
   it('applies each scripted event exactly once per replay position and replays identically after a backward seek', () => {
@@ -81,8 +84,9 @@ describe('Sprint 3 cinematic 3D scenario', () => {
     const compiled = compileScenario(scenario, demoAreas)
     const arrivalBatch = compiled.filter((entry) => entry.requests.some((r) => r.areaId === 'demo-faculty-a'))
     expect(arrivalBatch).toHaveLength(2) // occupied 37, then full
-    const centralBatch = compiled.filter((entry) => entry.requests.some((r) => r.areaId === 'demo-um-central'))
-    expect(centralBatch).toHaveLength(1) // occupied 76
+    // One extra occupied space at KK10 is one arrival event.
+    const kk10 = compiled.flatMap((entry) => entry.requests.filter((r) => r.areaId === 'demo-kk10'))
+    expect(kk10.map((r) => r.type)).toEqual(['arrival'])
   })
 
   it('compiles without rejections from the scenario controller', () => {
@@ -91,18 +95,12 @@ describe('Sprint 3 cinematic 3D scenario', () => {
     expect(result.rejected).toEqual([])
   })
 
-  it('never recommends bays for count-only facilities (audit item 7)', () => {
+  it('sends no bay for count-only facilities, and a real bay for the arrival at KK10', () => {
     const scenario = findScenario('cinema')
-    const central = demoAreas.find((area) => area.id === scenario.alternativeId!)!
-    // UM Central is count-only: aggregate events only, no invented bays.
-    expect(central.layout).toBeUndefined()
-    const compiled = compileScenario(scenario, demoAreas)
-    for (const entry of compiled) {
-      for (const request of entry.requests) {
-        if (request.areaId === central.id) {
-          expect(request.bayId).toBeUndefined()
-        }
-      }
+    const byId = new Map(demoAreas.map((area) => [area.id, area]))
+    for (const request of compileScenario(scenario, demoAreas).flatMap((entry) => entry.requests)) {
+      if (!byId.get(request.areaId!)!.layout) expect(request.bayId).toBeUndefined()
+      if (request.areaId === 'demo-kk10') expect(request.bayId).toBeDefined()
     }
   })
 })

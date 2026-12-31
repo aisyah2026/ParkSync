@@ -1,3 +1,4 @@
+import type { ScenarioTrips } from '../hooks/ParkingScenarioContext'
 import type { UserRole, VehicleType } from '../types'
 
 export type ScenarioId = 'normal' | 'peak' | 'full' | 'sensor' | 'iot' | 'journey' | 'compare' | 'cinema'
@@ -60,6 +61,11 @@ export interface Scenario {
   areaId: string
   /** Area the driver goes to when it is not the first choice. */
   alternativeId?: string
+  /**
+   * Trip figures and choices for this scenario only, measured on the mapped
+   * campus. Without them the shared figures of the conceptual map apply.
+   */
+  trips?: ScenarioTrips
   role: UserRole
   vehicle: VehicleType
   thumb: string

@@ -17,7 +17,7 @@
  *  f. Seek to the sensor scene → Faculty zone A reads 37 occupied (43 free)
  *     through the canonical store — exactly once, from the scripted event.
  *  g. Seek to the full scene → Faculty zone A is full, not a visual override.
- *  h. Seek to the alternative scene → UM Central reads 76 aggregate.
+ *  h. Seek to the alternative scene → KK10 reads 59 occupied, one arrival.
  *  i. Restart → the scenario baseline is restored (36 occupied).
  *  j. Re-seeking the same positions is idempotent (no duplicate events).
  *  k. Switching scenarios back and forth does not duplicate occupancy.
@@ -52,7 +52,7 @@ function DirectorHarness() {
 }
 
 const faculty = () => useSimulationStore.getState().areas.find((a) => a.id === 'demo-faculty-a')!
-const central = () => useSimulationStore.getState().areas.find((a) => a.id === 'demo-um-central')!
+const alternative = () => useSimulationStore.getState().areas.find((a) => a.id === 'demo-kk10')!
 
 const seek = async (seconds: number) => {
   await act(async () => {
@@ -90,13 +90,13 @@ describe('Sprint 3: Director Mode cinematic 3D scenario controls', () => {
     await seek(56)
     expect(faculty().occupiedBays).toBe(faculty().totalBays)
 
-    // h. Alternative scene: UM Central aggregate 76 (44 free).
-    await seek(70)
-    expect(central().occupiedBays).toBe(76)
+    // h. Alternative scene: one arrival at KK10 (11 free).
+    await seek(72)
+    expect(alternative().occupiedBays).toBe(59)
 
     // j. Idempotent re-seek (pause + seek same position): no duplicates.
-    await seek(70)
-    expect(central().occupiedBays).toBe(76)
+    await seek(72)
+    expect(alternative().occupiedBays).toBe(59)
     expect(faculty().occupiedBays).toBe(faculty().totalBays)
 
     // i. Restart restores the baseline.
@@ -105,7 +105,7 @@ describe('Sprint 3: Director Mode cinematic 3D scenario controls', () => {
     })
     await seek(0)
     expect(faculty().occupiedBays).toBe(36)
-    expect(central().occupiedBays).toBe(68)
+    expect(alternative().occupiedBays).toBe(58)
 
     // e/b. Step through scenes: next → second scene boundary (8s).
     await act(async () => {
@@ -139,11 +139,11 @@ describe('Sprint 3: Director Mode cinematic 3D scenario controls', () => {
     expect(faculty().occupiedBays).toBe(faculty().totalBays)
     // Exactly the scripted events: no extra arrivals accumulated.
     const cinemaEnd = await (async () => {
-      await seek(84)
+      await seek(92)
       return faculty().occupiedBays
     })()
     expect(cinemaEnd).toBe(faculty().totalBays)
-    expect(central().occupiedBays).toBe(76)
+    expect(alternative().occupiedBays).toBe(59)
 
     unmount()
   })

@@ -3,7 +3,7 @@ import { demoAreas } from '../data/demo/areas'
 import { conceptMap } from '../data/demo/conceptMap'
 import { nearbyAreas } from '../data/demo/nearby'
 import { useParkSyncStore } from '../stores/useParkSyncStore'
-import { ParkingScenarioContext } from './ParkingScenarioContext'
+import { ParkingScenarioContext, type ScenarioTrips } from './ParkingScenarioContext'
 import type { ParkingArea, ParkingOption } from '../types/parkingView'
 import type { ParkingZone } from '../types'
 import { demoZones } from '../data/demoZones'
@@ -106,14 +106,15 @@ export function useSuitableAreas() {
 }
 
 /** Trip figures from the map source. Speeds are round demonstration values. */
-function toOption(area: ParkingArea, destinationId: string, recommended: boolean): ParkingOption {
-  const walkMetres = conceptMap.walking[`${destinationId}|${area.id}`]?.metres ?? 250
+function toOption(area: ParkingArea, destinationId: string, recommended: boolean, trips?: ScenarioTrips): ParkingOption {
+  const trip = trips?.[area.id]
+  const walkMetres = trip?.walkMetres ?? conceptMap.walking[`${destinationId}|${area.id}`]?.metres ?? 250
   const driveMetres = conceptMap.driving[area.id]?.metres ?? 500
   return {
     area,
     walkMetres,
     walkMinutes: Math.max(1, Math.round(walkMetres / 75)),
-    driveMinutes: Math.round(driveMetres / 160) + 1,
+    driveMinutes: trip?.driveMinutes ?? Math.round(driveMetres / 160) + 1,
     recommended,
   }
 }
@@ -142,11 +143,12 @@ export function useParkingOptions(destinationId: string | undefined): ParkingOpt
   const scenario = useContext(ParkingScenarioContext)
   const effectiveRole = scenario?.role ?? role
   const effectiveVehicle = scenario?.vehicle ?? vehicle
+  const trips = scenario?.trips
   return useMemo(() => {
-    const ordered = (nearbyAreas[destinationId ?? ''] ?? [])
+    const ordered = (trips ? Object.keys(trips) : nearbyAreas[destinationId ?? ''] ?? [])
       .map((id) => suitable.find((area) => area.id === id))
       .filter((area) => area !== undefined)
-    const options = ordered.map((area) => toOption(area, destinationId!, false))
+    const options = ordered.map((area) => toOption(area, destinationId!, false, trips))
     const { best } = recommend(options, effectiveRole, effectiveVehicle)
     return {
       recommended: best?.option ?? null,
@@ -154,16 +156,17 @@ export function useParkingOptions(destinationId: string | undefined): ParkingOpt
       full: options.filter((option) => !hasSpace(option.area) && option.area.status !== 'unverified'),
       unverified: options.filter((option) => option.area.status === 'unverified'),
     }
-  }, [suitable, destinationId, effectiveRole, effectiveVehicle])
+  }, [suitable, destinationId, effectiveRole, effectiveVehicle, trips])
 }
 
 /** One area with its trip figures, whether or not it suits the driver. */
 export function useParkingOption(destinationId: string | undefined, areaId: string | undefined) {
   const area = useParkingArea(areaId)
   const { recommended } = useParkingOptions(destinationId)
+  const trips = useContext(ParkingScenarioContext)?.trips
   return useMemo(
-    () => (area && destinationId ? toOption(area, destinationId, recommended?.area.id === area.id) : null),
-    [area, destinationId, recommended],
+    () => (area && destinationId ? toOption(area, destinationId, recommended?.area.id === area.id, trips) : null),
+    [area, destinationId, recommended, trips],
   )
 }
 
