@@ -87,6 +87,9 @@ const PALETTE = {
   path: '#e4e6f2',
   kerb: '#f1f5fd',
   marking: '#ffffff',
+  /** Yellow bay lines and raised yellow crossings, as in the reference photos. */
+  bayLine: '#f7d777',
+  crossing: '#f8e2a8',
   parkingSurface: '#7d89b2',
   parkingBoundary: { A: '#2f8a57', B: '#c2912b', C: '#c26b1d' },
   siteBoundary: '#a4b978',
@@ -103,13 +106,13 @@ export type ArchitecturalStyle =
   | 'generic'
 
 export const ARCHITECTURE_STYLES: Record<string, { style: ArchitecturalStyle; accent: string; wall: string; roof: string; label: string }> = {
-  fsktm: { style: 'fsktm', accent: '#9b59b6', wall: '#f5f2fa', roof: '#b04a6c', label: 'FSKTM purple/white blocks with curved red-roof sections' },
+  fsktm: { style: 'fsktm', accent: '#9b59b6', wall: '#f5f2fa', roof: '#b04a6c', label: 'White FSKTM blocks with purple fascias and glazed entrance bays' },
   umcentral: { style: 'umcentral-hub', accent: '#2e6fce', wall: '#eef2f8', roof: '#2e6fce', label: 'Blue-roofed interchange shelters with yellow/blue supports' },
   dtc: { style: 'dtc', accent: '#c9c4ba', wall: '#d8d3c8', roof: '#b3ada1', label: 'Brutalist concrete hall with broad horizontal roof' },
-  chancellery: { style: 'chancellery', accent: '#3aa8b8', wall: '#f4f7f9', roof: '#d8e2e8', label: 'White tower, turquoise glazing bands, entrance canopy' },
-  sports: { style: 'sports', accent: '#3f74c9', wall: '#f3f4f6', roof: '#3f74c9', label: 'Low-rise hall with blue metal roof and monument sign' },
-  ppum: { style: 'hospital', accent: '#c0392b', wall: '#e8eaee', roof: '#c0392b', label: 'Hospital tower with red roof overhangs and grey facade' },
-  kk10: { style: 'residential', accent: '#d9c68a', wall: '#f2ecd8', roof: '#7d94b8', label: 'Cream/yellow residential blocks on sloping ground' },
+  chancellery: { style: 'chancellery', accent: '#3aa8b8', wall: '#f4f7f9', roof: '#d8e2e8', label: 'White block with a blue-framed pointed arch and teal window bands' },
+  sports: { style: 'sports', accent: '#3f74c9', wall: '#f3f4f6', roof: '#3f74c9', label: 'Low white halls with a blue metal edge' },
+  ppum: { style: 'hospital', accent: '#c0392b', wall: '#e8eaee', roof: '#c0392b', label: 'Long ward block, tower with red roof wings, low base with blue roofs' },
+  kk10: { style: 'residential', accent: '#d9c68a', wall: '#f2ecd8', roof: '#7d94b8', label: 'Cream blocks with dark timber balconies and brown roofs' },
   kk2: { style: 'residential-sign', accent: '#d9c68a', wall: '#f4f1e4', roof: '#7d94b8', label: 'Residential blocks with entrance monument' },
   law: { style: 'law-brick', accent: '#8d4a2f', wall: '#e2d3c4', roof: '#8d5a3a', label: 'Brick facades with tiled pitched roofs' },
 }

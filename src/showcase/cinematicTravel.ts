@@ -7,7 +7,7 @@ import type { Scenario } from './types'
 const VISITOR_APPROACH = 90
 
 /** Share of its route that a scene has covered, when `played` of the scene has passed. */
-function routeShare(scenario: Scenario, index: number, played: number): number {
+export function routeShare(scenario: Scenario, index: number, played: number): number {
   const { from = 0, to = 1 } = scenario.scenes[index]!.route!
   return from + (to - from) * played
 }
@@ -41,15 +41,20 @@ export function travelAt(scenario: Scenario, index: number, share: number, time:
   const driveLeg = last === undefined ? null : legFor(scenario, last)
   const walked = scenario.scenes.flatMap((item, i) => (item.route?.kind === 'walking' && i <= index ? [i] : [])).pop()
   const walkLeg = walked === undefined ? null : legFor(scenario, walked)
+  const visitor = visitorAt(scenario, index, time)
+  const car = driveLeg ? pointAt(driveLeg.path, last === index ? at : routeShare(scenario, last!, 1)) : null
+  const sensing = scene.event?.kind === 'sensor' && time >= eventTime(scene)
   return {
     time,
     route: leg ? { leg, share: at, kind: scene.route!.kind } : null,
-    car: driveLeg ? pointAt(driveLeg.path, last === index ? at : routeShare(scenario, last!, 1)) : null,
+    car,
     walker: walkLeg ? pointAt(walkLeg.path, walked === index ? at : routeShare(scenario, walked!, 1)) : null,
-    visitor: visitorAt(scenario, index, time),
+    visitor,
     // A scene with a target shows that place. The traveller goes on meanwhile.
     follow: !scene.shot.target,
-    sensingId: scene.event?.kind === 'sensor' && time >= eventTime(scene) ? scene.areaId ?? null : null,
+    sensingId: sensing ? scene.areaId ?? null : null,
+    sensed: sensing ? { at: (scene.visitor ? visitor : car) ?? null, since: time - eventTime(scene) } : null,
+    noticeFor: scene.phone === 'full' && car ? time - scene.at : null,
   }
 }
 

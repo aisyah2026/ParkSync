@@ -9,6 +9,17 @@ export interface CameraShot {
   preset: CameraPresetId
   /** Destination id for the landmark orbit, area id for the parking close-up. */
   target?: string
+  /** Camera move of the 3D scenario over the whole scene. Pairs run from the start to the end. */
+  move?: {
+    /** Place where the camera starts, before it travels to `target`. */
+    from?: string
+    /** Multiplies the usual distance. */
+    zoom?: [number, number]
+    /** Degrees around the subject. */
+    turn?: [number, number]
+    /** Camera height for each metre of horizontal distance. */
+    slope?: number
+  }
 }
 
 /** A staged change to one area. Anything not listed keeps the shared figure. */

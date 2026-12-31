@@ -4,7 +4,8 @@ import { fitRectangle, grown, outward, rectangle, SolidMesh } from './solidMesh'
 
 /**
  * Detailed miniature buildings, made from the mapped footprints. Materials and
- * features follow the written notes about each landmark (`ARCHITECTURE_STYLES`).
+ * features follow the project owner's reference photos (2026-12-31) and the notes
+ * in `ARCHITECTURE_STYLES`. The photos are not part of the repository.
  * Window spacing, storeys without a source and small roof parts are illustrative.
  */
 export interface BuildingModel { walls: SolidMesh; glass: SolidMesh }
@@ -30,13 +31,15 @@ interface Look {
 
 const GLASS = '#8fb9ea'
 const LOOKS: Record<string, Look> = {
-  fsktm: { wall: '#f8f6ff', base: '#dcd9ee', trim: '#ffffff', roof: '#c4536f', glass: '#86b3ea', accent: '#9268c8', roofKind: 'hip', bay: 3.8, window: 2.4, tall: 0.55, ledges: true },
-  chancellery: { wall: '#fbfdff', base: '#d8e4f0', trim: '#ffffff', roof: '#e6eef7', glass: '#58bccb', accent: '#35a9ba', roofKind: 'flat', bay: 3, window: 2.1, tall: 0.72, ledges: false, fins: '#ffffff' },
-  dtc: { wall: '#ddd9d2', base: '#c4bfb7', trim: '#e9e6e0', roof: '#cbc6be', glass: '#7f98b4', accent: '#b5afa6', roofKind: 'slab', bay: 5, window: 2.4, tall: 0.75, ledges: false, fins: '#e6e2db' },
-  sports: { wall: '#f6f8fc', base: '#d6deec', trim: '#ffffff', roof: '#5b8fe0', glass: GLASS, accent: '#3f74c9', roofKind: 'vault', bay: 5, window: 3.4, tall: 0.5, ledges: false },
-  hospital: { wall: '#f1f3f8', base: '#d5dae6', trim: '#ffffff', roof: '#d0586a', glass: GLASS, accent: '#c84b5e', roofKind: 'slab', bay: 3.6, window: 2.4, tall: 0.5, ledges: true },
-  residential: { wall: '#fdf6e3', base: '#e6dcc3', trim: '#fffdf6', roof: '#8ea6cf', glass: '#93b6e2', accent: '#e8cf87', roofKind: 'hip', bay: 3.4, window: 1.7, tall: 0.5, ledges: true },
-  'law-brick': { wall: '#dba58c', base: '#c08a72', trim: '#fbeee6', roof: '#b5654c', glass: '#9dbbdc', accent: '#fbeee6', roofKind: 'hip', bay: 3.6, window: 1.9, tall: 0.55, ledges: true },
+  fsktm: { wall: '#faf8ff', base: '#d9d5e6', trim: '#e6e0f2', roof: '#b98680', glass: '#7fa6d8', accent: '#8d55c4', roofKind: 'hip', bay: 3.8, window: 2.6, tall: 0.5, ledges: false },
+  chancellery: { wall: '#fbfdff', base: '#d8e4f0', trim: '#ffffff', roof: '#6c7a99', glass: '#5cbcb8', accent: '#3a56b8', roofKind: 'flat', bay: 3, window: 2.1, tall: 0.72, ledges: false, fins: '#ffffff' },
+  dtc: { wall: '#d3cdc3', base: '#bfb8ad', trim: '#ded9d0', roof: '#c5bfb4', glass: '#6f8299', accent: '#cfc9be', roofKind: 'slab', bay: 2.6, window: 1.7, tall: 0.62, ledges: true, fins: '#e2ddd4' },
+  sports: { wall: '#f6f8fc', base: '#d6deec', trim: '#ffffff', roof: '#b9c5da', glass: GLASS, accent: '#5a86da', roofKind: 'vault', bay: 5, window: 3.4, tall: 0.5, ledges: false },
+  hospital: { wall: '#f1f3f8', base: '#d5dae6', trim: '#ffffff', roof: '#4f80dc', glass: GLASS, accent: '#d9455c', roofKind: 'slab', bay: 3.6, window: 2.4, tall: 0.5, ledges: true },
+  // KK10: cream walls, dark timber balconies and brown roofs.
+  kk10: { wall: '#f6e6c4', base: '#dccaa4', trim: '#b87465', roof: '#97796f', glass: '#8fa9cc', accent: '#b87465', roofKind: 'hip', bay: 3.4, window: 1.9, tall: 0.52, ledges: true },
+  residential: { wall: '#fdf6e3', base: '#e6dcc3', trim: '#fffdf6', roof: '#6f97de', glass: '#93b6e2', accent: '#e8cf87', roofKind: 'hip', bay: 3.4, window: 1.7, tall: 0.5, ledges: true },
+  'law-brick': { wall: '#dd9a80', base: '#c08a72', trim: '#fbeee6', roof: '#ad7462', glass: '#6fbfc0', accent: '#fbeee6', roofKind: 'hip', bay: 3.6, window: 1.9, tall: 0.55, ledges: true },
   generic: { wall: '#f6f8fc', base: '#d8dfec', trim: '#ffffff', roof: '#c9d6ec', glass: GLASS, accent: '#7ea3dc', roofKind: 'flat', bay: 3.8, window: 2.2, tall: 0.5, ledges: true },
 }
 LOOKS['residential-sign'] = LOOKS.residential!
@@ -47,7 +50,7 @@ const SMALL = 90
 const areaOf = (o: GroundPoint[]) => Math.abs(o.reduce((sum, a, i) => { const b = o[(i + 1) % o.length]!; return sum + a.x * b.z - b.x * a.z }, 0)) / 2
 
 export function buildingModel(spec: BuildingMeshSpec): BuildingModel {
-  const look = LOOKS[spec.style] ?? LOOKS.generic!
+  const look = LOOKS[spec.landmarkId] ?? LOOKS[spec.style] ?? LOOKS.generic!
   const walls = new SolidMesh()
   const glass = new SolidMesh()
   const outline = outward(spec.polygon)
@@ -59,11 +62,27 @@ export function buildingModel(spec: BuildingMeshSpec): BuildingModel {
     walls.prism(grown(outline, 0.4), low, low + 0.4, look.trim, look.trim, true)
     return { walls, glass }
   }
+  if (fit.width < 6.5 && fit.length > 14) { walkway(walls, look, fit); return { walls, glass } }
+  if (spec.style === 'chancellery') { chancellery(walls, glass, look, outline, fit, height); return { walls, glass } }
+  if (spec.style === 'hospital' && spec.isLandmarkRepresentation) { hospital(walls, glass, look, outline, fit); return { walls, glass } }
   const storeys = Math.max(1, Math.round(height / 3.2))
   const storey = height / storeys
   walls.prism(grown(outline, 0.5), 0, 0.6, look.base)
   walls.prism(outline, 0, height, look.wall)
 
+  windows(walls, glass, look, outline, 0, height)
+  if (look.ledges) for (let f = 1; f < storeys; f++) walls.prism(grown(outline, 0.55), f * storey - 0.14, f * storey + 0.1, look.trim, look.trim, true)
+
+  roof(walls, look, outline, fit, height, spec)
+  if (spec.isLandmarkRepresentation || areaOf(outline) > 500) entrance(walls, glass, look, outline, height, spec)
+  features(walls, look, spec, outline, fit)
+  return { walls, glass }
+}
+
+/** Rows of windows on every side of an outline. */
+function windows(walls: SolidMesh, glass: SolidMesh, look: Look, outline: GroundPoint[], from: number, to: number) {
+  const storeys = Math.max(1, Math.round((to - from) / 3.2))
+  const storey = (to - from) / storeys
   outline.forEach((a, i) => {
     const b = outline[(i + 1) % outline.length]!
     const l = Math.hypot(b.x - a.x, b.z - a.z)
@@ -77,30 +96,25 @@ export function buildingModel(spec: BuildingMeshSpec): BuildingModel {
       const middle = start + (k + 0.5) * look.bay
       for (let f = 0; f < storeys; f++) {
         const tall = storey * look.tall
-        const low = f * storey + (storey - tall) / 2 + 0.15
+        const low = from + f * storey + (storey - tall) / 2 + 0.15
         const [p, q] = [at(middle - look.window / 2, 0.08), at(middle + look.window / 2, 0.08)]
         glass.quad([p.x, low, p.z], [q.x, low, q.z], [q.x, low + tall, q.z], [p.x, low + tall, p.z], look.glass)
         // A sill gives each window an edge that catches light.
         if (!look.fins) walls.box(at(middle, 0.18), u, look.window + 0.3, 0.36, low - 0.18, low, look.trim)
       }
     }
-    if (look.fins) for (let k = 0; k <= count; k++) walls.box(at(start + k * look.bay, 0.35), u, 0.55, 0.7, 0.6, height, look.fins)
+    if (look.fins) for (let k = 0; k <= count; k++) walls.box(at(start + k * look.bay, 0.35), u, 0.55, 0.7, from + 0.6, to, look.fins)
   })
-  if (look.ledges) for (let f = 1; f < storeys; f++) walls.prism(grown(outline, 0.55), f * storey - 0.14, f * storey + 0.1, look.trim, look.trim, true)
-
-  roof(walls, look, outline, fit, height, spec)
-  if (spec.isLandmarkRepresentation || areaOf(outline) > 500) entrance(walls, glass, look, outline)
-  features(walls, glass, look, spec, outline, fit)
-  return { walls, glass }
 }
 
 function roof(walls: SolidMesh, look: Look, outline: GroundPoint[], fit: ReturnType<typeof fitRectangle>, height: number, spec: BuildingMeshSpec) {
   const square = fit.fill > 0.86
   const kind: Roof = look.roofKind === 'hip' && !square ? 'slab' : look.roofKind === 'vault' && !square ? 'slab' : look.roofKind
-  // One curved roof marks the main FSKTM block, as in the notes about the landmark.
-  if (spec.style === 'fsktm' && spec.isLandmarkRepresentation) {
-    walls.prism(grown(outline, 0.9), height, height + 0.7, look.trim, look.trim, true)
-    walls.vault(fit.at, fit.u, fit.length * 0.94, fit.width * 0.9, height + 0.7, Math.min(6.5, fit.width * 0.2), look.roof, look.trim, 16)
+  if (spec.style === 'fsktm') {
+    // The purple band under the roof, all the way round.
+    walls.prism(grown(outline, 0.75), height - 0.5, height + 0.9, look.accent, look.trim, true)
+    if (square) walls.hip(fit.at, fit.u, fit.length + 1, fit.width + 1, height + 0.9, Math.min(4.6, fit.width * 0.2), look.roof)
+    else walls.prism(grown(outline, -1), height + 0.9, height + 1.5, look.roof)
     return
   }
   if (kind === 'hip') {
@@ -109,13 +123,14 @@ function roof(walls: SolidMesh, look: Look, outline: GroundPoint[], fit: ReturnT
     return
   }
   if (kind === 'vault') {
-    walls.prism(grown(outline, 0.6), height, height + 0.5, look.trim, look.trim, true)
-    walls.vault(fit.at, fit.u, fit.length + 1.5, fit.width + 1.5, height + 0.5, Math.min(7, fit.width * 0.18), look.roof, look.trim)
+    // A deep blue metal edge around a gently curved grey roof.
+    walls.prism(grown(outline, 0.8), height - 1.4, height + 0.6, look.accent, look.trim, true)
+    walls.vault(fit.at, fit.u, fit.length, fit.width, height + 0.6, Math.min(3.6, fit.width * 0.09), look.roof, look.trim)
     return
   }
   if (kind === 'slab') {
     const wide = spec.style === 'dtc' ? 3.4 : 1.3
-    const deep = spec.style === 'dtc' ? 2.2 : 0.9
+    const deep = spec.style === 'dtc' ? 3 : 0.9
     walls.prism(grown(outline, wide), height, height + deep, spec.style === 'dtc' ? look.trim : look.roof, look.roof, true)
     walls.prism(grown(outline, -1.6), height + deep, height + deep + 0.7, look.trim, look.roof)
     return
@@ -127,13 +142,35 @@ function roof(walls: SolidMesh, look: Look, outline: GroundPoint[], fit: ReturnT
 }
 
 /** A canopy, columns and doors in the middle of the longest side. */
-function entrance(walls: SolidMesh, glass: SolidMesh, look: Look, outline: GroundPoint[]) {
+function entrance(walls: SolidMesh, glass: SolidMesh, look: Look, outline: GroundPoint[], height: number, spec: BuildingMeshSpec) {
   let side = { l: 0, a: outline[0]!, b: outline[0]! }
   outline.forEach((a, i) => { const b = outline[(i + 1) % outline.length]!; const l = Math.hypot(b.x - a.x, b.z - a.z); if (l > side.l) side = { l, a, b } })
   if (side.l < 14) return
   const u = { x: (side.b.x - side.a.x) / side.l, z: (side.b.z - side.a.z) / side.l }
   const out = { x: -u.z, z: u.x }
   const at = (s: number, off: number) => ({ x: (side.a.x + side.b.x) / 2 + u.x * s + out.x * off, z: (side.a.z + side.b.z) / 2 + u.z * s + out.z * off })
+  if (spec.style === 'fsktm') {
+    // A glazed bay in a purple frame under a small gable, and a curved canopy.
+    walls.box(at(0, 0.7), u, 11, 1.6, 0, height + 1.4, look.accent, look.trim)
+    walls.gable(at(0, -1.5), out, 7, 12.4, height + 1.4, 2.6, look.roof, look.wall)
+    for (let k = 0; k < 4; k++) for (let f = 0; f < 4; f++) {
+      const [w, h] = [2.1, (height - 4.6) / 4]
+      const [p, q] = [at(-4.6 + k * 2.36, 1.58), at(-4.6 + k * 2.36 + w, 1.58)]
+      glass.quad([p.x, 4.4 + f * h, p.z], [q.x, 4.4 + f * h, q.z], [q.x, 4.2 + (f + 1) * h, q.z], [p.x, 4.2 + (f + 1) * h, p.z], look.glass)
+    }
+    walls.vault(at(0, 4), u, 15, 5.4, 3.5, 0.8, '#dfe8f6', '#ffffff', 8)
+    for (const s of [-6.6, 6.6]) walls.box(at(s, 6.2), u, 0.5, 0.5, 0, 3.6, look.accent)
+    walls.box(at(0, 4), u, 13, 6, 0, 0.35, '#c9777f', '#d99a9f')
+    return
+  }
+  if (spec.style === 'law-brick') {
+    // A tiled porch on brick columns.
+    walls.box(at(0, 6), u, 14, 10, 4.6, 5.3, look.trim)
+    walls.hip(at(0, 6), u, 16, 12, 5.3, 3.2, look.roof)
+    for (const s of [-5.8, 5.8]) for (const o of [2.4, 9.8]) walls.box(at(s, o), u, 1.5, 1.5, 0, 4.6, look.wall)
+    walls.box(at(0, 6), u, 15, 11, 0, 0.35, look.base, '#eac9b8')
+    return
+  }
   walls.box(at(0, 2.6), u, 12, 5.2, 3.7, 4.3, look.accent, look.trim)
   for (const s of [-5, 5]) walls.box(at(s, 4.6), u, 0.6, 0.6, 0, 3.7, look.trim)
   walls.box(at(0, 2.6), u, 13, 6.4, 0, 0.35, look.base, '#eef1f8')
@@ -141,36 +178,21 @@ function entrance(walls: SolidMesh, glass: SolidMesh, look: Look, outline: Groun
   glass.quad([p.x, 0.4, p.z], [q.x, 0.4, q.z], [q.x, 3.5, q.z], [p.x, 3.5, p.z], look.glass)
 }
 
-function features(walls: SolidMesh, glass: SolidMesh, look: Look, spec: BuildingMeshSpec, outline: GroundPoint[], fit: ReturnType<typeof fitRectangle>) {
+function features(walls: SolidMesh, look: Look, spec: BuildingMeshSpec, outline: GroundPoint[], fit: ReturnType<typeof fitRectangle>) {
   const { at, u, length, width } = fit
   const v = { x: -u.z, z: u.x }
   const point = (l: number, w: number) => ({ x: at.x + u.x * l + v.x * w, z: at.z + u.z * l + v.z * w })
   if (spec.style === 'fsktm') {
-    // Purple stair towers at the ends of the larger blocks.
-    if (areaOf(outline) > 300 && fit.fill > 0.7) for (const end of spec.isLandmarkRepresentation ? [-1, 1] : [1]) {
-      walls.box(point(end * (length / 2 + 0.6), 0), u, 3.4, Math.min(7, width * 0.4), 0, spec.height + 3, look.accent, look.trim)
-    }
-  }
-  if (spec.style === 'chancellery' && spec.isLandmarkRepresentation) {
-    // Low front building, turquoise bands, pointed arches and a crown.
-    for (const f of [0.34, 0.67]) walls.prism(grown(outline, 0.95), spec.height * f - 0.9, spec.height * f + 0.9, look.accent, look.trim, true)
-    walls.prism(grown(outline, -3), spec.height + 1.1, spec.height + 5, look.wall, look.trim)
-    walls.prism(grown(outline, -2.4), spec.height + 5, spec.height + 5.8, look.accent, look.trim, true)
-    for (const w of [1, -1]) for (let k = -3; k <= 3; k++) {
-      const n = { x: v.x * w, z: v.z * w }
-      const foot = point(k * 9, w * (width / 2 + 0.9))
-      const side = { x: u.x * w, z: u.z * w }
-      const p = (s: number, y: number): [number, number, number] => [foot.x - side.x * s + n.x * 0.4, y, foot.z - side.z * s + n.z * 0.4]
-      glass.quad(p(-2.6, 0.7), p(2.6, 0.7), p(2.6, 6), p(-2.6, 6), look.glass)
-      glass.triangle(p(-2.6, 6), p(2.6, 6), p(0, 9.6), look.glass)
-    }
-    walls.box(point(length / 2 - 9, 0), u, 7, 7, spec.height + 5.8, spec.height + 11, look.wall, look.trim)
-    walls.box(point(length / 2 - 9, 0), u, 0.5, 0.5, spec.height + 11, spec.height + 19, look.trim)
+    // Purple pilasters at the corners.
+    outline.forEach((p) => walls.box(p, u, 1.3, 1.3, 0, spec.height, look.accent))
   }
   if (spec.style === 'dtc' && spec.isLandmarkRepresentation) {
     // The higher hall above the wide roof, and columns under it.
     walls.box(point(0, 0), u, length * 0.5, width * 0.55, spec.height + 2.2, spec.height + 7, look.wall, look.roof)
     walls.box(point(0, 0), u, length * 0.54, width * 0.6, spec.height + 7, spec.height + 8.2, look.trim, look.roof)
+    // Round concrete stair towers, steps and a wide entrance canopy.
+    for (const [l, w] of [[-0.5, 0.36], [0.5, 0.36], [-0.5, -0.36], [0.5, -0.36]] as const) walls.drum(point(length * l, width * w), 4.6, 0, spec.height + 4.4, look.trim, look.roof)
+    for (const s of [0, 1, 2]) walls.prism(grown(outline, 7.5 - s * 1.6), 0, 0.35 + s * 0.35, look.base, '#d9d4ca')
     grown(outline, 2.6).forEach((p, i, all) => {
       const q = all[(i + 1) % all.length]!
       const l = Math.hypot(q.x - p.x, q.z - p.z)
@@ -178,9 +200,116 @@ function features(walls: SolidMesh, glass: SolidMesh, look: Look, spec: Building
       for (let s = 4; s < l - 2; s += 7) walls.box({ x: p.x + ((q.x - p.x) * s) / l, z: p.z + ((q.z - p.z) * s) / l }, u, 1.1, 1.1, 0, spec.height, look.trim)
     })
   }
-  if (spec.style === 'hospital') {
-    walls.box(point(0, 0), u, length * 0.6, width * 0.5, spec.height + 1.6, spec.height + 8, look.wall, look.trim)
-    walls.box(point(0, 0), u, length * 0.64, width * 0.55, spec.height + 8, spec.height + 9, look.roof)
+}
+
+/** A covered walkway: posts and a low roof, open at the sides. */
+function walkway(walls: SolidMesh, look: Look, { at, u, length, width }: ReturnType<typeof fitRectangle>) {
+  walls.box(at, u, length, width, 0, 0.3, look.base, '#e9cfc9')
+  walls.gable(at, u, length, width + 0.8, 3.1, 0.9, look.roof, look.trim)
+  const v = { x: -u.z, z: u.x }
+  for (let s = -length / 2 + 0.6; s <= length / 2; s += 4.5) for (const w of [-0.42, 0.42]) walls.box({ x: at.x + u.x * s + v.x * width * w, z: at.z + u.z * s + v.z * width * w }, u, 0.28, 0.28, 0.3, 3.1, '#8a93ad')
+}
+
+/** Places on one long side of a rectangle: metres along it, metres out of it, and height. */
+function face({ at, u, width }: ReturnType<typeof fitRectangle>, side: 1 | -1) {
+  const n = { x: -u.z * side, z: u.x * side }
+  // Along runs to the right for someone who looks at this side.
+  const r = { x: n.z, z: -n.x }
+  const out = (s: number, o: number) => ({ x: at.x + r.x * s + n.x * (width / 2 + o), z: at.z + r.z * s + n.z * (width / 2 + o) })
+  return { r, out, p: (s: number, y: number, o: number): [number, number, number] => { const g = out(s, o); return [g.x, y, g.z] } }
+}
+
+/** Chancellery: window bands on the lake side, the great arch on the entrance side. */
+function chancellery(walls: SolidMesh, glass: SolidMesh, look: Look, outline: GroundPoint[], fit: ReturnType<typeof fitRectangle>, height: number) {
+  walls.prism(grown(outline, 0.5), 0, 0.6, look.base)
+  walls.prism(outline, 0, height, look.wall)
+  for (let f = 1; f < 5; f++) walls.prism(grown(outline, 0.06), (height * f) / 5 - 0.08, (height * f) / 5 + 0.08, look.base)
+  walls.prism(grown(outline, 0.5), height, height + 1, look.trim, look.trim, true)
+  walls.hip(fit.at, fit.u, fit.length - 1, fit.width - 1, height + 1, 3.4, look.roof)
+  const storey = height / 10
+  // Lake side.
+  const lake = face(fit, LAKE_SIDE)
+  const half = fit.length * 0.33
+  for (let f = 1; f < 9; f++) {
+    const [low, high] = [f * storey + 0.7, f * storey + storey - 0.5]
+    // Three storeys near the top have open balconies in the middle.
+    const parts = f > 5 ? [[-half, -half * 0.62, look.glass], [-half * 0.6, half * 0.6, '#51607f'], [half * 0.62, half, look.glass]] as const : [[-half, half, look.glass]] as const
+    for (const [a, b, colour] of parts) glass.quad(lake.p(a, low, 0.12), lake.p(b, low, 0.12), lake.p(b, high, 0.12), lake.p(a, high, 0.12), colour)
+    for (let s = -half; s <= half + 0.1; s += (half * 2) / 18) walls.box(lake.out(s, 0.14), lake.r, 0.2, 0.3, low, high, look.trim)
+  }
+  walls.box(lake.out(-half * 0.45, 3), lake.r, 26, 7, 0, 7.6, look.wall, look.trim)
+  glass.quad(lake.p(-half * 0.45 - 12, 0.9, 6.62), lake.p(-half * 0.45 + 12, 0.9, 6.62), lake.p(-half * 0.45 + 12, 6.8, 6.62), lake.p(-half * 0.45 - 12, 6.8, 6.62), look.glass)
+  // Entrance side: a pointed arch in a blue frame, with a white lattice around it.
+  const front = face(fit, LAKE_SIDE === 1 ? -1 : 1)
+  const wide = Math.min(19, fit.length * 0.25)
+  const [foot, spring, tip, top] = [1, height * 0.42, height * 0.86, height * 0.94]
+  const arch = (s: number) => spring + (tip - spring) * (1 - Math.abs(s / wide) ** 1.75)
+  const steps = 32
+  const at = (i: number) => -wide + (i / steps) * wide * 2
+  for (let i = 0; i < steps; i++) {
+    const [a, b] = [at(i), at(i + 1)]
+    glass.quad(front.p(a, foot, 0.12), front.p(b, foot, 0.12), front.p(b, arch(b), 0.12), front.p(a, arch(a), 0.12), look.glass)
+    walls.beam(front.p(a, arch(a), 0.5), front.p(b, arch(b), 0.5), 0.9, look.accent)
+    // Lattice cells above the arch.
+    for (let y = spring; y < top; y += 1.15) if (y > Math.max(arch(a), arch(b)) + 0.2) walls.quad(front.p(a, y, 0.3), front.p(b, y, 0.3), front.p(b, y + 1.15, 0.3), front.p(a, y + 1.15, 0.3), (i + Math.round(y / 1.15)) % 2 ? '#ffffff' : '#a9bdea')
+  }
+  for (const s of [-wide, wide]) walls.beam(front.p(s, spring, 0.5), front.p(s, top + 0.4, 0.5), 0.9, look.accent)
+  walls.beam(front.p(-wide, top + 0.4, 0.5), front.p(wide, top + 0.4, 0.5), 0.9, look.accent)
+  for (let f = 1; f < 9; f++) {
+    // Floors behind the glass end where the arch closes.
+    const y = f * storey
+    const reach = y <= spring ? wide : wide * Math.max(0, 1 - (y - spring) / (tip - spring)) ** (1 / 1.75)
+    if (reach > 1.5) walls.box(front.out(0, 0.2), front.r, reach * 2 - 0.6, 0.4, y - 0.22, y + 0.22, '#f3d98a')
+  }
+  // Glass canopy over the entrance.
+  walls.box(front.out(0, 5), front.r, 24, 10, 0, 0.4, look.base, '#eef1f8')
+  glass.box(front.out(0, 5), front.r, 22, 9, 4.6, 4.9, '#a5dcd8')
+  for (const s of [-10, -3.4, 3.4, 10]) walls.box(front.out(s, 8.8), front.r, 0.4, 0.4, 0.4, 4.6, look.trim)
+}
+
+/** The side of the Chancellery that faces the lake. */
+const LAKE_SIDE: 1 | -1 = 1
+
+/** Direction that the great arch of the Chancellery faces, in degrees from x towards +z. */
+export function archBearing(spec: BuildingMeshSpec): number {
+  const { u } = fitRectangle(outward(spec.polygon))
+  return (Math.atan2(-u.x * LAKE_SIDE, u.z * LAKE_SIDE) * 180) / Math.PI
+}
+
+/** PPUM: a low base with blue roofs, the long ward block and the newer tower with its red wings. */
+function hospital(walls: SolidMesh, glass: SolidMesh, look: Look, outline: GroundPoint[], fit: ReturnType<typeof fitRectangle>) {
+  const { at, u, length, width } = fit
+  const v = { x: -u.z, z: u.x }
+  const point = (l: number, w: number) => ({ x: at.x + u.x * l + v.x * w, z: at.z + u.z * l + v.z * w })
+  walls.prism(grown(outline, 0.5), 0, 0.6, look.base)
+  walls.prism(outline, 0, 10, look.wall)
+  windows(walls, glass, look, outline, 0, 10)
+  walls.prism(grown(outline, 0.6), 10, 10.8, look.trim, '#dfe5f0', true)
+  walls.hip(point(length * 0.12, width * 0.05), u, length * 0.6, 14, 10.8, 3, look.roof)
+  // Ward block: a concrete frame with pale yellow panels.
+  const ward = rectangle(point(0, -width * 0.26), u, length * 0.8, 15)
+  walls.prism(ward, 10.8, 42, '#f4e7bd', look.trim)
+  windows(walls, glass, { ...look, bay: 4, window: 2.9, tall: 0.42, fins: '#dfe4ec' }, ward, 10.8, 42)
+  for (let y = 14; y < 42; y += 3.12) walls.prism(grown(ward, 0.75), y - 0.2, y + 0.2, '#e8ecf3', '#e8ecf3', true)
+  walls.prism(grown(ward, 1.5), 42, 43.6, look.wall, '#cdd6e6', true)
+  // Tower.
+  const middle = point(length * 0.2, width * 0.28)
+  const tower = rectangle(middle, u, 34, 22)
+  walls.prism(tower, 10.8, 30, '#66728f')
+  walls.prism(tower, 30, 40, look.wall, look.trim)
+  windows(walls, glass, { ...look, bay: 3.2, window: 2.8, tall: 0.6 }, tower, 30, 40)
+  walls.box(middle, u, 5, 23.4, 10.8, 46, look.accent)
+  for (const s of [-1, 1]) {
+    const p = (l: number, w: number, y: number): [number, number, number] => { const g = { x: middle.x + u.x * l * s + v.x * w, z: middle.z + u.z * l * s + v.z * w }; return [g.x, y, g.z] }
+    // Wings that rise away from the middle.
+    const wing = [p(2, -13, 43), p(21, -13, 48), p(21, 13, 48), p(2, 13, 43)] as const
+    for (const lift of [0, 1]) {
+      const [a, b, c, d] = wing.map(([x, y, z]): [number, number, number] => [x, y + lift, z]) as [[number, number, number], [number, number, number], [number, number, number], [number, number, number]]
+      if ((s > 0) === (lift === 1)) walls.quad(d, c, b, a, look.accent)
+      else walls.quad(a, b, c, d, look.accent)
+    }
+    walls.beam(p(21, -13, 48.5), p(21, 13, 48.5), 1, look.accent)
+    for (const w of [-9, 9]) walls.beam(p(14, w, 40), p(19, w, 47.6), 0.5, '#dfe5f0')
   }
 }
 
@@ -197,28 +326,34 @@ export function hubModel({ at, u, rows, length }: HubSpec): BuildingModel {
   const glass = new SolidMesh()
   const v = { x: -u.z, z: u.x }
   const gap = 13
-  walls.box(at, u, length + 10, rows * gap + 4, 0, 0.5, '#dfe6f4', '#eef2fa')
+  walls.box(at, u, length + 10, rows * gap + 4, 0, 0.5, '#e3cfce', '#f0dedb')
   for (let r = 0; r < rows; r++) {
     const w = (r - (rows - 1) / 2) * gap
     const row = { x: at.x + v.x * w, z: at.z + v.z * w }
     const along = (s: number, o = 0) => ({ x: row.x + u.x * s + v.x * o, z: row.z + u.z * s + v.z * o })
     walls.vault(row, u, length, 7.4, 5, 1.7, '#4b8ae6', '#ffffff', 10)
-    walls.box(row, u, length, 7.6, 4.7, 5, '#ffffff')
-    for (let s = -length / 2 + 3; s <= length / 2 - 2; s += 7) for (const o of [-2.6, 2.6]) walls.box(along(s, o), u, 0.45, 0.45, 0.5, 4.7, o > 0 ? '#f2c94c' : '#3f7be0')
+    // Leaning struts, blue on one side and yellow on the other.
+    const spot = (l: number, o: number, y: number): [number, number, number] => { const g = along(l, o); return [g.x, y, g.z] }
+    for (let s = -length / 2 + 3; s <= length / 2 - 2; s += 6.5) {
+      walls.beam(spot(s - 1, 0.4, 0.5), spot(s + 1, 3, 5.1), 0.5, '#3466d6')
+      walls.beam(spot(s, 0.2, 0.9), spot(s + 0.6, -3, 5.1), 0.36, '#f2c94c')
+    }
+    for (const o of [-3.6, 3.6]) walls.beam(spot(-length / 2, o, 5), spot(length / 2, o, 5), 0.4, '#3466d6')
     for (let s = -length / 2 + 6.5; s <= length / 2 - 5; s += 14) {
       walls.box(along(s), u, 4, 0.9, 0.5, 1, '#c7d3ea', '#ffffff')
       const [p, q] = [along(s - 2.4, 0.6), along(s + 2.4, 0.6)]
       glass.quad([p.x, 1.2, p.z], [q.x, 1.2, q.z], [q.x, 3.4, q.z], [p.x, 3.4, p.z], '#b9d6f7')
     }
     // A waiting bus between the rows.
-    if (r < rows - 1) bus(walls, glass, along(r % 2 ? 9 : -10, gap / 2), u, r % 2 ? '#e8557a' : '#ffffff')
+    if (r < rows - 1) bus(walls, glass, along(r % 2 ? 9 : -10, gap / 2), u, '#fdf4dc')
   }
   return { walls, glass }
 }
 
 function bus(walls: SolidMesh, glass: SolidMesh, at: GroundPoint, u: GroundPoint, colour: string) {
   walls.box(at, u, 11, 2.6, 0.95, 3.7, colour, '#ffffff')
-  walls.box(at, u, 11.06, 2.66, 1.3, 1.7, '#3f7be0')
+  walls.box(at, u, 11.06, 2.66, 0.95, 1.5, '#5b55b5')
+  walls.box(at, u, 11.06, 2.66, 3.25, 3.72, '#f2a765', '#ffffff')
   glass.prism(rectangle(at, u, 10.4, 2.7), 2.05, 3.2, '#54709f')
   for (const s of [-3.4, 3.4]) walls.box({ x: at.x + u.x * s, z: at.z + u.z * s }, u, 1.1, 2.5, 0.5, 1.4, '#2a3145')
 }

@@ -50,9 +50,9 @@ describe('building models', () => {
       expect([min.x, min.y, min.z, max.x, max.y, max.z].every(Number.isFinite), spec.key).toBe(true)
       expect(min.y).toBeGreaterThanOrEqual(0)
       const xs = spec.polygon.map((p) => p.x)
-      // Entrances and eaves may reach a few metres past the footprint.
-      expect(min.x, spec.key).toBeGreaterThan(Math.min(...xs) - 9)
-      expect(max.x, spec.key).toBeLessThan(Math.max(...xs) + 9)
+      // Porches may reach up to 12 m past the footprint.
+      expect(min.x, spec.key).toBeGreaterThan(Math.min(...xs) - 13)
+      expect(max.x, spec.key).toBeLessThan(Math.max(...xs) + 13)
     }
   })
   it('face outwards on walls and upwards on curved roofs', () => {

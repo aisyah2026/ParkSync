@@ -300,4 +300,10 @@ Recorded at the time of Part 6A. The temporary mark and the placeholder graphic 
 - [x] C2.1: parked cars that follow the simulated count, kerbs, centre lines, crossings, about 5,000 trees clear of roads, parking and buildings, daylight, haze and soft shadows.
 - [x] C2.2: detailed models on the mapped footprints (`architecture.ts`, `solidMesh.ts`): windows, sills, ledges, roofs, canopies and columns. FSKTM has a curved red roof and purple stair towers, Chancellery turquoise glazing and pointed arches, UM Central blue-roofed bus shelters.
 - [x] Checks in `src/geography/__tests__/c2-environment.test.ts`.
-- No photos were supplied. The styles follow the written notes in the geography data.
+- [x] C2.3: all nine landmarks redrawn after the owner's reference photos: FSKTM purple fascias and glazed bays, the Chancellery arch with its blue frame and lattice, DTC concrete towers, PPUM ward block and red-winged tower, brown KK10 roofs, blue KK2 roofs, brick Law porch, leaning blue and yellow struts at UM Central. Yellow bay lines, raised crossings, black and white kerbs. The photos themselves are not in the repository, because several are third-party images and show number plates.
+
+## C3 — cinematic production (2027-01-01, awaiting visual approval)
+
+- [x] C3.1: every scene has a camera move worked out from the playhead (`cinematicCamera.ts`, `shot.move`), a glide between nearby scenes and a cloud veil on cuts to far places.
+- [x] C3.2: detection rings, data points and cloud at the detected vehicle, step by step (`SceneEffects.tsx`); a notice at the guided car; background traffic (`traffic.ts`); a walking figure.
+- [x] Checks in `src/showcase/__tests__/c3-cinema.test.ts`.

@@ -86,6 +86,27 @@ function makeTree(kind: TreeKind) {
   return merged([part(trunk(0.26, 8), '#b59a80'), ...leaves])
 }
 
+/** A walking student with a backpack, 1.75 m tall, facing +x. */
+function makePerson() {
+  const limb = (h: number, w: number, x: number, y: number, z: number, lean: number) => new THREE.BoxGeometry(w, h, w).rotateZ(lean).translate(x, y, z)
+  return merged([
+    part(limb(0.82, 0.17, 0.14, 0.42, 0.11, 0.32), '#33477a'),
+    part(limb(0.82, 0.17, -0.14, 0.42, -0.11, -0.32), '#33477a'),
+    part(new THREE.CapsuleGeometry(0.22, 0.42, 4, 10).translate(0, 1.12, 0), '#ef476f'),
+    part(limb(0.56, 0.12, -0.12, 1.12, 0.28, -0.4), '#ef476f'),
+    part(limb(0.56, 0.12, 0.12, 1.12, -0.28, 0.4), '#ef476f'),
+    part(box(0.2, 0.46, 0.34, -0.29, 1.16), '#2e6fce'),
+    part(new THREE.SphereGeometry(0.17, 14, 12).translate(0.02, 1.62, 0), '#e9bd9f'),
+    part(new THREE.SphereGeometry(0.18, 14, 12, 0, Math.PI * 2, 0, Math.PI * 0.52).translate(-0.02, 1.65, 0), '#2a3145'),
+  ])
+}
+
+/** A small rounded cloud, about 14 m wide. */
+function makeCloud() {
+  const puff = (r: number, x: number, y: number, z: number) => part(new THREE.SphereGeometry(r, 20, 14).scale(1, 0.85, 1).translate(x, y, z), '#ffffff')
+  return merged([puff(4.2, 0, 0.8, 0), puff(3.1, 4, -0.4, 0.6), puff(3, -4.1, -0.5, -0.3), puff(2.7, 1.8, -0.7, 2.4), puff(2.6, -1.8, -0.8, -2.2)])
+}
+
 const cache = new Map<string, THREE.BufferGeometry>()
 const once = (name: string, make: () => THREE.BufferGeometry) => {
   if (!cache.has(name)) cache.set(name, make())
@@ -95,4 +116,6 @@ const once = (name: string, make: () => THREE.BufferGeometry) => {
 /** Shared for the whole visit, so they are never disposed. */
 export const carGeometry = () => once('car', makeCar)
 export const motorcycleGeometry = () => once('motorcycle', makeMotorcycle)
+export const personGeometry = () => once('person', makePerson)
+export const cloudGeometry = () => once('cloud', makeCloud)
 export const treeGeometry = (kind: TreeKind) => once(kind, () => makeTree(kind))

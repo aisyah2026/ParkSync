@@ -51,6 +51,32 @@ export class SolidMesh {
     return this.prism(rectangle(at, u, length, width), from, to, colour, top, from > 0.1)
   }
 
+  /** A square beam between two points. */
+  beam(a: V, b: V, width: number, colour: string) {
+    const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize()
+    const side = new THREE.Vector3().crossVectors(d, Math.abs(d.y) > 0.98 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0)).normalize()
+    const up = new THREE.Vector3().crossVectors(side, d)
+    const ring = (p: V) => [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([s, t]): V => [0, 1, 2].map((i) => p[i]! + (side.getComponent(i) * s! + up.getComponent(i) * t!) * width / 2) as V)
+    const [p, q] = [ring(a), ring(b)]
+    for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; this.quad(p[j]!, p[i]!, q[i]!, q[j]!, colour) }
+    return this.quad(p[0]!, p[1]!, p[2]!, p[3]!, colour).quad(q[3]!, q[2]!, q[1]!, q[0]!, colour)
+  }
+
+  /** A round tower. */
+  drum(at: GroundPoint, radius: number, from: number, to: number, colour: string, top = colour) {
+    return this.prism(outward(Array.from({ length: 20 }, (_, i) => ({ x: at.x + Math.cos((i / 10) * Math.PI) * radius, z: at.z + Math.sin((i / 10) * Math.PI) * radius }))), from, to, colour, top)
+  }
+
+  /** A roof with two slopes. The ridge runs along `u`. */
+  gable(at: GroundPoint, u: GroundPoint, length: number, width: number, from: number, rise: number, colour: string, ends: string) {
+    const [a, b, c, d] = rectangle(at, u, length, width) as [GroundPoint, GroundPoint, GroundPoint, GroundPoint]
+    const g = (p: GroundPoint): V => [p.x, from, p.z]
+    const e: V = [at.x + (u.x * length) / 2, from + rise, at.z + (u.z * length) / 2]
+    const f: V = [at.x - (u.x * length) / 2, from + rise, at.z - (u.z * length) / 2]
+    this.quad(g(a), g(b), e, f, colour).quad(g(c), g(d), f, e, colour)
+    return this.triangle(g(b), g(c), e, ends).triangle(g(d), g(a), f, ends).cap([a, b, c, d], from, ends, false)
+  }
+
   /** A roof with four slopes over a rectangle. */
   hip(at: GroundPoint, u: GroundPoint, length: number, width: number, from: number, rise: number, colour: string) {
     const [a, b, c, d] = rectangle(at, u, length, width) as [GroundPoint, GroundPoint, GroundPoint, GroundPoint]

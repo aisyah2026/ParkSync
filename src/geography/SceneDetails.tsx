@@ -124,7 +124,7 @@ export function Daylight() {
       <color attach="background" args={[SKY]} />
       <fog ref={fog} attach="fog" args={[SKY, 800, 3500]} />
       <directionalLight ref={sun} intensity={2.3} color="#fff4e2" castShadow shadow-mapSize-width={SHADOW_MAP} shadow-mapSize-height={SHADOW_MAP} shadow-radius={3} />
-      <hemisphereLight args={['#eaf3ff', '#cfe6cf', 1.7]} />
+      <hemisphereLight args={['#eaf3ff', '#dcebe2', 2]} />
     </>
   )
 }

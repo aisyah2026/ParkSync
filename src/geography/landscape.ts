@@ -70,13 +70,15 @@ export function treeSpecs(): TreeSpec[] {
   const { minX, minZ, width, depth } = groundExtent()
   const groves = seeded(7)
   const grove = Array.from({ length: 90 }, () => ({ x: minX + groves() * width, z: minZ + groves() * depth, r: 60 + groves() * 130 }))
+  // The landmarks stand in dense greenery, as in the reference photos.
+  const sites = [...buildingMeshSpecs().filter((b) => b.isLandmarkRepresentation).map((b) => b.polygon[0]!), UM_CENTRAL_HUB.at]
   for (let i = Math.floor(minX / CELL); i <= (minX + width) / CELL; i++) for (let j = Math.floor(minZ / CELL); j <= (minZ + depth) / CELL; j++) {
     const p = { x: (i + 0.12 + rand() * 0.76) * CELL, z: (j + 0.12 + rand() * 0.76) * CELL }
     const [chance, size, turn] = [rand(), rand(), rand()]
     const around = [-1, 0, 1].flatMap((a) => [-1, 0, 1].flatMap((b) => near.get(`${i + a},${j + b}`) ?? []))
     let main = Infinity
     // Close to roads there are trees almost everywhere. Elsewhere they stand in groves.
-    const share = around.length > 0 ? 0.9 : grove.some((g) => Math.hypot(g.x - p.x, g.z - p.z) < g.r) ? 0.75 : 0.1
+    const share = around.length > 0 ? 0.9 : grove.some((g) => Math.hypot(g.x - p.x, g.z - p.z) < g.r) ? 0.75 : sites.some((s) => Math.hypot(s.x - p.x, s.z - p.z) < 170) ? 0.5 : 0.1
     if (rand() > share) continue
     if (around.some((r) => { const d = Math.hypot(r.x - p.x, r.z - p.z); if (r.main) main = Math.min(main, d); return d < r.keep + 2.5 })) continue
     if (solid.some(({ polygon, keep, box }) => p.x > box[0] && p.x < box[1] && p.z > box[2] && p.z < box[3] && distanceToPolygon(p, polygon) < keep)) continue

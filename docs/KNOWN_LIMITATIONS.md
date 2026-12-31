@@ -104,6 +104,9 @@ No open functional bug was found in the Part 6A.2d tests. Two known behaviours:
 - Director Mode: only the `cinema` scenario renders through the actual 3D renderer (preset `cinematic3d`); the seven original scenarios remain the approved 2D concept viewport by design. This is documented in CLAUDE_HANDOVER.md §11.
 - Parked cars are drawn in proportion to the simulated count (C2.1). Where fewer places are drawn than the total, one car stands for more than one vehicle. The label shows the exact count.
 - Trees, road markings, window spacing and small roof parts are illustrative (C2). Storeys follow the source where it reports them.
+- Buildings follow the project owner's reference photos in a simplified form, on mapped footprints. PPUM combines three blocks from the photos on one mapped outline, and signs carry no lettering.
+- Background cars are scenery. They stay off the guided route and out of parking areas, and no count depends on them.
+- In the cinema scenario the store changes the count at the moment of detection. The cloud step that follows is an illustration of the data path.
 - UM Central has no mapped outline. Its bus shelters are illustrative and stand on the nearest open ground, about 80 m from the mapped point (C2.2).
 - The opening of the cinema scenario is speeded up: 40 simulated arrivals in 10 seconds.
 - 3D canvas: a wrong size and a lost graphics context now recover without a reload (C1.1). Tested in Chromium only.

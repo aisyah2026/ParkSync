@@ -5,6 +5,7 @@ This document hands the ParkSync project to the next developer (or AI assistant)
 - **Repository:** https://github.com/aisyah2026/ParkSync
 - **Working branch:** [`development-accelerated`](https://github.com/aisyah2026/ParkSync/tree/development-accelerated)
 - **ILMUcode handover commit:** `9341f76` (its parent `c16ea02` holds the Sprint 3 code)
+- **Work since then:** branch `claude/project-thread-bt2vev`, stages C1 to C3 (see `docs/DEVELOPMENT_PROGRESS.md`). Not merged and not deployed. 3D code map: `architecture.ts` and `solidMesh.ts` (buildings), `landscape.ts` (trees, markings), `parkedCars.ts`, `traffic.ts`, `SceneDetails.tsx` (light, vehicles, trees), `SceneEffects.tsx` (sensor, cloud, notice), `sceneViews.ts`, `src/showcase/cinematicCamera.ts` and `cinematicTravel.ts` (camera and vehicles from the playhead)
 - **C1.1 and C1.2 (stabilisation, story order):** built on top of `9341f76`, on the branch `claude/project-thread-bt2vev`. Sections 10, 11, 14, 16 and 17 describe the state after it.
 - **Do not merge into `main` or deploy publicly without the project owner's explicit approval.**
 
@@ -92,7 +93,7 @@ Deterministic simulation engine → canonical store → projections → all UI. 
 
 ## 12. Existing automated tests
 
-29 files, **438 tests**, all passing. Highlights: `phase7c-sprint3.test.ts` (cinema scenario canonical replay, exactly-once events, no count-only bay recommendations), `director-sprint3-cinema.test.tsx` (real Director controls mounted: select/seek/restart idempotence, pause freezes playhead), `director6b4*.test.ts(x)`, `audit6b2*.test.ts`, `phase7a*.test.ts`, `phase7b1*.test.ts`, `phase6c/d/d1.test.ts(x)`. Run the full suite before committing.
+31 files, **452 tests**, all passing. Highlights: `phase7c-sprint3.test.ts` (cinema scenario canonical replay, exactly-once events, no count-only bay recommendations), `director-sprint3-cinema.test.tsx` (real Director controls mounted: select/seek/restart idempotence, pause freezes playhead), `director6b4*.test.ts(x)`, `audit6b2*.test.ts`, `phase7a*.test.ts`, `phase7b1*.test.ts`, `phase6c/d/d1.test.ts(x)`. Run the full suite before committing.
 
 ## 13. Completed functionality
 
