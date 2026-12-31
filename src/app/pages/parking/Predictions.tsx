@@ -1,13 +1,27 @@
 import { CircleHelp } from 'lucide-react'
 import { ArrivalForecastChart } from '../../components/parking/charts/ArrivalForecastChart'
 import { TypicalDayChart } from '../../components/parking/charts/TypicalDayChart'
-import { DEMO_NOW } from '../../../hooks/useParkingData'
+import { useSimulationClock } from '../../../hooks/useParkingData'
+import { forecastFacility, forecastAtArrival } from '../../../simulation/prediction'
+import { useSimulationStore } from '../../../simulation/useSimulationStore'
 import type { ParkingOption } from '../../../types/parkingView'
 import { availabilityLevel } from '../../../utils/availability'
 
 /** Loaded on demand, because the chart library is large. */
 export default function Predictions({ option }: { option: ParkingOption }) {
+  const { minutes: now } = useSimulationClock()
   const { area, driveMinutes } = option
+  // Phase 6D: live forecast from the canonical projection (verified reading
+  // now, engine demand trend, recent simulated activity) — never the static
+  // dataset curve. Unverified facilities withhold the actionable forecast.
+  const projected = useSimulationStore((state) => state.areas.find((a) => a.id === area.id) ?? area)
+  const arrival = forecastAtArrival(projected, driveMinutes)
+  const horizonForecast = forecastFacility(projected, [15, 30, 60, 120])
+  const freeNow = Math.max(0, projected.totalBays - projected.occupiedBays)
+  const chartRows = [
+    { minutesFromNow: 0, free: freeNow, low: freeNow, high: freeNow },
+    ...(horizonForecast?.points ?? []),
+  ]
   return (
     <>
       {availabilityLevel(area) === 'unverified' ? (
@@ -19,9 +33,9 @@ export default function Predictions({ option }: { option: ParkingOption }) {
           </p>
         </section>
       ) : (
-        <ArrivalForecastChart data={area.forecast} total={area.totalBays} now={DEMO_NOW} arrivalMinutes={driveMinutes} />
+        <ArrivalForecastChart data={chartRows} total={projected.totalBays} now={now} arrivalMinutes={arrival?.arrivalMinutes ?? Math.max(5, driveMinutes)} arrivalFree={arrival?.atArrival.free} arrivalLow={arrival?.atArrival.low} arrivalHigh={arrival?.atArrival.high} />
       )}
-      <TypicalDayChart data={area.typicalDay} now={DEMO_NOW} />
+      <TypicalDayChart data={area.typicalDay} now={now} />
     </>
   )
 }

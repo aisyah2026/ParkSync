@@ -13,12 +13,14 @@ import { roleLabel, vehicleLabel } from '../../../utils/availability'
 import { LocationNotice } from './MapHomeScreen'
 import { useMapScreen } from './useMapScreen'
 import { paths } from './paths'
+import { useRecommendations } from '../../../hooks/useParkingData'
 import { useJourney } from './useJourney'
 
 /** Screen 3: parking near the destination. */
 export function ResultsScreen() {
   const { snap, setSnap, highlight } = useMapScreen()
   const { destination, options } = useJourney()
+  const recommendation = useRecommendations(destination?.id)
   const { userRole, vehicleType } = useParkSyncStore()
   const { screenState, showScreenState } = useDesignPreviewStore()
   const [view, setView] = useState<'best' | 'all'>('best')
@@ -31,8 +33,12 @@ export function ResultsScreen() {
     )
   }
 
-  const { recommended, open, full, unverified } = options
-  const alternatives = open.filter((option) => !option.recommended)
+  const { open, full, unverified } = options
+  // The engine's ranked list replaces the hand-made first-available pick;
+  // its best option leads and the explanation states the reason.
+  const recommended = recommendation.best?.option ?? null
+  const bestExplanation = recommendation.best?.explanation
+  const alternatives = recommendation.ranked.filter((r) => r.option.area.id !== recommended?.area.id).map((r) => r.option)
   const total = open.length + full.length + unverified.length
   const card = (option: ParkingOption, variant?: 'featured') => (
     <li key={option.area.id}>
@@ -76,11 +82,17 @@ export function ResultsScreen() {
         {view === 'best' ? (
           <>
             {recommended ? (
-              <ul className="mt-4">{card(recommended, 'featured')}</ul>
+              <>
+                <p className="mt-4 flex items-start gap-2 rounded-3xl bg-[var(--ps-tint-royal)] px-4 py-3 text-sm leading-snug font-semibold text-navy" role="status">
+                  <SlidersHorizontal size={15} className="mt-0.5 shrink-0 text-royal" aria-hidden="true" />
+                  {bestExplanation ?? 'Best verified option for your role and vehicle.'}
+                </p>
+                <ul className="mt-3">{card(recommended, 'featured')}</ul>
+              </>
             ) : (
               <EmptyState compact illustration="full" title="Every suitable area is full or unverified" description="Spaces free up all the time. Try again shortly, or look near another destination." action={<ButtonLink to={paths.map} variant="secondary">Back to the map</ButtonLink>} />
             )}
-            {group('Alternatives', alternatives.slice(0, 2), 'Also open to you, with space now')}
+            {group('Alternatives', alternatives.slice(0, 2), 'Ranked by the same balance of walk and availability')}
           </>
         ) : (
           <>

@@ -1,6 +1,6 @@
 import { findDestination } from '../../hooks/useParkingData'
 import type { CameraMatrix, Viewpoint } from '../types'
-import stills from './geometry/viewpoints.json'
+import stills from './geometry/viewpoints.json' with { type: 'json' }
 import { conceptScene } from './scene'
 
 interface Still { width: number; height: number; matrix: CameraMatrix; streets: string[] }

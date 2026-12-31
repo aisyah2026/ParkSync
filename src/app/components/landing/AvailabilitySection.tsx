@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { demoZones, freeBays } from '../../../data/demoZones'
+import { freeBays } from '../../../data/demoZones'
+import { useFeaturedZones } from '../../../hooks/useParkingData'
 import type { ParkingZone } from '../../../types'
 import { availabilityLevel, kindLabel } from '../../../utils/availability'
 import { Badge } from '../Badge'
@@ -15,8 +16,9 @@ const level = (zone: ParkingZone) => availabilityStyle[availabilityLevel(zone)]
 
 /** Illustrated car park with a selectable list of simulated zones. */
 export function AvailabilitySection() {
-  const [selectedId, setSelectedId] = useState(demoZones[0].id)
-  const selected = demoZones.find((zone) => zone.id === selectedId) ?? demoZones[0]
+  const zones = useFeaturedZones()
+  const [selectedId, setSelectedId] = useState(zones[0]!.id)
+  const selected = zones.find((zone) => zone.id === selectedId) ?? zones[0]!
   const selectedLevel = level(selected)
 
   return (
@@ -49,16 +51,22 @@ export function AvailabilitySection() {
                 </p>
               </div>
               <p className="mt-3 font-heading text-4xl font-extrabold tracking-tight sm:text-5xl">
-                <span className="ps-ink-gradient">{freeBays(selected)}</span>
-                <span className="ml-2 font-body text-base font-medium tracking-normal text-ink">
-                  of {selected.totalBays} free
-                </span>
+                {selectedLevel.label === 'Not verified' ? (
+                  <span className="ps-ink-gradient">Not verified</span>
+                ) : (
+                  <>
+                    <span className="ps-ink-gradient">{freeBays(selected)}</span>
+                    <span className="ml-2 font-body text-base font-medium tracking-normal text-ink">
+                      of {selected.totalBays} free
+                    </span>
+                  </>
+                )}
               </p>
               <span className="mt-3 block h-2 overflow-hidden rounded-full bg-sky-soft/50" aria-hidden="true">
                 <span
                   className="block h-full rounded-full transition-[width] duration-700 ease-[var(--ps-ease-out)] motion-reduce:transition-none"
                   style={{
-                    width: `${(freeBays(selected) / selected.totalBays) * 100}%`,
+                    width: selectedLevel.label === 'Not verified' ? '100%' : `${(freeBays(selected) / selected.totalBays) * 100}%`,
                     backgroundColor: selectedLevel.color,
                   }}
                 />
@@ -77,7 +85,7 @@ export function AvailabilitySection() {
           </p>
 
           <div className="mt-8 divide-y divide-line border-y border-line" role="group" aria-label="Demo parking zones">
-            {demoZones.map((zone) => {
+            {zones.map((zone) => {
               const zoneLevel = level(zone)
               const active = zone.id === selected.id
               return (
@@ -100,8 +108,8 @@ export function AvailabilitySection() {
                     <Badge tone={zoneLevel.tone}>{zoneLevel.label}</Badge>
                   </span>
                   <span className="relative w-12 text-right font-heading text-2xl font-extrabold tabular-nums">
-                    {freeBays(zone)}
-                    <span className="sr-only"> free</span>
+                    {zoneLevel.label === 'Not verified' ? '?' : freeBays(zone)}
+                    <span className="sr-only">{zoneLevel.label === 'Not verified' ? ' not verified' : ' free'}</span>
                   </span>
                 </button>
               )

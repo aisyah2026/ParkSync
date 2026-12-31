@@ -1,4 +1,4 @@
-import { Info, PanelLeftClose, PanelLeftOpen, Smartphone, Wifi } from 'lucide-react'
+import { Box, Info, PanelLeftClose, PanelLeftOpen, Smartphone, Wifi } from 'lucide-react'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { conceptScene as scene } from '../../campus/data/scene'
 import { AreaLayer } from '../../campus/layers/AreaLayer'
@@ -32,6 +32,7 @@ import { sheetHeights, type SheetSnap } from '../components/overlay/sheet'
 import { availabilityLegend } from '../components/parking/availabilityLegend'
 import { StatusLegend } from '../components/parking/StatusLegend'
 import { project } from '../../campus/projection'
+import { Campus3DView } from '../../campus/Campus3DView'
 
 const REM = 16
 const closeUps: CampusViewMode[] = ['bay', 'street']
@@ -49,6 +50,9 @@ export function CampusPage() {
   const { mode, landmark, area, areas, view, go } = explorer
 
   const [layers, setLayers] = useState(defaultLayers)
+  // Phase 7B.1: interactive 3D campus (geographically grounded). Opening or
+  // closing it never touches the simulation stores.
+  const [scene3d, setScene3d] = useState(false)
   const [layersOpen, setLayersOpen] = useState(false)
   const [panelOpen, setPanelOpen] = useState(true)
   const [sheet, setSheet] = useState<{ mode: CampusViewMode; snap: SheetSnap }>({ mode, snap: 'peek' })
@@ -110,6 +114,14 @@ export function CampusPage() {
           </ButtonLink>
         </FloatingBar>
 
+        {scene3d ? (
+          <div className="absolute inset-0 z-0" data-scene3d>
+            <Campus3DView
+              landmarkId={mode === 'landmark' || mode === 'route' ? landmark.id : null}
+              onSelectLandmark={() => undefined /* focus transitions handled inside the scene */}
+            />
+          </div>
+        ) : (
         <CampusViewport
           view={view}
           focus={focus}
@@ -141,6 +153,8 @@ export function CampusPage() {
             </>
           )}
         />
+        )}
+
 
         {(!side || panelOpen) && (
           <JourneyPanel title={title} eyebrow={eyebrow} fit snap={snap} onSnapChange={(next) => setSheet({ mode, snap: next })} action={collapse} footer={CampusPanelLink({ explorer })}>
@@ -157,6 +171,14 @@ export function CampusPage() {
         {/* View switch: under the bar on phones, along the bottom elsewhere */}
         <div className="absolute inset-x-3 top-[calc(var(--ps-appbar)+1.25rem)] z-20 md:inset-x-auto md:top-auto md:right-20 md:bottom-4 md:flex md:justify-center" style={side ? { left: panelOpen ? panelWidth + 32 : 16 } : undefined}>
           <ViewDock value={mode} onChange={(next) => go({ mode: next })} />
+          <button
+            type="button"
+            aria-pressed={scene3d}
+            onClick={() => setScene3d((v) => !v)}
+            className={`flex min-h-11 items-center gap-2 rounded-full px-4 text-[0.95rem] font-bold transition shadow-soft ${scene3d ? "bg-[image:var(--ps-gradient-royal)] text-white" : "bg-white/90 text-navy"}`}
+          >
+            <Box size={18} aria-hidden="true" />3D
+          </button>
         </div>
 
         {/* Key and disclosure */}

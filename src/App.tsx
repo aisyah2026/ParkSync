@@ -19,6 +19,10 @@ import { useDocumentTitle } from './hooks/useDocumentTitle'
 // Loaded on demand, so the landing page and the parking app stay light.
 const CampusPage = lazy(() => import('./app/pages/CampusPage').then((page) => ({ default: page.CampusPage })))
 const DirectorPage = lazy(() => import('./app/pages/DirectorPage').then((page) => ({ default: page.DirectorPage })))
+// Dev-only geographical preview (Phase 7A): technical inspection view, not
+// part of the approved public design; the component renders null in
+// production builds and the route is unreachable there.
+const GeographyPreview = lazy(() => import('./geography/GeographyPreview').then((page) => ({ default: page.GeographyPreview })))
 
 /** A page that is downloaded on its own, with its own waiting and error screens. */
 const onDemand = (page: ReactNode, label: string) => (
@@ -54,6 +58,7 @@ export default function App() {
         </Route>
         <Route path="/campus" element={onDemand(<CampusPage />, 'Loading the campus…')} />
         <Route path="/showcase" element={onDemand(<DirectorPage />, 'Loading Director Mode…')} />
+        <Route path="/dev/geography" element={onDemand(<GeographyPreview />, 'Loading the geographical preview…')} />
         {/* Vercel serves index.html on unknown paths; redirect legacy/hash-style paths home. */}
         <Route path="/index.html" element={<Navigate to="/" replace />} />
         <Route path="*" element={<NotFoundPage />} />

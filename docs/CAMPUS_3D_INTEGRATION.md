@@ -74,11 +74,20 @@ Do not enter a capacity, layout or permission without a source. Hospital (PPUM) 
 
 Nine destinations: UM Chancellery, Dewan Tunku Canselor, UM Central, Faculty of Computer Science and Information Technology, Kolej Kediaman Kesepuluh, Kolej Kediaman Kedua, Pusat Perubatan Universiti Malaya, UM Sports Centre, Faculty of Law.
 
+**Two-tier modelling strategy (approved 31 December 2026).**
+
+- **Tier 1 — primary landmarks** (UM Chancellery, Dewan Tunku Canselor, UM Central, FSKTM, KK10): full detail below, priority ordering for modelling, animation, IoT effects, cinematic close-ups and navigation demonstrations.
+- **Tier 2 — secondary landmarks** (KK2, PPUM, UM Sports Centre, Faculty of Law): simplified but recognisable shapes, geographically positioned, searchable, with the same simulated availability, recommendations and navigation. No customised cinematic sequences required. Models may be upgraded to Tier 1 quality later; prefer reusable procedural assets.
+
+All nine keep their identifiers, dataset entries and parking behaviour. The count-only facility model is respected: detailed visualisation must not imply verified individual bay data where none exists.
+
+Tier 1 model conventions:
+
 - glTF binary (`.glb`), metres, Y up, origin at ground centre, facing recorded.
 - About 50,000 triangles and one 2048 px texture set each. Draco or Meshopt geometry, KTX2 textures.
 - Two or three levels of detail for the overview.
 - Reference photographs from four sides if no model exists.
-- Files go in `public/models/buildings/`, `vehicles/` and `environment/`.
+- Files go in `public/models/buildings/`, `vehicles/` and `environment/`. Tier 2 shapes target lower budgets (about 10,000 triangles) with shared procedural materials.
 
 The generic trees, streets and buildings in `tools/illustrations/` can be exported from Blender to `.glb`. The rendered source images (PNG) of the stills are not in the repository. Rendering all campus stills again takes about 50 minutes.
 

@@ -1,7 +1,7 @@
 import type { NavigationSceneId, NavigationSceneSource, NavigationStep } from '../../types/campusMap'
-import approach from './geometry/nav-approach.json'
-import drive from './geometry/nav-drive.json'
-import walk from './geometry/nav-walk.json'
+import approach from './geometry/nav-approach.json' with { type: 'json' }
+import drive from './geometry/nav-drive.json' with { type: 'json' }
+import walk from './geometry/nav-walk.json' with { type: 'json' }
 
 const image = (name: string, alt: string) => ({
   src: `/images/app/${name}.webp`,

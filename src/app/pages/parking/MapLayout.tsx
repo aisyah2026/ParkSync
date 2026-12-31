@@ -86,7 +86,6 @@ export function MapLayout() {
 
   /** Height of whatever covers the bottom edge, for the buttons and notes that sit above it. */
   const edge = side ? (wide ? bottomPanel : 0) : insets.bottom
-  const demoArea = selectedArea ?? options.recommended?.area ?? null
 
   return (
     <main ref={ref} className="relative h-dvh overflow-hidden">
@@ -125,7 +124,7 @@ export function MapLayout() {
         {!locationOff && <LocationMarker point={source.currentLocation} heading={12} />}
       </CampusMap>
 
-      <AppBar actions={<PreviewMenu area={demoArea} />} />
+      <AppBar actions={<PreviewMenu />} />
 
       {stage === 'home' && (
         <div className="absolute inset-x-0 top-[calc(var(--ps-appbar)+5.4rem)] z-20 md:top-[calc(var(--ps-appbar)+1.75rem)] md:left-[calc(var(--ps-panel-width)+2rem)]">

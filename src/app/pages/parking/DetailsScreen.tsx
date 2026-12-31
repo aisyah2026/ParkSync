@@ -9,10 +9,12 @@ import { JourneyPanel } from '../../components/overlay/JourneyPanel'
 import { AvailabilityBadge } from '../../components/parking/AvailabilityBadge'
 import { OccupancyMeter } from '../../components/parking/OccupancyMeter'
 import { ParkingResultCard, SpacesFigure } from '../../components/parking/ParkingResultCard'
-import { DEMO_NOW } from '../../../hooks/useParkingData'
+import { useSimulationClock } from '../../../hooks/useParkingData'
+import { recommendBay } from '../../../simulation/recommendation'
 import { useElementSize } from '../../../hooks/useElementSize'
 import { useWideStage } from '../../../hooks/useMediaQuery'
 import { useDesignPreviewStore } from '../../../stores/useDesignPreviewStore'
+import { useParkSyncStore } from '../../../stores/useParkSyncStore'
 import type { ParkingOption } from '../../../types/parkingView'
 import { availabilityLevel, formatClock, formatDistance, kindLabel, vehicleLabel } from '../../../utils/availability'
 import { useMapScreen } from './useMapScreen'
@@ -32,6 +34,7 @@ function Fact({ icon, label, wide = false, children }: { icon: ReactNode; label:
 
 /** Screen 4: one parking area, with its current reading and predictions. */
 export function DetailsScreen() {
+  const { minutes: now } = useSimulationClock()
   const { snap, setSnap, highlight } = useMapScreen()
   const { destination, options, option, area, bay } = useJourney()
   const { screenState, showScreenState } = useDesignPreviewStore()
@@ -50,7 +53,11 @@ export function DetailsScreen() {
   const full = level === 'full'
   const alternatives = options.open.filter((item) => item.area.id !== area.id).slice(0, 2)
   const back = paths.results(destination.id)
-  const suggested = bay ?? area.layout?.sections.flatMap((section) => section.rows.flat()).find((item) => item.id === area.layout?.recommendedBayId)
+  // Phase 6D.1 section 3: role/vehicle-aware bay suggestion from the shared
+  // engine; the layout's legacy recommendedBayId is no longer used.
+  const { userRole: detailRole, vehicleType: detailVehicle } = useParkSyncStore.getState()
+  const engineBay = recommendBay(area, detailRole, detailVehicle, bay?.id ?? null)
+  const suggested = engineBay ? area.layout?.sections.flatMap((section) => section.rows.flat()).find((item) => item.id === engineBay.bayId) : null
 
   if (screenState === 'loading' || screenState === 'error' || screenState === 'no-parking') {
     return (
@@ -95,7 +102,7 @@ export function DetailsScreen() {
           <p className={`mt-3 flex items-start gap-2 text-sm leading-snug ${unverified ? 'text-[var(--ps-unverified-text)]' : 'text-ink'}`}>
             {unverified ? <CircleHelp size={18} className="shrink-0" aria-hidden="true" /> : <CircleCheck size={18} className="shrink-0 text-[var(--ps-status-success)]" aria-hidden="true" />}
             {unverified
-              ? `Not verified. Last confirmed at ${formatClock(DEMO_NOW - area.updatedMinutesAgo)}, ${area.updatedMinutesAgo} minutes ago. Spaces may already be taken.`
+              ? `Not verified. Last confirmed at ${formatClock(now - area.updatedMinutesAgo)}, ${area.updatedMinutesAgo} minutes ago. Spaces may already be taken.`
               : `Verified. Updated ${area.updatedMinutesAgo === 0 ? 'just now' : `${area.updatedMinutesAgo} min ago`}.`}
           </p>
         </section>

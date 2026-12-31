@@ -1,0 +1,49 @@
+{
+  "generated": "2026-12-31",
+  "sources": [
+    {
+      "id": "osm-overpass-campus",
+      "url": "https://overpass-api.de/api/interpreter (query: highways, named buildings, parking amenities in bbox 3.106,101.648 → 3.126,101.672)",
+      "rawFile": "reports/7a-evidence/osm/raw-um-campus.json",
+      "accessed": "2026-12-31",
+      "licence": "Open Database Licence (ODbL) 1.0, © OpenStreetMap contributors",
+      "attribution": "© OpenStreetMap contributors (openstreetmap.org/copyright)",
+      "limitations": "Community-mapped data: completeness varies; building heights and entrance details are sparse; no warranty of accuracy. NOT measured by the project.",
+      "coverage": "UM main campus core bbox (roads, named buildings, parking amenities)",
+      "kind": "measured-by-community (OSM), treated as class-A for mapped features"
+    },
+    {
+      "id": "osm-overpass-poi",
+      "url": "https://overpass-api.de/api/interpreter (query: named university POIs, operator=Universiti Malaya in bbox 3.090,101.630 → 3.140,101.680)",
+      "rawFile": "reports/7a-evidence/osm/raw-um-poi.json",
+      "accessed": "2026-12-31",
+      "licence": "Open Database Licence (ODbL) 1.0, © OpenStreetMap contributors",
+      "attribution": "© OpenStreetMap contributors (openstreetmap.org/copyright)",
+      "limitations": "POI positions are single points; some campus facilities (FSKTM building polygon, KK2 college, UM Central hub) are unnamed or approximated in OSM.",
+      "coverage": "UM-wide POIs",
+      "kind": "measured-by-community (OSM), treated as class-A for mapped features"
+    },
+    {
+      "id": "estimated-positions",
+      "url": "(project documentation)",
+      "rawFile": "—",
+      "accessed": "2026-12-31",
+      "licence": "project-generated",
+      "attribution": "ParkSync prototype",
+      "limitations": "Class-B/C positions are estimates or illustrative placements needing confirmation; they are NOT verified.",
+      "coverage": "KK2 landmark, several parking placements",
+      "kind": "approximation / unverified assumption"
+    }
+  ],
+  "coordinateSystem": {
+    "origin": {
+      "name": "Bangunan Canseleri (UM Chancellery)",
+      "lat": 3.120306,
+      "lon": 101.657306
+    },
+    "method": "local equirectangular (x east metres, y north metres), R=6371008.8 m",
+    "threeJsMapping": "worldX = east, worldZ = -north, worldY = height; 1 unit = 1 metre (optional scene scale)",
+    "roundTripTolerance": "1e-9 degrees (~0.1 mm); planar-vs-haversine distortion < 0.05% across the campus"
+  },
+  "attributionNotice": "Geographical data © OpenStreetMap contributors, ODbL 1.0. The prototype displays this attribution in the geographical preview."
+}

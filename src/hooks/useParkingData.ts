@@ -1,26 +1,31 @@
 import { useContext, useMemo } from 'react'
-import { demoAreas, withPreview } from '../data/demo/areas'
+import { demoAreas } from '../data/demo/areas'
 import { conceptMap } from '../data/demo/conceptMap'
 import { nearbyAreas } from '../data/demo/nearby'
-import { useDesignPreviewStore } from '../stores/useDesignPreviewStore'
 import { useParkSyncStore } from '../stores/useParkSyncStore'
 import { ParkingScenarioContext } from './ParkingScenarioContext'
 import type { ParkingArea, ParkingOption } from '../types/parkingView'
+import type { ParkingZone } from '../types'
+import { demoZones } from '../data/demoZones'
+import { freeBays } from '../data/demoZones'
+import { availabilityLevel } from '../utils/availability'
 import { hasSpace, permits } from '../utils/availability'
+import { useSimulationStore } from '../simulation/useSimulationStore'
+import { recommend } from '../simulation/recommendation'
 
 /**
- * The only place where the parking screens get their data. Point these hooks at
- * the simulation, recommendation and routing modules when they exist; no
- * component imports the demonstration figures directly.
+ * The only place where the parking screens get their data. Since Part 6B.3
+ * the normal live source is the simulation store's derived areas projection.
+ * Phase 6C removed the design-preview occupancy overrides: every consumer —
+ * driver app, landing page, campus view and Director Mode — reads the same
+ * canonical simulation state, and no hardcoded counts can shadow it.
+ * Director Mode's ParkingScenarioContext still replaces the projection inside
+ * the phone overlay only; its staged figures stay isolated to the showcase.
  */
 export function useParkingAreas(): ParkingArea[] {
   const scenario = useContext(ParkingScenarioContext)
-  const changes = useDesignPreviewStore((state) => state.changes)
-  const areas = useMemo(
-    () => demoAreas.map((area) => (changes[area.id] ? withPreview(area, changes[area.id]!) : area)),
-    [changes],
-  )
-  return scenario?.areas ?? areas
+  const live = useSimulationStore((state) => state.areas)
+  return scenario?.areas ?? live
 }
 
 /**
@@ -31,6 +36,48 @@ export const useStagingAreas = (): ParkingArea[] => demoAreas
 
 export function useParkingArea(id: string | undefined) {
   return useParkingAreas().find((area) => area.id === id)
+}
+
+/**
+ * Shared reactive simulation clock (Part 6B.3). Normal interface displays use
+ * this instead of the hardcoded DEMO_NOW constant. While the simulation is
+ * paused at its initial state this reports exactly 10:20 AM. Consumers:
+ * minutes after campus midnight for the existing UI maths, the absolute
+ * millis for conversions, and the formatted label for direct display.
+ */
+export function useSimulationClock() {
+  const clock = useSimulationStore((state) => state.clock)
+  return clock
+}
+
+/**
+ * Landing-page featured facilities (Part 6B.3): the four demo zones mapped to
+ * their LIVE simulation areas. Counter scope is the four featured facilities,
+ * not the campus-wide total — display components must keep that distinction.
+ * Names/capacities/permissions come from the approved demoZones metadata;
+ * occupancy, status and verification come from the simulation projection.
+ */
+export function useFeaturedZones(): ParkingZone[] {
+  const live = useSimulationStore((state) => state.areas)
+  return useMemo(
+    () =>
+      demoZones.map((zone) => {
+        const area = live.find((a) => a.id === zone.id)
+        return area ? { ...zone, occupiedBays: area.occupiedBays, status: area.status } : zone
+      }),
+    [live],
+  )
+}
+
+/** Free spaces across VERIFIED featured facilities only (their own scope).
+ * Unverified facilities are excluded — their last-known counts are never
+ * advertised as confirmed availability (existing classifier rule). */
+export function useFeaturedTotalFree(): number {
+  const zones = useFeaturedZones()
+  return useMemo(
+    () => zones.reduce((sum, zone) => (availabilityLevel(zone) === 'unverified' ? sum : sum + freeBays(zone)), 0),
+    [zones],
+  )
 }
 
 export const useCampusMapSource = () => conceptMap
@@ -79,21 +126,35 @@ export interface ParkingOptions {
   unverified: ParkingOption[]
 }
 
+/**
+ * One source of truth (Phase 6D.1 §2): the deterministic engine ranks the
+ * nearby facilities for the driver's profile, so the map and search results,
+ * parking details, alternative selection, driver notifications and the
+ * Director phone overlay all agree on the same eligibility and ranking for
+ * the same role, vehicle, destination and simulation state. When nothing is
+ * eligible, `recommended` is null — never a full, unverified or incompatible
+ * fallback.
+ */
 export function useParkingOptions(destinationId: string | undefined): ParkingOptions {
   const suitable = useSuitableAreas()
+  const role = useParkSyncStore((state) => state.userRole)
+  const vehicle = useParkSyncStore((state) => state.vehicleType)
+  const scenario = useContext(ParkingScenarioContext)
+  const effectiveRole = scenario?.role ?? role
+  const effectiveVehicle = scenario?.vehicle ?? vehicle
   return useMemo(() => {
     const ordered = (nearbyAreas[destinationId ?? ''] ?? [])
       .map((id) => suitable.find((area) => area.id === id))
       .filter((area) => area !== undefined)
-    const first = ordered.find(hasSpace)
-    const options = ordered.map((area) => toOption(area, destinationId!, area === first))
+    const options = ordered.map((area) => toOption(area, destinationId!, false))
+    const { best } = recommend(options, effectiveRole, effectiveVehicle)
     return {
-      recommended: options.find((option) => option.recommended) ?? null,
+      recommended: best?.option ?? null,
       open: options.filter((option) => hasSpace(option.area)),
       full: options.filter((option) => !hasSpace(option.area) && option.area.status !== 'unverified'),
       unverified: options.filter((option) => option.area.status === 'unverified'),
     }
-  }, [suitable, destinationId])
+  }, [suitable, destinationId, effectiveRole, effectiveVehicle])
 }
 
 /** One area with its trip figures, whether or not it suits the driver. */
@@ -104,4 +165,29 @@ export function useParkingOption(destinationId: string | undefined, areaId: stri
     () => (area && destinationId ? toOption(area, destinationId, recommended?.area.id === area.id) : null),
     [area, destinationId, recommended],
   )
+}
+
+/**
+ * Intelligent recommendations (Phase 6D §3): the deterministic engine ranks
+ * the nearby options for the driver's profile from the canonical projection.
+ * The recommendation reacts live to occupancy, sensor state and profile
+ * changes; nothing here redirects the driver — the UI presents the best
+ * option and the ranked alternatives.
+ */
+export function useRecommendations(destinationId: string | undefined) {
+  const { recommended, open, full, unverified } = useParkingOptions(destinationId)
+  const role = useParkSyncStore((state) => state.userRole)
+  const vehicle = useParkSyncStore((state) => state.vehicleType)
+  return useMemo(() => {
+    // Deduplicate: the recommended option also appears in open.
+    const seen = new Set<string>()
+    const options: ParkingOption[] = []
+    for (const o of [recommended, ...open, ...full, ...unverified]) {
+      if (o && !seen.has(o.area.id)) {
+        seen.add(o.area.id)
+        options.push(o)
+      }
+    }
+    return recommend(options, role, vehicle)
+  }, [recommended, open, full, unverified, role, vehicle])
 }

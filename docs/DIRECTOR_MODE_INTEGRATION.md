@@ -1,6 +1,12 @@
 # Director Mode integration (Phase 8)
 
-Director Mode (`/showcase`) stages a demonstration for the video team. It plays a **script over still pictures**. It is not a simulation, it does not move a camera through 3D, and it does not record video.
+Director Mode (`/showcase`) stages a demonstration for the video team. **Since Part 6B.4 it plays its approved scenarios through the canonical simulation engine**: each scenario's staged changes are compiled into valid simulation events (arrivals, departures, sensor events) and replayed deterministically from the scenario's seed and clock keyframe. It does not move a camera through 3D, and it does not record video itself.
+
+**Scenario controller (6B.4, `src/simulation/scenarioController.ts`):** `replayScenarioTo(scenario, areas, seconds)` rebuilds the canonical state for any presentation position — deterministic initial state at the scenario's clock keyframe, compiled scene events applied when due, automatic traffic per the scenario's demand intensity for free-running scenarios (scripted scenarios run compiled events only). Seeking backward replays from the initial state; forward playback and direct seeks produce identical canonical states. The mapping is one presentation second = one campus second from the scenario's clock keyframe.
+
+**Manual event history (6B.4a):** manual Director commands (arrivals, departures, sensor outages, recoveries, readings) are recorded in the showcase store's `manualEvents` history and merged into the scenario's compiled timeline at their timestamps. Replay applies them deterministically, so manual changes persist through playback, seek and replay. Scripted scenes re-assert their absolute occupancy targets, overriding manual departures at that scene's timestamp (documented deterministic semantics). Resetting or switching a scenario clears the manual history.
+
+**Ownership (6B.4):** the presentation store (`useShowcaseStore`) owns the playhead, stage, camera and overlay switches and never holds parking figures; the simulation store remains the only occupancy authority. Mounting Director Mode pauses the ordinary autonomous runtime (single scheduler rule); the replay commits through the same atomic store pathway. Manual Director controls (arrival/departure buttons, sensors toggle) issue real validated events via `applyScenarioEvent`; rejected operations are displayed. The phone overlay reads the same canonical projection.
 
 ## 1. Scenarios
 

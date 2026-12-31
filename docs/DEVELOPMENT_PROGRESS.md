@@ -9,13 +9,24 @@
 | **6A.2a** | Claude visual redesign — design system & landing page (Soft Cloud Mobility) | ✅ Approved |
 | **6A.2b** | Claude visual redesign — parking application screens | ✅ Approved |
 | **6A.2c** | Claude visual redesign — Interactive Campus & Director Mode | ✅ Approved |
-| **6A.2d** | Final visual polish and Claude handover | 🟡 Built, awaiting approval |
-| — | GitHub review and merge | ⬜ Next, needs approval |
-| 6B | Core simulation engine | ⬜ Not started |
+| **6A.2d** | Final visual polish and Claude handover | ✅ Approved (merged via PR #1) |
+| — | GitHub review and merge | ✅ Merged to main (PR #1, a0854cf) |
+| **6B.0** | Technical verification (ILMUcode) | ✅ Approved |
+| **6B.1** | Simulation foundation (engine module, store, clock, RNG, tests) | ✅ Complete |
+| **6B.1a** | Corrective review (physical occupancy semantics, Node 22 verification) | ✅ Approved |
+| **6B.1a-audit** | Independent audit corrections (7 bugs fixed, 66 tests) | ✅ Approved |
+| **6B.2** | Dynamic simulation engine and scheduling (events, reducer, demand profiles, deterministic scheduler, runtime, invariants, demonstration trace) | ✅ Approved |
+| **6B.2a** | Independent dynamic-engine audit corrections (fractional advancement, runtime atomic commits, event identity, cross-area/compatibility validation, outage physics, restricted departures, runtime demand/lifecycle, playback ownership; 158 tests) | ✅ Approved |
+| **6B.2b** | Final targeted corrections (reset lifecycle, single runtime ownership, immediate-vs-future events, reconnection semantics, subdivision-independent sensor timing, automatic restricted departures, selector isolation, invariant expansion; 184 tests) | ✅ Approved |
+| **6B.3** | Shared simulation data and live interface integration (gateway on simulation projection, useSimulationClock, landing featured zones, preview/Director isolation, dev-only harness, browser-verified) | ✅ Complete, awaiting review |
+| **6B.3a** | Evidence correction (rebuilt ZIP + SHA-256 manifest, exhaustive-deps fix, landing label, two-tier landmark strategy approved) | ✅ Approved |
+| **6B.4** | Functional Director Mode and deterministic scenario integration (scenario controller, compiled events, deterministic timeline, manual controls to engine events, phone overlay canonical, landing verification semantics; 220 tests) | ✅ Approved |
+| **6B.4a** | Targeted Director corrections (manual event history persisting through playback/seek, preview reactivity fix, landing verification labels, two-tier landmark docs, lint fixes; 232 tests) | ✅ Complete, awaiting review |
+| 6B | Core simulation engine | 🟡 6B.2 complete; 6B.3 next |
 | 6C | Functional parking application integration | ⬜ Not started |
 | 6D | Recommendations and predictions | ⬜ Not started |
 | 7A | Accurate UM geographical foundation | ⬜ Not started |
-| 7B | Recognisable UM 3D modelling | ⬜ Not started |
+| 7B | Recognisable UM 3D modelling | ⬜ Not started — two-tier strategy: Tier 1 primary (Chancellery, DTC, UM Central, FSKTM, KK10) detailed; Tier 2 secondary (KK2, PPUM, Sports, Law) simplified |
 | 7C | Interactive campus and navigation | ⬜ Not started |
 | 8A | IoT sensor simulations | ⬜ Not started |
 | 8B | Extravagant cinematic simulations | ⬜ Not started |
@@ -27,7 +38,54 @@
 
 ---
 
-## Part 6A.2d — Final visual polish and Claude handover 🟡
+## Part 6B.1 — Simulation foundation ✅ (awaiting review)
+
+Implemented in ILMUcode on top of the approved baseline `a0854cf`. Nothing is connected to the live interfaces yet; the scheduler arrives in 6B.2.
+
+- [x] Vitest added (`npm test`, `npm run test:watch`); tests in `src/simulation/__tests__/`. 32 tests pass.
+- [x] Node 22 LTS standardised via `.nvmrc` and `engines`. Local machine has Node 26.13 only (no version manager); all checks run on Node 26 — see the 6B.1 report limitation.
+- [x] Three type-contract conflicts resolved in `src/types/index.ts`: `OccupancyEvent.timestamp` documented as simulated millis after the campus-midnight origin; `ParkingPrediction` reshaped as a forecast-series point (`predictedFree`, `low`, `high`, optional `confidence`); duplicate `SimulationState` removed (ownership documented in the type file).
+- [x] `src/simulation/` foundation: `clock.ts`, `random.ts` (mulberry32), `config.ts`, `types.ts`, `initialise.ts`, `selectors.ts`, `useSimulationStore.ts`, `index.ts`.
+- [x] Separate non-persisted Zustand simulation store; user preferences and selections untouched; reset restores the approved baseline.
+- [x] Initial state derived from the demo dataset: 13 areas, bay-level and count-only facilities, sensor states, 10:20 AM clock, empty event history. Projection reproduces the baseline exactly (campus totals 286 of 814).
+- [x] Visual and functional regression: lint 0/0, build passed, browser smoke tests of all four experiences passed, scripted Director Mode scenarios still work.
+
+## Part 6B.2 — Dynamic simulation engine and scheduling ✅ (awaiting review)
+
+Implemented in ILMUcode on top of the 6B.1/6B.1a foundation, still unconnected to the live interfaces:
+
+- [x] Four remaining audit corrections (Lakeside recovery aggregation, missing bay records conservative, complete nested-array state isolation, count-only verification consistency) with regression tests.
+- [x] Typed event contract (`events.ts`) with deterministic ids, rejection reasons and outcomes; reducer (`reducer.ts`) as the single pure processor.
+- [x] Vehicle arrivals/departures for bay-level and count-only facilities with capacity, restriction, vehicle-compatibility and chronology safeguards.
+- [x] Synthetic demand profiles per facility category (`demand.ts`) with intensity, enable/disable and optional (default-off) random sensor failures; documented as assumptions, not UM data.
+- [x] Deterministic scheduler (`scheduler.ts`): fixed one-minute steps, seeded draws in fixed order, tick-subdivision independence, manual event support, capped event history (2000).
+- [x] Runtime adapter (`runtime.ts`): injectable timers, single active scheduler, no import-time timers, delayed-tick clamp, clean disposal.
+- [x] Store playback operations (play/pause/speed/demand/sensor controls); simulation paused by default; preferences untouched; nothing persisted.
+- [x] Invariants utility (`invariants.ts`) used by stress tests asserting bounds mid-run across all 13 areas (multi-day, high intensity, outages, multiple seeds).
+- [x] Deterministic demonstration trace (`scripts/generate-trace.ts` → JSON, repeat identical).
+- [x] 120 tests passing on Node 22; lint 0/0; build byte-identical bundles (no live integration).
+
+## Part 6B.2a — Independent audit corrections (awaiting review)
+
+Implemented after an independent source review of 6B.2. All findings reproduced before correction:
+
+- [x] CRITICAL: millisecond-precision `advanceTime()` with absolutely-derived minute boundaries — one simulated second advances exactly one second; fractional time never discarded; no event beyond the target; subdivision-independent (60x1s equals 1x60s compared on full canonical fingerprints); unaligned start timestamps and midnight rollover exact; pause/resume preserve the position.
+- [x] CRITICAL: runtime ticks and manual events flow through the store's atomic commit (state + projection + clock); derived values verified, not just the clock.
+- [x] CRITICAL: monotonic `eventSeq` counter — ids unique beyond 2,000 applied events across separate calls; reset/scenario-init/replay deterministic.
+- [x] HIGH: stable automatic request ids (boundary + attempt based, never per-call totals); full event equality across subdivisions.
+- [x] HIGH: cross-area bay validation (record-layout ownership, layout membership, bay ids at count-only facilities rejected).
+- [x] HIGH: vehicle compatibility enforced at count-only facilities; automatic events carry deterministic vehicle types; background traffic never inherits the user role.
+- [x] HIGH: physical activity continues during sensor outages (eligibility from physical truth, snapshots frozen, nothing advertised).
+- [x] Restricted-but-occupied bays: documented physical departure rule (system/automatic allowed, manual rejected, bay stays restricted and non-selectable).
+- [x] Runtime demand read live (setDemand effective at the next boundary; invalid intensity rejected); delayed-tick clamp on simulated time after speed; single active runtime per store with disposal/reinit guards.
+- [x] Playback ownership documented: simulation store is the runtime authority; legacy useParkSyncStore fields delegate during 6B.3 (no bidirectional sync).
+- [x] 158 tests passing on Node 22; lint 0/0; build byte-identical; trace regenerated repeat-identical.
+
+Next: **Part 6B.3** — shared data integration (first connection of `useParkingData.ts` to the engine), then **Part 6B.4** Director Mode integration. (Sequence: 6B.1 → 6B.1a → 6B.2 → 6B.3 → 6B.4.)
+
+---
+
+## Part 6A.2d — Final visual polish and Claude handover ✅
 
 Built on `design-refinement`, awaiting approval:
 
@@ -163,3 +221,35 @@ Recorded at the time of Part 6A. The temporary mark and the placeholder graphic 
 
 - All parking data is placeholder; no real UM capacities, layouts, permissions or coordinates are encoded.
 - No vercel.json yet (deployment is Phase 9); a SPA rewrite will be required then.
+
+## Part 6C — complete driver experience and application integration (2026-12-31)
+
+- [x] Remaining 6B corrections: fresh reading after reconnection (recovery stays unverified until a valid reading), Director restart as a real scenario reset (clears manual history + id sequence, distinct from seeking), manual activity during sensor outages validated on physical occupancy, occupancy slider driven by the applied manual history, one consistent requestId ordering for same-timestamp events during compile and replay.
+- [x] Journey notifications: watcher over the canonical projection raises bay-taken / facility-full / facility-unverified / verified-again notices with verified alternatives, explicit driver actions and no auto-redirect; identical notices are not repeated.
+- [x] Parking confirmation applies exactly one arrival event per journey selection (guard store); walking stage and journey completion follow.
+- [x] Role/vehicle changes invalidate an incompatible existing parking selection.
+- [x] Design-preview occupancy overrides removed — app, landing, campus and Director read one canonical projection.
+- [x] Journeys A–F verified through the running app with screenshots and machine-readable traces (reports/6c-evidence).
+- [x] 18 new mounted integration tests (src/hooks/__tests__/phase6c.test.tsx) + 3 correction regression tests.
+
+## Part 6D — intelligent recommendations and predictive analytics (2026-12-31)
+
+- [x] Remaining 6C corrections: confirmation validation at the final boundary (success / already-confirmed / rejected with reason and actions; full/bay-taken/unverified/incompatible all rejected honestly), journey lifecycle (cancel and new-destination reset the arrival guard and notifications), notification accuracy (verified-only full notices, watcher-owned episodes, recovery wording that never claims space it cannot confirm), clean 285/285 full-suite log under dedicated CPU conditions.
+- [x] Recommendation engine (`src/simulation/recommendation.ts`): eligibility filtering (role, vehicle, verified status, eligible bays for bay-level facilities), 50/50 normalised distance/availability scoring, deterministic tie-breaking, human-readable explanations. Wired into the results screen and the Director phone overlay (one engine, no duplication).
+- [x] Bay recommendation (`recommendBay`): eligible verified bay nearest the entrance in reading order, keeps an explicit driver choice when valid, never silently substitutes, recomputes when the choice becomes unavailable, null for count-only facilities.
+- [x] Synthetic historical dataset (`src/simulation/syntheticHistory.ts`): deterministic seeded hourly history per area from documented demand assumptions (morning arrivals, lecture peaks, midday churn, afternoon departures, kind-specific patterns), explicitly labelled as invented demonstration data.
+- [x] Prediction engine (`src/simulation/prediction.ts`): transparent extrapolation from the current verified count over the synthetic demand trend, blended with recent canonical activity; capacity-bounded, never negative, uncertainty band widening with the horizon, read-only, withheld entirely for unverified facilities.
+- [x] Prediction UI: arrival-time forecast ("About N spaces free at …, likely L to H. Not a guarantee.") and future-time horizons (15/30/60/120 min) on the existing details screen chart with the approved Soft Cloud styling.
+- [x] Demos A–H executed interactively with screenshots and machine traces (reports/6d-evidence).
+
+
+## Part 7A — geographical foundation and campus mapping (2026-12-31)
+
+- [x] OpenStreetMap data acquired via Overpass (2 extracts, ODbL 1.0, attribution displayed in the geographical preview).
+- [x] Local coordinate system: origin at the Chancellery, equirectangular metres, Three.js mapping (north = -Z), round-trip tolerance 1e-9 degrees (test-asserted).
+- [x] Nine landmarks geographically positioned (8 class A from OSM, KK2 class B estimate), four with real footprints.
+- [x] Thirteen parking facilities mapped (2 class A with OSM boundaries, 7 B, 4 C); synthetic capacities/permissions untouched and separated (test-asserted).
+- [x] Road/pathway network: 5,797 nodes, 1,344 OSM edges with categories, modes, distances, directionality.
+- [x] src/geography/ layer: coordinateTransforms, networkTypes, geographicSelectors, validation, dev-only GeographyPreview route (/dev/geography).
+- [x] Validation passes 0 errors/0 warnings; 26 approximate features listed openly.
+- [x] Phase 6 follow-ups: Director ineligible-recommendation fallback removed; absolute recommendation scales; forecast model documented as demand-curve-based.

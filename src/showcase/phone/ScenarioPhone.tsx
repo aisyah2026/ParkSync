@@ -103,7 +103,23 @@ function PhoneContent({ screen, scenario, areaId, chosenId, clock }: PhoneConten
         </>
       )
     case 'recommendation': {
-      const option = recommended ?? first
+      // 7A.2 §5: the engine's best eligible option only. A full, unverified
+      // or incompatible facility is never labelled "Recommended" as a
+      // fallback — the phone shows an honest empty state instead.
+      const option = recommended && availabilityLevel(recommended.area) !== 'unverified' && availabilityLevel(recommended.area) !== 'full' ? recommended : null
+      if (!option) {
+        return (
+          <>
+            <PhoneMap centre={place} areaId={first.area.id} />
+            <SearchPill text={destination.shortName} />
+            <Card>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--ps-tint-unverified)] px-3.5 py-1.5 text-base font-bold text-[var(--ps-unverified-text)]"><CircleHelp size={17} />Nothing to recommend</span>
+              <p className="mt-2.5 font-heading text-[1.4rem] leading-tight font-extrabold tracking-tight">Every area near {destination.shortName} is full, unverified or does not suit this driver.</p>
+              <p className="mt-2 text-lg text-ink">ParkSync does not suggest places it cannot verify.</p>
+            </Card>
+          </>
+        )
+      }
       return (
         <>
           <PhoneMap centre={source.parking[option.area.id] ?? place} areaId={option.area.id} />

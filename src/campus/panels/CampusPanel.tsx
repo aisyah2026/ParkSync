@@ -7,7 +7,7 @@ import { BayMap } from '../../app/components/parking/BayMap'
 import { DestinationSearch } from '../../app/components/parking/DestinationSearch'
 import { OccupancyMeter } from '../../app/components/parking/OccupancyMeter'
 import { paths } from '../../app/pages/parking/paths'
-import { DEMO_NOW, destinations, nearbyAreas, searchDestinations } from '../../hooks/useParkingData'
+import { destinations, nearbyAreas, searchDestinations, useSimulationClock } from '../../hooks/useParkingData'
 import type { ParkingBay } from '../../types'
 import type { ParkingArea } from '../../types/parkingView'
 import { availabilityLevel, formatClock, formatDistance, freeSpaces, kindLabel, permissionText } from '../../utils/availability'
@@ -89,6 +89,7 @@ function LandmarkPanel({ explorer }: { explorer: CampusExplorer }) {
 }
 
 function ParkingPanel({ explorer }: { explorer: CampusExplorer }) {
+  const { minutes: now } = useSimulationClock()
   const { area, go } = explorer
   const level = availabilityLevel(area)
   const unknown = level === 'unverified'
@@ -105,7 +106,7 @@ function ParkingPanel({ explorer }: { explorer: CampusExplorer }) {
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-[0.95rem]">
         <dt className="text-ink">Type</dt><dd className="font-semibold">{kindLabel[area.kind]}</dd>
         <dt className="text-ink">Who can park</dt><dd className="font-semibold">{permissionText(area.permissions)}</dd>
-        <dt className="text-ink">Reading</dt><dd className="font-semibold">{unknown ? `Not verified since ${formatClock(DEMO_NOW - area.updatedMinutesAgo)}` : `Verified ${area.updatedMinutesAgo} min ago, simulated`}</dd>
+        <dt className="text-ink">Reading</dt><dd className="font-semibold">{unknown ? `Not verified since ${formatClock(now - area.updatedMinutesAgo)}` : `Verified ${area.updatedMinutesAgo} min ago, simulated`}</dd>
       </dl>
       <div className="grid grid-cols-2 gap-2.5">
         <Button variant="secondary" className="px-3!" onClick={() => go({ mode: 'bay' })}><Scan size={18} aria-hidden="true" />See bays</Button>

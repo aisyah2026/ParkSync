@@ -22,9 +22,9 @@ As of Part 6A.2d. The last column is the approved phase that resolves the item.
 | All areas, capacities, permissions and counts are invented | 6B, 7A |
 | The clock is fixed at 10:20 AM in the application and campus | 6B |
 | The landing page reads its figures directly from `demoZones.ts` | 6B |
-| Results follow a hand-made order. Only the role and vehicle filters are real | 6D |
-| Typical-day and arrival-time charts are fixed curves, not a model | 6D |
-| Full and not-verified notices are raised by the flask (design preview) button | 6C |
+| Results follow the deterministic recommendation engine (50/50 walk vs availability, Phase 6D). Distance ranks still come from the concept map | Done (6D); richer scoring is out of scope |
+| Typical-day chart is a synthetic curve; the arrival-time forecast is a live transparent extrapolation over the synthetic demand shape (6D) | Done (6D); calibrated models need real data |
+| Full and not-verified notices are raised by the live simulation watcher (Phase 6C); the flask button now demonstrates interface states only | Done (6C) |
 
 ## Geographical limitations
 
@@ -40,8 +40,8 @@ As of Part 6A.2d. The last column is the approved phase that resolves the item.
 
 | Limitation | Phase |
 | --- | --- |
-| No simulation engine. Scenarios replay a script | 6B |
-| Counts do not change by themselves, and cars on the road do not affect them | 6B, 8B |
+| Director Mode figures come from the canonical engine via deterministic scenario replay (6B.4); cinematic camera movement and animated world vehicles remain Phase 7/8 | 7B, 7C, 8B |
+| On-screen counts do not change by themselves yet (engine unconnected until 6B.3); cars on the road affecting counts arrive with 3D traffic (8B) | 6B.3, 8B |
 | No sensors are modelled. Waves and network lines are decoration tied to an area's status | 8A |
 | Camera angle is stored but has no effect. The control says so | 8B |
 
@@ -50,7 +50,7 @@ As of Part 6A.2d. The last column is the approved phase that resolves the item.
 | Limitation | Phase |
 | --- | --- |
 | Tested only in headless Chromium on Linux. Not tested in Safari, Firefox or Edge, on real phones, with OBS Studio or with a screen reader | 9 |
-| No automated tests in the repository. The scripts used for this stage were temporary | 6B for the engine, 9 for the interface |
+| 120 Vitest tests cover the simulation engine; the scripted browser suite remains temporary tooling | 9 |
 | Contrast was checked with axe, which cannot judge text over gradients and pictures. Those were checked by eye | 9 |
 | Performance was measured on a local build in one browser, not on a phone or a slow connection | 9 |
 
@@ -64,6 +64,26 @@ As of Part 6A.2d. The last column is the approved phase that resolves the item.
 | Fonts served from the website instead of Google Fonts | 9 |
 
 Not planned for this project: accounts, bay reservation, a backend, video export inside ParkSync.
+
+## Part 6C notes
+
+- Journey notifications (bay taken, facility full, facility unverified, verified again) are raised by a watcher over the canonical projection; they never redirect the driver and identical notices are not repeated.
+- Parking confirmation applies exactly one arrival event per journey selection (useParkingArrivalStore guard); repeats, refreshes and revisits cannot double the occupancy. A new selection or a demonstration restart resets the guard.
+- Design-preview occupancy overrides were removed: every surface (driver app, landing, campus, Director) reads the same canonical projection. The preview store now holds interface states (loading/no-location etc.) only.
+- Changing role or vehicle invalidates a journey selection the new profile cannot use.
+- The Director occupancy slider reflects the applied manual history (applied arrivals minus departures), not an independent value.
+- Manual and scripted events at the same timestamp apply in one requestId-ordered stream during compilation and replay.
+
+## Part 6B.2 notes
+
+- Demand profiles are synthetic assumptions, not UM traffic data.
+- Random sensor failures exist as a configurable scheduler feature, disabled by default; realistic sensor scenarios belong to Part 8A.
+- Event history is capped at 2000 entries; identifiers stay unique past the cap via the monotonic eventSeq counter, and deterministic reconstruction relies on initial state + seed + inputs, not on retained history.
+- The runtime clamps simulated advancement to 30 seconds per delayed tick (after playback speed); background throttling therefore cannot burst events.
+- Store/runtime event operations apply only immediate events; future-dated requests must be scheduled through the scheduler's manual list (pendingManual carried forward by the caller).
+- The dev-only simulation harness (DevSimulationHarness.tsx) renders under import.meta.env.DEV and is stripped from production; it is a review tool, not an approved interface element.
+- Scenario replay for backward seeking rebuilds from the scenario's initial state (deterministic, but a whole-second replay per seek rather than incremental delta application).
+- Manual Director events persist through playback and seek via the recorded history; scripted scenes re-assert their absolute occupancy targets at their timestamps, overriding manual changes made before that scene.
 
 ## Known bugs
 

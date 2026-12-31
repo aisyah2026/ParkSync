@@ -1,5 +1,5 @@
 import type { CampusScene, ScenePoint } from '../types'
-import world from './geometry/world.json'
+import world from './geometry/world.json' with { type: 'json' }
 
 const point = (value: number[]) => value as unknown as ScenePoint
 const line = (value: number[][]) => value as unknown as ScenePoint[]

@@ -13,7 +13,7 @@ import { ScenarioRail } from '../../showcase/panels/ScenarioRail'
 import { Timeline, Transport } from '../../showcase/panels/Timeline'
 import { ToolPanel } from '../../showcase/panels/ToolPanel'
 import { ScenarioPhone } from '../../showcase/phone/ScenarioPhone'
-import { useDirector, usePlayback, useScenarioAreas } from '../../showcase/useDirector'
+import { useDirector, usePlayback, useScenarioAreas, useDirectorScenario } from '../../showcase/useDirector'
 import { useDirectorKeys } from '../../showcase/useDirectorKeys'
 import { useShowcaseStore, type Stage } from '../../showcase/useShowcaseStore'
 import { Button } from '../components/Button'
@@ -33,6 +33,7 @@ export function DirectorPage() {
   const { ref: dock, height: dockHeight } = useElementSize<HTMLDivElement>()
   const director = useDirector()
   const { scenario, scene, playing, speed, select } = director
+  useDirectorScenario(scenario)
   const areas = useScenarioAreas(director)
   // Leaves out the playhead, so playing does not redraw the whole page thirty times a second.
   const { stage, setStage, tab, controls, camera, overlays } = useShowcaseStore(useShallow(({ stage, setStage, tab, controls, camera, overlays }) => ({ stage, setStage, tab, controls, camera, overlays })))

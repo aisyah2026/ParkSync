@@ -1,5 +1,5 @@
 import type { CampusMapSource, MapPoint, MapRoute } from '../../types/campusMap'
-import geometry from './geometry/campus-map.json'
+import geometry from './geometry/campus-map.json' with { type: 'json' }
 
 const point = (pair: number[]): MapPoint => ({ x: pair[0]!, y: pair[1]! })
 const points = (record: Record<string, number[]>) =>

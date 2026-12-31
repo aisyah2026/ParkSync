@@ -1,9 +1,11 @@
 import type { ParkingZone } from '../types'
 
 /**
- * Placeholder zones for the landing page preview. Every figure is invented for
- * demonstration and does not describe a real Universiti Malaya car park. The
- * simulation engine (Part 6B) replaces this file as the data source.
+ * The four landing-page featured facilities. Ids match areas in the
+ * simulation dataset; the LIVE figures come from the simulation store (see
+ * useFeaturedZones in hooks/useParkingData.ts). This module keeps only the
+ * static identity metadata (names, kinds, capacities, permissions) that the
+ * featured widgets have always displayed.
  */
 export const demoZones: readonly [ParkingZone, ...ParkingZone[]] = [
   {

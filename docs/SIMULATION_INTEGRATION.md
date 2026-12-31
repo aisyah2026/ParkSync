@@ -1,6 +1,129 @@
 # Simulation integration (Parts 6B to 6D)
 
-How to connect the simulation engine without rebuilding the approved screens. No engine exists yet. Every figure on screen today is fixed demonstration data or a scripted change to it.
+How the simulation engine connects to the interfaces. **Since Part 6B.3 the live interfaces read the simulation store**: the landing page's featured facilities, the whole parking application, the Interactive Campus counters and panels, and the shared simulation clock all react to simulation events. Director Mode keeps its scripted staging path (ParkingScenarioContext + useStagingAreas) isolated until Part 6B.4; design previews apply only on top of /app's view of the projection and never touch canonical state.
+
+## 0. Simulation engine (Parts 6B.1 + 6B.2, implemented)
+
+```text
+src/simulation/
+  clock.ts        Deterministic clock: millis after campus midnight, 10:20 AM baseline, midnight rollover.
+  random.ts       mulberry32 seeded RNG (createSeededRandom). Same seed = same sequence.
+  config.ts       INITIAL_CLOCK_MILLIS and the unverified-excluded aggregation rule.
+  types.ts        SimulatedBay (hasVehicle/hasKnownVehicle/selectable), CountOnlyFacility
+                  (lastVerifiedOccupied + physicalOccupied + verified), SensorState (status,
+                  lastVerifiedMillis + lastVerifiedOccupied snapshot), SimulationInit/State.
+  initialise.ts   buildBaselineState() from the approved demo dataset; cloneState()/cloneInit()
+                  deep isolation including nested permission/vehicle arrays.
+  events.ts       Typed event contract: arrival, departure, sensor-offline/degraded/recovered/reading;
+                  deterministic ids (evt-NNNNNN, per-run sequence) and rejection reasons.
+  reducer.ts      The single pure event processor: validation (capacity, restrictions, vehicle
+                  compatibility, chronology), physical vs knowledge updates, snapshot refresh.
+  demand.ts       Synthetic per-category hourly demand profiles (faculty, residential, outdoor,
+                  roadside, motorcycle, sports, hospital PPUM, hub UM Central) + DemandConfig
+                  (intensity, automatic, randomSensorFailures). Synthetic assumptions, not UM data.
+  scheduler.ts    advanceTime(): millisecond-precision advancement; automatic activity generates
+                  only at fixed one-minute boundaries derived absolutely from the clock (fractional
+                  time is never discarded and never overshoots); seeded draws in deterministic order
+                  (areas by id, arrivals before departures); manual events apply at their exact
+                  timestamps, and future-dated ones are returned as pendingManual (the clock never
+                  jumps); subdivision-independent (60x1s == 1x60s, compared on full canonical state);
+                  EVENT_HISTORY_LIMIT retention (2000) with a monotonic eventSeq counter so
+                  identifiers stay unique after retention.
+  runtime.ts      createSimulationRuntime(): injectable timers, ONE active runtime per store
+                  (each creation supersedes the previous one; dispose unregisters and clears the
+                  playback flag); initialise/reset/initialiseFrom fully stop the runtime; every
+                  change flows through the store's atomic commit (state + projection + clock);
+                  demand is read live from the store so setDemand() takes effect at the next
+                  boundary; delayed-tick clamp caps SIMULATED time at 30 s per tick AFTER speed
+                  multiplication. Store applyEvent accepts only immediate events (timestamp <=
+                  clock); future-dated requests belong in advanceTime's manual list, whose
+                  pendingManual the caller carries forward (processed requests cannot be
+                  resubmitted — stale ones are dropped).
+  invariants.ts   checkInvariants(): bounds, bay/count consistency, no invented bays,
+                  chronology, permissions drift. For tests and debug paths, not per frame.
+  selectors.ts    projectAreas() -> ParkingArea[]; physicalVehicleCount(); occupiedCountForArea();
+                  campusTotals(); refreshSensorReadings(). Live-sensor-only verification.
+  useSimulationStore.ts  Non-persisted Zustand store: state + atomic projection + clock +
+                  playback (paused by default), applyEvent, advance, play/pause/setPlaybackSpeed,
+                  setDemand, failSensor/recoverSensor/confirmSensorReading.
+  __tests__/      120 Vitest tests across 9 suites.
+```
+
+**Verification rule (single source of truth):** only `online` sensors *with current knowledge* may advertise confirmed availability. A reconnected sensor before its first valid reading is not live. The count-only `verified` flag is a derived cache of this rule. Baseline statuses are seeds, not verification states: unverified bays/areas recover on valid readings, and missing bay records project as unverified (never confirmed available, never recommended).
+
+**Timestamp contract.** `OccupancyEvent.timestamp` and event timestamps are milliseconds after the simulation origin (campus midnight, origin = 0). Convert with `minutesAfterMidnight()` and `formatSimulatedClock()`; the UI clock format is unchanged.
+
+**Forecast contract.** `ParkingPrediction` is one point of a series (`targetTime`, `predictedFree`, `low`, `high`, optional `confidence`), aligning with the chart's `ForecastPoint[]`. No algorithm yet (Part 6D).
+
+**Occupancy model.** Physical occupancy (`hasVehicle`, `physicalOccupied`) is independent of sensor knowledge (`hasKnownVehicle`, `SensorState`) and of restrictions (`selectable`). Bay-level counts derive as capacity − confirmed-available bays under a live reading; outages freeze the last verified snapshot (never the baseline) while reading age increases. Sensor failures never alter physical truth.
+
+**Event flow.** All changes — manual or automatic — flow through `reduceEvent()`, which validates, applies, appends to history (deterministic `evt-NNNNNN` ids from a monotonic `eventSeq` counter independent of retained history length), and refreshes live snapshots via record replacement (projections never mutate shared records). Validation includes cross-area bay ownership (a bay must belong to the requested area and exist in its layout; bay references at count-only facilities are rejected), vehicle compatibility for both facility models, and a 24-hour future-event horizon. Restricted bays follow the documented physical rule: restrictions govern entry, so system/automatic departures from restricted-occupied bays are allowed (the bay stays restricted and non-selectable), while manual user-style departures are rejected. Rejected attempts carry a reason and never corrupt state. Event history is capped (2000) for long runs; determinism is preserved because reconstruction depends only on the initial state, seed and inputs, not on history.
+
+**Physical activity during outages.** Automatic arrivals and departures use physical eligibility (`hasVehicle`, aggregate bounds), never sensor knowledge — a physically vacant bay can receive a vehicle while the sensor is blind, and the frozen last verified snapshot is untouched by automatic traffic. Automatic events always carry a deterministic vehicle type drawn from the facility's supported types; background traffic never inherits the user's role or selections.
+
+**Scheduling determinism.** Fixed one-minute steps; per step the RNG is drawn in a fixed order (areas sorted by id, arrivals before departures); manual events apply at their exact timestamps in chronological order with requestId tie-breaks. Same seed + inputs = same sequence; tick subdivision does not change outcomes.
+
+**Future 3D integration contract.** Every `AppliedSimulationEvent` carries type, timestamp, areaId, bayId (when applicable) and stable ids, so Phase 8 scenes and Director Mode can subscribe to the store's event history or replay it, mapping stable area/bay ids to scene objects. Visual consumers must not modify occupancy — the reducer is the only writer.
+
+**Testing.** `npm test` (run once) and `npm run test:watch`. 184 tests across 11 suites, including fractional-advancement equivalence, event-identity uniqueness beyond 2000 events across five separate calls, runtime projection synchronisation, reset/reinitialise lifecycle, sensor-timing subdivision independence (automatic and manual outages), and long-running stress (multi-day, all 13 areas, invariants asserted mid-run). Node 22 LTS verified by execution (v22.21.1). Deterministic demonstration trace: `npx tsx scripts/generate-trace.ts` → `reports/evidence/demonstration-trace.json`.
+
+**Sensor recovery semantics (6B.2b).** Reconnection (`sensor-recovered`) never confirms anything: it flips the sensor to online without touching knowledge, snapshots, timestamps or bay display, and the reading-refresh skips reconnected-but-unread sensors (bay-level: all bays blind; count-only: verified=false). Only an explicit `sensor-reading` event reconciles knowledge with truth and restores verification. Sensor timing is subdivision-independent: snapshots change only inside event commits, never during plain time advancement.
+
+**Playback ownership (6B.2a).** The runtime playback authority is `useSimulationStore` (`playback`, `playbackSpeed`, `demand`, `runtime`), created lazily by `play()` and guarded by the runtime's own running state. The legacy `useParkSyncStore` fields (`simulationStatus`, `simulationSpeed`, `scenarioId`) remain untouched for interface compatibility; during Part 6B.3 the existing interface controls will delegate to the simulation store's operations (one-way calls, no bidirectional synchronisation). The Director presentation playhead stays in `useShowcaseStore`.
+
+**Integrated data flow (6B.3):** simulation events → reducer → useSimulationStore (canonical state + derived areas projection + clock) → useParkingData.ts hooks → landing page (useFeaturedZones/useFeaturedTotalFree for the four featured facilities), parking application (useParkingAreas and downstream hooks, with design-preview overrides layered on top in /app only), Interactive Campus (same projection via the same hooks). The shared reactive clock is useSimulationClock() (minutes/millis/label) used by Predictions, DetailsScreen, NavigateScreen, AreaChangeNotice and CampusPanel. DEMO_NOW remains exported only for Director staging.
+
+**Counter scopes.** The landing hero and availability widgets show the FOUR featured facilities (128 free at baseline), not the campus-wide 286/814 — both scopes are correct and must stay distinct.
+
+**Playback ownership (6B.3).** useSimulationStore.play/pause/reset/setPlaybackSpeed/setDemand are the sole runtime authority; a DEV-only verification harness (src/app/components/DevSimulationHarness.tsx, rendered under import.meta.env.DEV and stripped from production) exposes playback, manual events, outage and recovery for reviewers. Navigation between pages never reinitialises the simulation; StrictMode double-play cannot double-start it.
+
+## 1. How data flows today
+
+## 0. Simulation foundation (Part 6B.1, implemented)
+
+```text
+src/simulation/
+  clock.ts        Deterministic clock: millis after campus midnight, 10:20 AM baseline,
+                  minutesAfterMidnight()/formatSimulatedClock() conversions. Never reads the system clock.
+  random.ts       mulberry32 seeded RNG (createSeededRandom). Same seed = same sequence; state can be saved.
+  config.ts       INITIAL_CLOCK_MILLIS and the unverified-excluded aggregation rule.
+  types.ts        SimulatedBay, CountOnlyFacility, SensorState, SimulationInit, SimulationState.
+  initialise.ts   buildBaselineState(): derives the initial state from the approved demo dataset
+                  (13 areas, bay layouts, sensors, empty events) and cloneState() for isolation.
+  selectors.ts    projectAreas(state, areas) -> ParkingArea[] for the existing screens;
+                  occupiedCountForArea(); projectClock(); campusTotals().
+  useSimulationStore.ts  Non-persisted Zustand store: state, areas projection, clock,
+                  initialise(seed), initialiseFrom(init), reset(), nextRandom().
+  index.ts        Public surface; nothing outside src/simulation imports deeper.
+  __tests__/      32 Vitest tests (initialisation, clock, randomness, store, contract).
+```
+
+**State ownership.** Preferences and selections: `useParkSyncStore` (persisted). Playback status, scenario id, speed: `useParkSyncStore` (transient). Director playhead and presentation: `useShowcaseStore`. Occupancy (bays and count-only), sensor state, simulation clock, random state, event history: `useSimulationStore` (never persisted). The former `SimulationState` interface was removed.
+
+**Timestamp contract.** `OccupancyEvent.timestamp` is milliseconds after the simulation origin (campus midnight, origin = 0). Convert with `minutesAfterMidnight()` and `formatSimulatedClock()`; the UI clock format is unchanged.
+
+**Forecast contract.** `ParkingPrediction` is one point of a series: `targetTime` (minutes after midnight), `predictedFree`, `low`, `high`, optional `confidence`. It aligns with the chart's `ForecastPoint[]`; no algorithm exists yet (Part 6D).
+
+**Occupancy model (corrected in 6B.1a).** Physical occupancy, restrictions, sensor knowledge and availability are separate concepts:
+
+- *Physical occupancy*: `SimulatedBay.hasVehicle` — a vehicle stands in the bay. Independent of sensors and restrictions; restricted bays can hold vehicles.
+- *Sensor knowledge*: `SimulatedBay.hasKnownVehicle` — the sensor can currently confirm the bay's state. `hasVehicle: true, hasKnownVehicle: false` = a vehicle the system cannot see (sensor-blind bay). A sensor outage changes knowledge, never truth.
+- *Restrictions*: `SimulatedBay.selectable: false` for restricted bays — a permission fact, not an occupancy fact.
+- *Count-only facilities*: `occupied` is the last reading, with a `verified` flag; degraded sensors keep the last-known count without claiming freshness.
+
+Derivations: `physicalVehicleCount()` counts vehicles present; `occupiedCountForArea()` follows the existing user-facing zone rule (every non-available bay counts against availability) only when the reading is live; unverified areas are never advertised as available. Baseline synthetic init rule (documented, deterministic): layout `occupied` → vehicle present + known; `restricted` → vehicle present + known (illustrations show cars at entrances; keeps totals consistent); `unverified` → vehicle represented but unknown; `available` → no vehicle + known. Bay-level occupied counts derive as capacity − available bays under a live reading. `utils/availability.ts` remains the only availability classifier.
+
+**Testing.** `npm test` (run once) and `npm run test:watch`. 66 tests across 6 suites (32 foundation + 12 occupancy-semantics + 22 independent-audit transition tests). Node 22 LTS verified by execution (v22.21.1, standalone install): clean install, tests, lint and build all pass; Vitest 5.1.2 resolves the audit findings of the Vitest 3 line and supports Node 22. Generated reports live in `reports/`, excluded from Git via `.git/info/exclude`.
+
+**Audit-corrected projection semantics (6B.1a-audit).** Only `online` sensors may advertise confirmed availability; offline/degraded/unverified/missing sensors yield area `unverified` and no confirmed-available bays. `SensorState.lastVerifiedOccupied` snapshots the last confirmed count, frozen during outages (never falling back to baseline) and refreshed by `refreshSensorReadings()` on confirmed changes. `CountOnlyFacility` separates `physicalOccupied` (truth, event-driven) from `lastVerifiedOccupied` (advertised) plus `verified`. Bay display derives from current knowledge only (baseline statuses are seeds, not verification states); unverified bays recover on valid readings. Area status derives from current state (outage → unverified, full → occupied, else available). `recommendedBayId` is re-validated against the projected layout and replaced/null when invalid. `initialiseFrom()` deep-copies its input and applies `SimulationInit.outages` (degrade sensor at `sinceMillis`, freeze snapshot, blind bays).
+
+**Next:** 6B.2 adds the scheduler (arrival/departure events, clock advancement) and connects `useParkingAreas()`; 6B.4 integrates Director Mode.
+
+**Integrated data flow (6B.3):** simulation events → reducer → useSimulationStore (canonical state + derived areas projection + clock) → useParkingData.ts hooks → landing page (useFeaturedZones/useFeaturedTotalFree for the four featured facilities), parking application (useParkingAreas and downstream hooks, with design-preview overrides layered on top in /app only), Interactive Campus (same projection via the same hooks). The shared reactive clock is useSimulationClock() (minutes/millis/label) used by Predictions, DetailsScreen, NavigateScreen, AreaChangeNotice and CampusPanel. DEMO_NOW remains exported only for Director staging.
+
+**Counter scopes.** The landing hero and availability widgets show the FOUR featured facilities (128 free at baseline), not the campus-wide 286/814 — both scopes are correct and must stay distinct.
+
+**Playback ownership (6B.3).** useSimulationStore.play/pause/reset/setPlaybackSpeed/setDemand are the sole runtime authority; a DEV-only verification harness (src/app/components/DevSimulationHarness.tsx, rendered under import.meta.env.DEV and stripped from production) exposes playback, manual events, outage and recovery for reviewers. Navigation between pages never reinitialises the simulation; StrictMode double-play cannot double-start it.
 
 ## 1. How data flows today
 

@@ -1,4 +1,6 @@
-import { demoTotalFree, demoZones, freeBays } from '../../../data/demoZones'
+import { useFeaturedTotalFree, useFeaturedZones } from '../../../hooks/useParkingData'
+import { availabilityLevel } from '../../../utils/availability'
+import { freeBays } from '../../../data/demoZones'
 import { GlassPanel } from '../GlassPanel'
 import { MapPin } from '../MapPin'
 import { ParkingBadge } from '../ParkingBadge'
@@ -32,7 +34,9 @@ function GroundPulse({ x, y, r, color }: { x: number; y: number; r: number; colo
  */
 export function HeroIllustration() {
   const { start, destination } = HERO_POINTS
-  const nearest = demoZones[0]
+  const zones = useFeaturedZones()
+  const totalFree = useFeaturedTotalFree()
+  const nearest = zones[0]!
 
   return (
     <div className="relative w-full" style={{ aspectRatio: `${W} / ${H}` }}>
@@ -146,10 +150,10 @@ export function HeroIllustration() {
             <ParkingBadge className="size-9 sm:size-11 2xl:size-[3.1rem]" />
             <p className="leading-tight">
               <span className="block text-xs font-bold text-navy sm:text-sm xl:text-base 2xl:text-[1.12rem]">
-                Live campus availability
+                Featured parking availability
               </span>
               <span className="ps-ink-gradient block font-heading text-3xl leading-[1.1] font-extrabold tracking-tight sm:text-4xl xl:text-5xl 2xl:text-[3.4rem]">
-                {demoTotalFree}
+                {totalFree}
               </span>
               <span className="block text-xs text-ink xl:text-sm 2xl:text-[1.02rem]">
                 Available spaces · Demo
@@ -169,7 +173,9 @@ export function HeroIllustration() {
             </svg>
             <p className="text-xs leading-snug text-ink xl:text-sm 2xl:text-[0.95rem]">
               <span className="block font-bold text-navy">{nearest.name}</span>
-              {freeBays(nearest)} of {nearest.totalBays} free · Demo
+              {availabilityLevel(nearest) === 'unverified'
+                ? 'Not verified · Demo'
+                : `${freeBays(nearest)} of ${nearest.totalBays} free · Demo`}
               <span className="mt-1.5 flex h-1.5 gap-1" aria-hidden="true">
                 <span className="flex-[11] rounded-full bg-royal" />
                 <span className="flex-[9] rounded-full bg-sky-soft/70" />
