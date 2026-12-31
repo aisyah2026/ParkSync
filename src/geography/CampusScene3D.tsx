@@ -5,6 +5,7 @@ import * as THREE from 'three'
 import { buildingMeshSpecs, roadMeshSpecs, parkingMeshSpecs, landmarkMarkerSpecs, lakeSpec, greenerySpecs, groundExtent, PALETTE, type BuildingMeshSpec, type ParkingMeshSpec } from './scene3d'
 import { geoParking } from './geographicSelectors'
 import { useSimulationStore } from '../simulation/useSimulationStore'
+import { buildFsktmJourney, pointAt, FSKTM_JOURNEY_SCHEDULE } from './demoVehicle'
 
 /**
  * Interactive 3D campus scene (Sprint 1): a recognisable architectural
@@ -218,6 +219,102 @@ function Tree({ position, scale }: { position: [number, number, number]; scale: 
   )
 }
 
+
+/** Journey animation state (Sprint 2 §2/§3): deterministic, single-event. */
+function useGuidedJourney(enabled: boolean) {
+  const journey = useMemo(() => buildFsktmJourney(), [])
+  const [progress, setProgress] = useState(0)
+  const arrivedRef = useRef(false)
+  const [arrived, setArrived] = useState(false)
+  useEffect(() => {
+    if (!enabled || !journey) return
+    let raf = 0
+    let last = performance.now()
+    const SPEED_M_PER_S = 120 // compressed presentation timeline: full journey ≈ 12s
+    const step = (now: number) => {
+      const dt = Math.min(0.1, (now - last) / 1000)
+      last = now
+      setProgress((p) => {
+        const total = journey.drive.lengthM + journey.walk.lengthM
+        const next = p + (dt * SPEED_M_PER_S) / total
+        return next >= 1 ? 1 : next
+      })
+      raf = requestAnimationFrame(step)
+    }
+    raf = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(raf)
+  }, [enabled, journey])
+  // Apply the parking arrival exactly once when the vehicle reaches the facility.
+  useEffect(() => {
+    if (!journey || !enabled) return
+    if (progress >= FSKTM_JOURNEY_SCHEDULE.arrivalAt && !arrivedRef.current) {
+      arrivedRef.current = true
+      setArrived(true)
+      const sim = useSimulationStore.getState()
+      const freeBay = sim.state.bays && Object.values(sim.state.bays).find((b) => b.areaId === journey.facilityId && b.selectable && !b.hasVehicle)
+      sim.applyEvent({
+        requestId: 'guided-journey-arrival-fsktm',
+        type: 'arrival',
+        timestamp: sim.clock.millis,
+        areaId: journey.facilityId,
+        bayId: freeBay?.id,
+        vehicleType: 'car',
+        source: 'system',
+      })
+    }
+  }, [progress, journey, enabled])
+  const reset = () => { arrivedRef.current = false; setArrived(false); setProgress(0) }
+  return { journey, progress, arrived, reset }
+}
+
+/** The guided demonstration vehicle mesh. */
+function GuidedVehicle({ position, headingDeg }: { position: [number, number, number]; headingDeg: number }) {
+  return (
+    <group position={position} rotation={[0, (headingDeg * Math.PI) / 180, 0]}>
+      <mesh position={[0, 1.1, 0]} castShadow>
+        <boxGeometry args={[4.4, 1.5, 2]} />
+        <meshStandardMaterial color='#4a80d6' roughness={0.4} metalness={0.3} />
+      </mesh>
+      <mesh position={[-0.3, 2.05, 0]} castShadow>
+        <boxGeometry args={[2.4, 1.1, 1.8]} />
+        <meshStandardMaterial color='#9fc4dd' roughness={0.15} metalness={0.5} />
+      </mesh>
+      {[-1.4, 1.4].map((x) => [-0.95, 0.95].map((z) => (
+        <mesh key={x + '-' + z} position={[x, 0.55, z]} rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.55, 0.55, 0.4, 10]} />
+          <meshStandardMaterial color='#22252a' roughness={0.9} />
+        </mesh>
+      )))}
+      {[1, -1].map((z) => (
+        <mesh key={z} position={[2.2, 1.1, z * 0.65]}>
+          <boxGeometry args={[0.3, 0.35, 0.5]} />
+          <meshStandardMaterial color='#fff7d9' emissive='#fff3c2' emissiveIntensity={0.8} />
+        </mesh>
+      ))}
+    </group>
+  )
+}
+
+/** Navigation route ribbon over the drive path (animated reveal via dash offset). */
+function NavigationRoute({ path, colour, reveal }: { path: { x: number; z: number }[]; colour: string; reveal: number }) {
+  const geometry = useMemo(() => {
+    if (path.length < 2) return null
+    const curve = new THREE.CatmullRomCurve3(path.map((p) => new THREE.Vector3(p.x, 0.55, p.z)))
+    const revealEnd = Math.max(0.02, reveal)
+    const geo = new THREE.TubeGeometry(curve, Math.max(16, path.length * 3), 1.6, 6, false)
+    // Clip by drawing only the revealed fraction via drawRange.
+    const count = geo.getIndex()?.count ?? 0
+    geo.setDrawRange(0, Math.floor(count * revealEnd))
+    return geo
+  }, [path, reveal])
+  if (!geometry) return null
+  return (
+    <mesh geometry={geometry}>
+      <meshBasicMaterial color={colour} transparent opacity={0.92} />
+    </mesh>
+  )
+}
+
 /** Landmark selection ring + label. */
 function LandmarkMarker({ spec, selected, onSelect }: { spec: { id: string; shortName: string; world: { x: number; y: number; z: number }; priority: string }; selected: boolean; onSelect: (id: string) => void }) {
   return (
@@ -232,6 +329,99 @@ function LandmarkMarker({ spec, selected, onSelect }: { spec: { id: string; shor
         </div>
       </Html>
     </group>
+  )
+}
+
+
+/** IoT sensor detection ring (Sprint 2 §4A): animated pulse when a vehicle arrives. */
+function SensorRing({ position, active, colour }: { position: [number, number, number]; active: boolean; colour: string }) {
+  const ring = useRef<THREE.Mesh>(null)
+  useEffect(() => {
+    if (!active || !ring.current) return
+    let raf = 0
+    const start = performance.now()
+    const step = (now: number) => {
+      const t = ((now - start) / 1600) % 1
+      if (ring.current) {
+        ring.current.scale.setScalar(0.4 + t * 2.6)
+        const mat = ring.current.material as THREE.MeshBasicMaterial
+        mat.opacity = 0.75 * (1 - t)
+      }
+      raf = requestAnimationFrame(step)
+    }
+    raf = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(raf)
+  }, [active])
+  return (
+    <mesh ref={ring} position={position} rotation={[-Math.PI / 2, 0, 0]}>
+      <ringGeometry args={[4, 5.2, 24]} />
+      <meshBasicMaterial color={colour} transparent opacity={0.6} side={THREE.DoubleSide} />
+    </mesh>
+  )
+}
+
+/** Illustrative cloud + gateway node (Sprint 2 §5): pulses when data flows. */
+function CloudNode({ position, active }: { position: [number, number, number]; active: boolean }) {
+  const cloud = useRef<THREE.Mesh>(null)
+  useEffect(() => {
+    if (!active || !cloud.current) return
+    let raf = 0
+    const start = performance.now()
+    const step = (now: number) => {
+      const t = ((now - start) / 1200) % 1
+      if (cloud.current) {
+        const mat = cloud.current.material as THREE.MeshStandardMaterial
+        mat.emissiveIntensity = active ? 0.5 + t * 0.8 : 0.1
+      }
+      raf = requestAnimationFrame(step)
+    }
+    raf = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(raf)
+  }, [active])
+  return (
+    <group position={position}>
+      <mesh ref={cloud}>
+        <sphereGeometry args={[7, 16, 12]} />
+        <meshStandardMaterial color='#f0f4fa' roughness={0.4} emissive='#4a80d6' emissiveIntensity={0.1} transparent opacity={0.92} />
+      </mesh>
+      {active && (
+        <Html position={[0, 11, 0]} center distanceFactor={420} zIndexRange={[14, 0]}>
+          <div style={{ background: 'rgba(46,111,206,0.92)', borderRadius: 12, padding: '4px 12px', font: '800 14px Inter, sans-serif', color: '#fff', whiteSpace: 'nowrap' }}>
+            Cloud processing…
+          </div>
+        </Html>
+      )}
+    </group>
+  )
+}
+
+/** Animated data packet travelling from the facility to the cloud. */
+function DataPacket({ fromX, fromY, fromZ, toX, toY, toZ, active }: { fromX: number; fromY: number; fromZ: number; toX: number; toY: number; toZ: number; active: boolean }) {
+  const packet = useRef<THREE.Mesh>(null)
+  useEffect(() => {
+    if (!active || !packet.current) return
+    let raf = 0
+    const start = performance.now()
+    const step = (now: number) => {
+      const t = ((now - start) / 1800) % 1
+      if (packet.current) {
+        packet.current.position.set(
+          fromX + (toX - fromX) * t,
+          fromY + (toY - fromY) * t + Math.sin(t * Math.PI) * 12,
+          fromZ + (toZ - fromZ) * t,
+        )
+      }
+      raf = requestAnimationFrame(step)
+    }
+    raf = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(raf)
+  }, [active, fromX, fromY, fromZ, toX, toY, toZ])
+  if (!active) return null
+  return (
+    <mesh ref={packet}>
+      <sphereGeometry args={[1.1, 10, 8]} />
+      <meshBasicMaterial color='#2e6fce' />
+    </mesh>
   )
 }
 
@@ -286,12 +476,16 @@ function CameraFocus({ target, viewMode }: { target: { x: number; z: number } | 
 
 export interface CampusScene3DProps {
   focusLandmark: string | null
+  /** Parking facility to focus (world target from parking.json). */
+  focusParkingId?: string | null
   viewMode: 'angled' | 'top'
+  /** Run the scripted guided-vehicle journey (Sprint 2 demonstration). */
+  demoJourney?: boolean
   onLandmarkSelect?: (id: string) => void
 }
 
 /** The scene root: lazily loaded, mounted only on the campus page. */
-export default function CampusScene3D({ focusLandmark, viewMode, onLandmarkSelect }: CampusScene3DProps) {
+export default function CampusScene3D({ focusLandmark, focusParkingId, viewMode, demoJourney = false, onLandmarkSelect }: CampusScene3DProps) {
   const buildings = useMemo(() => buildingMeshSpecs(), [])
   const roads = useMemo(() => roadMeshSpecs(), [])
   const parkings = useMemo(() => parkingMeshSpecs(), [])
@@ -301,10 +495,33 @@ export default function CampusScene3D({ focusLandmark, viewMode, onLandmarkSelec
   const extent = useMemo(() => groundExtent(), [])
   const [selectedLandmark, setSelectedLandmark] = useState<string | null>(null)
   const focusTarget = useMemo(() => {
+    // Parking focus wins: the camera targets the actual facility surface.
+    if (focusParkingId) {
+      const parking = parkings.find((p) => p.facilityId === focusParkingId)
+      if (parking) {
+        const c = centroid(parking.boundary)
+        return { x: c.x, z: c.z }
+      }
+    }
     if (!focusLandmark) return null
     const marker = markers.find((m) => m.id === focusLandmark)
     return marker ? { x: marker.world.x, z: marker.world.z } : null
-  }, [focusLandmark, markers])
+  }, [focusParkingId, focusLandmark, markers, parkings])
+
+  const { journey, progress, arrived } = useGuidedJourney(demoJourney)
+  // Drive phase: progress maps over drive length; walk phase drives the walk leg.
+  const driveEnd = journey ? journey.drive.lengthM / (journey.drive.lengthM + journey.walk.lengthM) : 1
+  const vehicleState = useMemo(() => {
+    if (!journey || !demoJourney) return null
+    if (progress <= driveEnd) {
+      const t = driveEnd === 0 ? 0 : progress / driveEnd
+      const at = pointAt(journey.drive.path, t)
+      return { pos: [at.x, 0, at.z] as [number, number, number], heading: at.heading, walking: false }
+    }
+    const t = driveEnd === 1 ? 0 : (progress - driveEnd) / (1 - driveEnd)
+    const at = pointAt(journey.walk.path, t)
+    return { pos: [at.x, 0, at.z] as [number, number, number], heading: at.heading, walking: true }
+  }, [journey, progress, demoJourney, driveEnd])
 
   const handleLandmarkSelect = (id: string) => {
     setSelectedLandmark(id)
@@ -359,6 +576,19 @@ export default function CampusScene3D({ focusLandmark, viewMode, onLandmarkSelec
         </mesh>
       ))}
 
+      {/* Sprint 2 §4/§5: IoT detection + cloud transmission visualisation */}
+      {demoJourney && journey && arrived && (() => {
+        const facility = parkings.find((p) => p.facilityId === journey.facilityId)
+        const cloudPos = [extent.centreX - 300, 60, extent.centreZ - 200] as [number, number, number]
+        const facilityCentre = facility ? centroid(facility.boundary) : { x: extent.centreX, z: extent.centreZ }
+        return (
+          <group>
+            <SensorRing position={[facilityCentre.x, 0.8, facilityCentre.z]} active colour="#2f8a57" />
+            <DataPacket fromX={facilityCentre.x} fromY={2} fromZ={facilityCentre.z} toX={cloudPos[0]} toY={cloudPos[1]} toZ={cloudPos[2]} active />
+            <CloudNode position={cloudPos} active />
+          </group>
+        )
+      })()}
       {parkings.map((spec) => (
         <Parking key={spec.key} spec={spec} showLabel focused={focusLandmark !== null && geoParking.find((p) => p.id === spec.facilityId)?.landmark === focusLandmark} />
       ))}
@@ -370,6 +600,19 @@ export default function CampusScene3D({ focusLandmark, viewMode, onLandmarkSelec
       {buildings.map((spec) => (
         <Building key={spec.key} spec={spec} selected={selectedLandmark === spec.landmarkId} onSelect={() => handleLandmarkSelect(spec.landmarkId)} />
       ))}
+
+      {/* Sprint 2: guided journey navigation route + vehicle */}
+      {journey && demoJourney && vehicleState && (
+        <group>
+          <NavigationRoute path={journey.drive.path} colour='#2e6fce' reveal={Math.min(1, progress / Math.max(0.01, driveEnd))} />
+          {progress > FSKTM_JOURNEY_SCHEDULE.walkStartAt && (
+            <NavigationRoute path={journey.walk.path} colour='#c26b1d' reveal={Math.min(1, (progress - FSKTM_JOURNEY_SCHEDULE.walkStartAt) / Math.max(0.01, 1 - FSKTM_JOURNEY_SCHEDULE.walkStartAt))} />
+          )}
+          {!vehicleState.walking && progress < FSKTM_JOURNEY_SCHEDULE.arrivalAt && (
+            <GuidedVehicle position={vehicleState.pos} headingDeg={vehicleState.heading} />
+          )}
+        </group>
+      )}
 
       {markers.map((marker) => (
         <LandmarkMarker key={marker.id} spec={marker} selected={selectedLandmark === marker.id} onSelect={handleLandmarkSelect} />

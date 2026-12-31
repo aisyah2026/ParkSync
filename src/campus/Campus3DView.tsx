@@ -14,10 +14,11 @@ const sceneButton = 'flex min-h-11 items-center gap-2 rounded-full px-4 text-[0.
  * renders unchanged. Opening or closing the 3D scene never touches the
  * simulation stores — availability labels read the projection reactively.
  */
-export function Campus3DView({ landmarkId, onSelectLandmark }: { landmarkId: string | null; onSelectLandmark?: (id: string) => void }) {
+export function Campus3DView({ landmarkId, focusParkingId, onSelectLandmark }: { landmarkId: string | null; focusParkingId?: string | null; onSelectLandmark?: (id: string) => void }) {
   const [view3d, setView3d] = useState(true)
   const [resetCounter, setResetCounter] = useState(0)
   const [viewMode, setViewMode] = useState<'angled' | 'top'>('angled')
+  const [demoJourney, setDemoJourney] = useState(false)
   const webgl = useState(() => webglAvailable())[0]
 
   const [sceneError, setSceneError] = useState<string | null>(null)
@@ -48,7 +49,7 @@ export function Campus3DView({ landmarkId, onSelectLandmark }: { landmarkId: str
             <p className="rounded-full bg-white px-5 py-2.5 text-sm font-bold text-navy shadow-soft">Loading the 3D campus…</p>
           </div>
         }>
-          <CampusScene3D key={resetCounter} focusLandmark={landmarkId} viewMode={viewMode} onLandmarkSelect={onSelectLandmark} />
+          <CampusScene3D key={resetCounter} focusLandmark={landmarkId} focusParkingId={focusParkingId ?? null} viewMode={viewMode} demoJourney={demoJourney} onLandmarkSelect={onSelectLandmark} />
         </Suspense>
       ) : (
         <div className="h-full w-full p-3">
@@ -71,6 +72,9 @@ export function Campus3DView({ landmarkId, onSelectLandmark }: { landmarkId: str
             </button>
             <button type="button" className={`${sceneButton} ps-panel text-navy hover:shadow-float`} onClick={() => setResetCounter((k: number) => k + 1)}>
               Reset view
+            </button>
+            <button type="button" aria-pressed={demoJourney} className={`${sceneButton} ${demoJourney ? 'bg-[image:var(--ps-gradient-royal)] text-white shadow-soft' : 'ps-panel text-navy hover:shadow-float'}`} onClick={() => setDemoJourney((v) => !v)}>
+              Demo journey
             </button>
           </>
         )}

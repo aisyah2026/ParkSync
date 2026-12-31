@@ -174,7 +174,7 @@ function RoutePanel({ explorer }: { explorer: CampusExplorer }) {
 function StreetPanel() {
   return (
     <div className="space-y-4">
-      <p className="leading-relaxed text-ink">This is how the campus will look from the road once you can drive through it. For now it is one still picture.</p>
+      <p className="leading-relaxed text-ink">Geographically informed 3D campus with simulated parking information. Use the 3D toggle to orbit, zoom and focus on any landmark.</p>
       <ButtonLink to={paths.drive('fsktm', 'demo-faculty-a')} variant="secondary" className="w-full">See directions in the app<ArrowUpRight size={19} aria-hidden="true" /></ButtonLink>
     </div>
   )

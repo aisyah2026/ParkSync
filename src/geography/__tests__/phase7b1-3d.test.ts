@@ -201,3 +201,29 @@ describe('geometric helpers (7B.1-revised §8)', () => {
     expect(d).toBeLessThan(400)
   })
 })
+
+describe('scripted FSKTM journey (Sprint 2 §2/§3)', () => {
+  it('builds a road-following drive leg with a documented corridor fallback', async () => {
+    const { buildFsktmJourney } = await import('../demoVehicle')
+    const journey = buildFsktmJourney()
+    expect(journey).not.toBeNull()
+    expect(journey!.facilityId).toBe('demo-faculty-a')
+    expect(journey!.landmarkId).toBe('fsktm')
+    // Drive path follows real road geometry (many points, meaningful length).
+    expect(journey!.drive.path.length).toBeGreaterThan(4)
+    expect(journey!.drive.lengthM).toBeGreaterThan(300)
+    expect(journey!.drive.edgeIds.length).toBeGreaterThan(0)
+    // Walk leg connects the facility to the FSKTM entrance.
+    expect(journey!.walk.path.length).toBe(3)
+    expect(journey!.walk.lengthM).toBeGreaterThan(20)
+  })
+
+  it('pointAt returns positions and headings along the path', async () => {
+    const { pointAt } = await import('../demoVehicle')
+    const path = [{ x: 0, z: 0 }, { x: 100, z: 0 }]
+    const mid = pointAt(path, 0.5)
+    expect(mid.x).toBeCloseTo(50, 6)
+    expect(mid.z).toBeCloseTo(0, 6)
+    expect(mid.heading).toBeCloseTo(0, 6)
+  })
+})

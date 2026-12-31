@@ -118,7 +118,8 @@ export function CampusPage() {
           <div className="absolute inset-0 z-0" data-scene3d>
             <Campus3DView
               landmarkId={mode === 'landmark' || mode === 'route' ? landmark.id : null}
-              onSelectLandmark={() => undefined /* focus transitions handled inside the scene */}
+              focusParkingId={mode === 'parking' ? area.id : null}
+              onSelectLandmark={(id) => { go({ mode: 'landmark', landmark: id }) }}
             />
           </div>
         ) : (
@@ -189,7 +190,7 @@ export function CampusPage() {
           <p className="ps-panel flex min-h-9 items-center gap-2 rounded-full px-4 py-1.5 text-sm leading-tight text-ink">
             <Info size={15} className="shrink-0 text-royal" aria-hidden="true" />
             <span className="lg:hidden">Conceptual campus, still view</span>
-            <span className="hidden lg:inline">Conceptual campus with simulated data. Each view is a still picture you can pan and zoom.</span>
+            <span className="hidden lg:inline">Geographically informed 3D campus with simulated parking information. Orbit, zoom and focus on any landmark.</span>
           </p>
         </div>
 
