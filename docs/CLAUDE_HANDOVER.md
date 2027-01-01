@@ -90,10 +90,11 @@ Parking data reaches the screens through `src/hooks/useParkingData.ts`. The land
 | `public/images/landing/` (0.9 MB), `app/` (2.2 MB), `campus/` (4.7 MB) | WebP artwork made for this project |
 | `public/models/`, `public/textures/` | Empty, for Phase 7 |
 | `src/data/demo/geometry/`, `src/campus/data/geometry/` | Positions exported with the artwork. Keep them in step with the pictures |
-| `tools/illustrations/` | Blender Python source of the artwork. Not needed to build |
+| `tools/campus/` | Builds the shared campus file and renders every campus picture from the 3D scene |
+| `tools/illustrations/` | Blender source of the phone, pins, clouds and pictograms, and of the superseded fictional campus. Not needed to build |
 | `docs/design-references/` | Approved reference images |
 
-The rendered PNG originals of the campus stills are not in the repository. Rendering them again takes about 50 minutes.
+The campus pictures come from `tools/campus/render.mjs`. Rendering them all takes about 20 minutes.
 
 ## 9. Limitations and known issues
 
@@ -182,5 +183,5 @@ Then open a pull request from `design-refinement` to `main`, review it and merge
 - Do not push, merge or deploy without the owner's approval.
 - Work one stage at a time, and stop for approval.
 - Do not redesign the approved screens. Do not replace detailed artwork with simple shapes.
-- Label parking data as simulated and the campus as conceptual until that changes.
+- Label parking data as simulated and the campus as geographically informed, stylised and illustrative.
 - Never present a possible benefit as a measured result, or a bay choice as a reservation.

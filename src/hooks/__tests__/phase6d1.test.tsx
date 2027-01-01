@@ -10,7 +10,7 @@ import { useSimulationStore } from '../../simulation/useSimulationStore'
 import { useParkSyncStore } from '../../stores/useParkSyncStore'
 import { useNotificationStore } from '../../stores/useNotificationStore'
 import { useParkingArrivalStore } from '../../stores/useParkingArrivalStore'
-import { useRecommendations } from '../useParkingData'
+import { nearbyAreas, useRecommendations } from '../useParkingData'
 import { recommendBay } from '../../simulation/recommendation'
 import { projectAreas } from '../../simulation/selectors'
 
@@ -140,7 +140,7 @@ describe('unified engine surfaces (§2)', () => {
 
   it('no eligible facility yields the honest empty state (recommended null)', () => {
     act(() => {
-      for (const id of ['demo-faculty-a', 'demo-um-central', 'demo-moto-fsktm']) {
+      for (const id of nearbyAreas.fsktm!) {
         if (useSimulationStore.getState().areas.find((a) => a.id === id)!.status !== 'unverified') simApply('sensor-offline', id)
       }
     })

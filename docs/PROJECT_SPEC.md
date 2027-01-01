@@ -52,7 +52,7 @@ The attached logo and design board are the master visual references. The logo is
 Modular structure separating pages, 3D campus modules, showcase modules, simulation logic, geographical data and shared state:
 
 - `src/app` — pages + reusable UI library (listed in `DESIGN.md`, section 11)
-- `src/campus` — campus scene, viewport, layers and panels (conceptual stills until Part 7)
+- `src/campus` — light UM campus: shared places and routes, pictures of the 3D campus, layers and panels
 - `src/showcase` — Director Mode scenarios, playback, overlays and phone (preview until Part 8)
 - `src/simulation` — occupancy/sensor engine (created in Part 6B)
 - `src/stores` — Zustand; single shared store across all experiences; only user preferences persisted to LocalStorage
@@ -79,7 +79,7 @@ Zustand store holds: selected user role, vehicle type, destination, parking zone
 
 6A foundation → 6A.1 initial visual refinement → 6A.2a to 6A.2d visual design and Claude handover → GitHub review and merge (PR #1, merged) → 6B.0 verification → 6B.1 simulation foundation → 6B.1a corrective review and audit corrections → 6B.2 dynamic simulation engine and scheduling → 6B.3 shared data integration → 6B.4 Director Mode integration → 6C functional parking application integration → 6D recommendations and predictions → 7A accurate UM geographical foundation → 7B recognisable UM 3D modelling → 7C interactive campus and navigation → 8A IoT sensor simulations → 8B extravagant cinematic simulations → 8C accurate campus asset replacement → 9 testing and deployment → 10 presentation production.
 
-**Since ILMUcode (2027-01-01):** C1 technical stabilisation → C2 architecture and environment → C3 cinematic production → C4 final refinement and production readiness (awaiting final approval). The 3D campus is geographically informed: mapped outlines, illustrative heights, façades and planting. The main showcase is Director Mode scenario 8, `cinema`.
+**Since ILMUcode (2027-01-01):** C1 technical stabilisation → C2 architecture and environment → C3 cinematic production → C4 final refinement and production readiness → C4.2a one UM campus on every page (awaiting acceptance). The 3D campus is geographically informed: mapped outlines, illustrative heights, façades and planting. The main showcase is Director Mode scenario 8, `cinema`.
 
 ## 9. Constraints
 

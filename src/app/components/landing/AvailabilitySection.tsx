@@ -11,6 +11,7 @@ import { MapPin } from '../MapPin'
 import { ParkingBadge } from '../ParkingBadge'
 import { availabilityStyle } from '../parking/availabilityStyle'
 import { Reveal } from '../Reveal'
+import { COURT_BAY } from './heroGeometry'
 
 const level = (zone: ParkingZone) => availabilityStyle[availabilityLevel(zone)]
 
@@ -36,10 +37,10 @@ export function AvailabilitySection() {
             width={1700}
             height={1180}
             loading="lazy"
-            alt="Miniature car park where one free bay glows blue and a route line leads a white car to it."
+            alt="Miniature of Faculty zone A, the car park beside FSKTM, with parked cars, marked bays and trees. The cars are simulated."
             className="h-auto w-full drop-shadow-[0_34px_36px_rgb(74_112_178/0.24)]"
           />
-          <MapPin kind="parking" x={52.5} y={62} width={9} offset={1} />
+          <MapPin kind="parking" {...COURT_BAY} width={9} offset={1} />
           </div>
           <div className="ps-float relative z-10 mx-auto -mt-10 w-fit sm:absolute sm:right-[3%] sm:bottom-[5%] sm:mt-0 lg:max-xl:bottom-[-30%]">
             <GlassPanel className="w-72 p-5 sm:p-6" aria-live="polite">
@@ -116,7 +117,7 @@ export function AvailabilitySection() {
             })}
           </div>
           <p className="mt-4 text-sm text-ink-muted">
-            Zone names and numbers are placeholders for demonstration only.
+            Zone names and numbers are simulated for demonstration, not official UM data.
           </p>
           <ButtonLink to="/app" size="md" arrow className="mt-7">
             Open the parking app

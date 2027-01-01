@@ -4,7 +4,12 @@ Source for the 3D artwork in `public/images/landing/`, `public/images/app/` and 
 in Python and rendered with Blender Cycles. The website does not need any of
 this to build or run.
 
-The scenes are conceptual. They do not show verified Universiti Malaya geography.
+**Superseded in part (C4.2a).** The website no longer shows the fictional campus of `scenes.py`, `campus_map.py`,
+`campus_views.py` and the area and navigation scenes of `app_scenes.py`. Campus pictures now come from the 3D UM
+campus, see `tools/campus/`. Still in use: pins, clouds, the phone frame, cars from above, the role and vehicle icons and
+the state pictures, none of which shows a campus building.
+
+Do not run `export.py`, `export_app.py` or `export_views.py` over `public/`: they would bring the old pictures back.
 
 ```bash
 pip install bpy numpy pillow            # Blender 5.3, needs Python 3.13

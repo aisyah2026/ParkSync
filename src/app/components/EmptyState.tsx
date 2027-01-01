@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-export type StateIllustration = 'arrival' | 'empty' | 'error' | 'full' | 'location' | 'unverified'
+export type StateIllustration = 'empty' | 'error' | 'full' | 'location' | 'unverified'
 
 interface EmptyStateProps {
   title: string

@@ -1,3 +1,4 @@
+import { detourTo, driveOf, walkOf } from '../../campus/data/scene'
 import type { AreaChange, Scenario } from '../types'
 import { journeyCinemaScenario } from './journeyCinema'
 
@@ -8,6 +9,10 @@ const crowd = (share: number, except: Record<string, AreaChange> = {}): Record<s
   'demo-moto-central': { share: share - 0.06 }, 'demo-moto-fsktm': { share }, 'demo-moto-north': { share: share - 0.1 },
   ...except,
 })
+
+/** Trip figures after a change of plan: the drive starts where the driver heard that Faculty zone A is full. */
+const trip = (areaId: string, route = areaId) => { const metres = driveOf(route)!.metres; return { walkMetres: walkOf('fsktm', areaId)!.metres, driveMetres: metres, driveMinutes: Math.round(metres / 400) + 1 } }
+const detourTrips = { 'demo-faculty-a': trip('demo-faculty-a'), 'demo-kk10': trip('demo-kk10', detourTo('demo-kk10')), 'demo-um-central': trip('demo-um-central') }
 
 const driver = { role: 'student', vehicle: 'car' } as const
 
@@ -38,22 +43,22 @@ export const scenarios: Scenario[] = [
   },
   {
     id: 'full', number: 3, name: 'Parking full', summary: 'An area fills up on the way there, and the driver picks an alternative.',
-    seconds: 40, clock: 545, traffic: 0.6, destinationId: 'fsktm', areaId: 'demo-faculty-a', alternativeId: 'demo-um-central', thumb: 'area-faculty-a', ...driver,
+    seconds: 40, clock: 545, traffic: 0.6, destinationId: 'fsktm', areaId: 'demo-faculty-a', alternativeId: 'demo-kk10', trips: detourTrips, thumb: 'area-faculty-a', ...driver,
     scenes: [
-      { at: 0, title: 'On the way', caption: 'The driver is heading for Faculty zone A.', shot: { preset: 'street' }, areaId: 'demo-faculty-a', route: { kind: 'driving', areaId: 'demo-faculty-a' }, changes: { 'demo-faculty-a': { occupied: 77 } }, phone: 'navigate' },
+      { at: 0, title: 'On the way', caption: 'The driver is heading for Faculty zone A.', shot: { preset: 'street' }, areaId: 'demo-faculty-a', route: { kind: 'driving', areaId: 'demo-faculty-a', from: 0.66, to: 0.72 }, changes: { 'demo-faculty-a': { occupied: 77 } }, phone: 'navigate' },
       { at: 8, title: 'The last space goes', caption: 'Another car takes it. Faculty zone A is now full.', shot: { preset: 'area', target: 'demo-faculty-a' }, areaId: 'demo-faculty-a', changes: { 'demo-faculty-a': 'full' }, event: { kind: 'parking', text: 'Faculty zone A is full' }, phone: 'full' },
-      { at: 18, title: 'Other areas with space', caption: 'ParkSync shows verified alternatives. It never switches for the driver.', shot: { preset: 'aerial' }, areaId: 'demo-um-central', event: { kind: 'driver', text: 'Alternatives are offered' }, phone: 'full', pillar: 'human' },
-      { at: 29, title: 'The driver decides', caption: 'They choose UM Central lot, and the route follows their choice.', shot: { preset: 'aerial' }, areaId: 'demo-um-central', route: { kind: 'driving', areaId: 'demo-um-central', from: 0.42, to: 1 }, event: { kind: 'driver', text: 'Driver chose UM Central lot' }, phone: 'navigate', pillar: 'human' },
+      { at: 18, title: 'Other areas with space', caption: 'ParkSync shows verified alternatives. It never switches for the driver.', shot: { preset: 'aerial' }, areaId: 'demo-kk10', event: { kind: 'driver', text: 'Alternatives are offered' }, phone: 'full', pillar: 'human' },
+      { at: 29, title: 'The driver decides', caption: 'They choose KK10 parking, and the route follows their choice.', shot: { preset: 'aerial' }, areaId: 'demo-kk10', route: { kind: 'driving', areaId: 'demo-kk10', from: 0, to: 1, detour: true }, event: { kind: 'driver', text: 'Driver chose KK10 parking' }, phone: 'navigate', pillar: 'human' },
     ],
   },
   {
     id: 'sensor', number: 4, name: 'Sensor failure', summary: 'Readings stop, checked options appear, and the area returns once its sensors report again.',
-    seconds: 48, clock: 640, traffic: 0.45, destinationId: 'fsktm', areaId: 'demo-faculty-a', alternativeId: 'demo-um-central', thumb: 'sensor', ...driver,
+    seconds: 48, clock: 640, traffic: 0.45, destinationId: 'fsktm', areaId: 'demo-faculty-a', alternativeId: 'demo-kk10', thumb: 'sensor', ...driver,
     scenes: [
       { at: 0, title: 'Readings arrive as normal', caption: 'Each bay has a sensor that reports whether it is taken.', shot: { preset: 'sensor' }, areaId: 'demo-faculty-a', detection: 'free', phone: 'recommendation' },
       { at: 8, title: 'The sensors go silent', caption: 'Faculty zone A stops sending readings.', shot: { preset: 'bay' }, areaId: 'demo-faculty-a', detection: 'offline', changes: { 'demo-faculty-a': 'unverified' }, event: { kind: 'sensor', text: 'Faculty zone A lost connection' }, phone: 'unverified' },
       { at: 17, title: 'Marked as not verified', caption: 'ParkSync shows a question mark. It never presents an old count as free space.', shot: { preset: 'area', target: 'demo-faculty-a' }, areaId: 'demo-faculty-a', event: { kind: 'data', text: 'Availability marked as not verified' }, phone: 'unverified', pillar: 'resilience' },
-      { at: 27, title: 'Verified options instead', caption: 'Areas that still report are offered, and the driver chooses.', shot: { preset: 'aerial' }, areaId: 'demo-um-central', event: { kind: 'driver', text: 'Verified alternatives are offered' }, phone: 'unverified', pillar: 'resilience' },
+      { at: 27, title: 'Verified options instead', caption: 'Areas that still report are offered, and the driver chooses.', shot: { preset: 'aerial' }, areaId: 'demo-kk10', event: { kind: 'driver', text: 'Verified alternatives are offered' }, phone: 'unverified', pillar: 'resilience' },
       { at: 38, title: 'The sensors report again', caption: 'A new reading confirms the count, so Faculty zone A can be recommended once more.', shot: { preset: 'sensor' }, areaId: 'demo-faculty-a', detection: 'free', changes: { 'demo-faculty-a': 'recovered' }, event: { kind: 'sensor', text: 'Faculty zone A is verified again' }, phone: 'recommendation', pillar: 'resilience' },
     ],
   },
@@ -84,9 +89,9 @@ export const scenarios: Scenario[] = [
   },
   {
     id: 'compare', number: 7, name: 'Before and after', summary: 'The same trip, searching by eye and guided by ParkSync.',
-    seconds: 40, clock: 545, traffic: 0.6, destinationId: 'fsktm', areaId: 'demo-um-central', thumb: 'aerial', ...driver,
+    seconds: 40, clock: 545, traffic: 0.6, destinationId: 'fsktm', areaId: 'demo-kk10', thumb: 'aerial', ...driver,
     scenes: [
-      { at: 0, title: 'Two drivers, one destination', caption: 'Both leave the entrance together. Only one knows where the free spaces are.', shot: { preset: 'aerial' }, changes: { 'demo-faculty-a': 'full', 'demo-chancellery-court': 'full' } },
+      { at: 0, title: 'Two drivers, one destination', caption: 'Both set off from the same road. Only one knows where the free spaces are.', shot: { preset: 'aerial' }, changes: { 'demo-faculty-a': 'full', 'demo-dtc-loop': 'full' } },
       { at: 12, title: 'Searching and guided', caption: 'One driver checks area after area. The other goes straight to a space.', shot: { preset: 'aerial' }, event: { kind: 'driver', text: 'Guided driver has parked' } },
       { at: 28, title: 'What could change', caption: 'Less uncertainty for the driver, and potentially less driving.', shot: { preset: 'aerial' }, event: { kind: 'driver', text: 'Searching driver has parked' }, pillar: 'sustainability' },
     ],
@@ -94,7 +99,9 @@ export const scenarios: Scenario[] = [
   journeyCinemaScenario,
 ]
 
-export const findScenario = (id: string | null) => scenarios.find((item) => item.id === id) ?? scenarios[0]!
+/** What a fresh visit to Director Mode opens with. */
+export const DEFAULT_SCENARIO = 'cinema'
+export const findScenario = (id: string | null) => scenarios.find((item) => item.id === (id ?? DEFAULT_SCENARIO)) ?? scenarios.find((item) => item.id === DEFAULT_SCENARIO)!
 
 /** Six steps of the proposed information flow. */
 export const flowStages = [

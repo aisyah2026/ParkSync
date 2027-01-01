@@ -15,8 +15,8 @@ interface TrafficLayerProps {
 }
 
 /**
- * Preview of moving vehicles. Each one loops along a street on its own; they
- * do not park, queue or change any parking figure. Phase 8 replaces this layer.
+ * Preview of moving vehicles. Each one loops along a street on its own. They
+ * do not park, queue or change any parking figure.
  */
 export function TrafficLayer({ scene, view, clock, density }: TrafficLayerProps) {
   const nodes = useRef<(SVGImageElement | null)[]>([])
@@ -28,9 +28,9 @@ export function TrafficLayer({ scene, view, clock, density }: TrafficLayerProps)
       let along = ((i * 0.618034) % 1) * total
       let street = 0
       while (along > streets[street]!.length) { along -= streets[street]!.length; street += 1 }
-      return { street, along, way: i % 2 ? 1 : -1, pace: 1.15 + ((i * 7) % 5) * 0.09, colour: colours[i % colours.length]! }
+      return { street, along, way: i % 2 || scene.oneWay[street] ? 1 : -1, pace: 1.15 + ((i * 7) % 5) * 0.09, colour: colours[i % colours.length]! }
     })
-  }, [streets])
+  }, [scene, streets])
   const count = Math.round(MOST * density)
 
   useEffect(() => {
@@ -45,7 +45,7 @@ export function TrafficLayer({ scene, view, clock, density }: TrafficLayerProps)
         const car = cars[i]!
         const street = streets[car.street]!
         if (!node) continue
-        const travelled = (car.along + drawn * car.pace) % street.length
+        const travelled = (car.along + drawn * car.pace * view.symbol * 0.6) % street.length
         const { point, dx, dy, key } = street.at(car.way > 0 ? travelled : street.length - travelled)
         const matrix = view.hidden.has(key) ? null : vehicleMatrix(view, point, dx * car.way, dy * car.way)
         node.style.opacity = matrix ? '1' : '0'

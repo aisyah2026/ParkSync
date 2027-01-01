@@ -19,10 +19,10 @@ As of Part 6A.2d. The last column is the approved phase that resolves the item.
 
 | Limitation | Phase |
 | --- | --- |
-| All areas, capacities, permissions and counts are invented | 6B, 7A |
+| All capacities, permissions and counts are simulated, and ten of the thirteen outlines are illustrative | 6B, 7A |
 | The clock is fixed at 10:20 AM in the application and campus | 6B |
 | The landing page reads its figures directly from `demoZones.ts` | 6B |
-| Results follow the deterministic recommendation engine (50/50 walk vs availability, Phase 6D). Distance ranks still come from the concept map | Done (6D); richer scoring is out of scope |
+| Results follow the deterministic recommendation engine (50/50 walk vs availability, Phase 6D). Distances come from the illustrative routes on mapped paths (C4.2a) | Done (6D); richer scoring is out of scope |
 | Typical-day chart is a synthetic curve; the arrival-time forecast is a live transparent extrapolation over the synthetic demand shape (6D) | Done (6D); calibrated models need real data |
 | Full and not-verified notices are raised by the live simulation watcher (Phase 6C); the flask button now demonstrates interface states only | Done (6C) |
 
@@ -30,7 +30,7 @@ As of Part 6A.2d. The last column is the approved phase that resolves the item.
 
 | Limitation | Phase |
 | --- | --- |
-| The campus layout is conceptual and does not describe Universiti Malaya | 7A |
+| The campus is geographically informed, stylised and illustrative. It is not a survey of Universiti Malaya | Open |
 | Distances and times describe the drawing only | 7A, 7C |
 | Some walking lines cross a building or the pond | 7A, 7C |
 | Navigation moves with a "Next step" button. There is no positioning | 7C |
@@ -98,11 +98,14 @@ No open functional bug was found in the Part 6A.2d tests. Two known behaviours:
 - The vehicle road network has 47 separate groups after junction splitting. Routes use the largest group, which passes near all thirteen facilities (C1.1). Routing is illustrative, not GPS-verified navigation.
 - KK10 and FSKTM are reached on their mapped driveways, and the walk between them follows a mapped footpath (C4.3). The last metres inside a parking area are illustrative. The footpath network is incomplete.
 - Ten of the thirteen parking outlines are illustrative rectangles beside the nearest road, because only three are mapped. Their size does not describe a real capacity.
-- The driver app and 2D map keep the distances of the conceptual map, for example 60 m from Faculty zone A to FSKTM. The cinema scenario uses distances measured on the mapped campus.
+- Since C4.2a the driver app, the light campus view, Director Mode and the 3D campus share one set of routes and distances. Some areas have no mapped footpath to a landmark; the walk is then a straight line, marked as illustrative in the directions.
+- Director Mode scenarios 1 to 7 use still pictures of the 3D campus with live overlays. Cars, routes and sensors move on them, and the camera pans and zooms, but it cannot orbit. Parked cars in the close pictures do not follow every single count; Faculty zone A has a second picture for when it is full.
+- The pictures are rendered ahead of time. After a change to the campus they must be rendered again (`CAMPUS_3D_INTEGRATION.md`, section 2).
+- Bay plans are schematic. They belong to the right parking area, but their shape does not match the mapped outline.
 - The 3D architecture styles are recognisable stylisations, not survey-accurate models. Institutional sites render individual building footprints (never the site boundary as a building).
 - Parking markings in the 3D scene are decorative; only facility-level availability labels carry simulation state. Count-only facilities never gain invented bays.
 - IoT visuals (sensor ring, cloud node, data packets) are facility-level and illustrative; they correspond to the scenario's detections, not to real sensors, gateways or bays.
-- Director Mode: only the `cinema` scenario renders through the actual 3D renderer (preset `cinematic3d`); the seven original scenarios remain the approved 2D concept viewport by design. This is documented in CLAUDE_HANDOVER.md §11.
+- Director Mode: only the `cinema` scenario runs in the live 3D renderer. The other seven show pictures rendered from the same campus.
 - Parked cars are drawn in proportion to the simulated count (C2.1). Where fewer places are drawn than the total, one car stands for more than one vehicle. The label shows the exact count.
 - Trees, road markings, window spacing and small roof parts are illustrative (C2). Storeys follow the source where it reports them.
 - Buildings follow the project owner's reference photos in a simplified form, on mapped footprints. PPUM combines three blocks from the photos on one mapped outline, and signs carry no lettering.
@@ -116,8 +119,9 @@ No open functional bug was found in the Part 6A.2d tests. Two known behaviours:
 - The owner supplied reference photos for the landmarks on 2027-01-01. They guide the models but are not in the repository. A ground layout of the UM Central shelters is still missing.
 - The surrounding buildings, woods and pitches use mapped or machine-detected outlines (OpenStreetMap, Google and Microsoft through Overture Maps). Their heights, colours, windows and roofs are illustrative, and some outlines may be out of date (C4.2).
 - The ground is flat. The real campus has hills, so slopes, bridges and retaining walls are missing.
-- The live phone map and distances appear in the cinema scenario. The navigation screens of the driver app show two example steps with fixed pictures, because there is no positioning. Their metres are shares of the trip distance on the conceptual map, so they agree with the trip summary, and a note on the screen says that they are not GPS (C4.1a).
+- The phone in the cinema scenario has a live map. The navigation screens of the driver app show a picture of each turn of the chosen route, one step at a time. There is no positioning, so "next step" is a button, and a note says that this is not GPS.
 - Walking times, arrival times and distances are illustrative, also where they are measured on the mapped network.
-- Real-time speed has not been measured on a computer with a graphics card. Without one, Chromium drew about one picture a second (C4.5). Below 24 pictures a second the 3D view lowers its resolution and then simplifies the trees and drops their cast shadows (`QualityGuard`). It does not switch back until the view is opened again.
-- The layer switches of the campus page apply to the 2D campus only, so their button is hidden in 3D (C4.1a).
+- Real-time speed: the owner played the cinema scenario of C4.1a to the end on a Windows laptop. A screen recording showed about 21 different pictures a second in a 12-second sample. C4.2a has not been measured there. Without one, Chromium drew about one picture a second (C4.5). Below 24 pictures a second the 3D view lowers its resolution and then simplifies the trees and drops their cast shadows (`QualityGuard`). It does not switch back until the view is opened again.
+- The layer switches of the campus page apply to the light view only, so their button is hidden in 3D (C4.1a).
+- The campus page opens in 3D only when the browser reports a graphics card. Otherwise it opens the light view, and the 3D button still works. `?scene=3d` or `?scene=light` in the address decides directly.
 - The campus demo journey parks one car for each page load. A repeated run shows the same story without a second change in the count.

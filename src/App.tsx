@@ -25,6 +25,9 @@ const DirectorPage = lazy(() => import('./app/pages/DirectorPage').then((page) =
 // Development builds only.
 const GeographyPreview = import.meta.env.DEV ? lazy(() => import('./geography/GeographyPreview').then((page) => ({ default: page.GeographyPreview }))) : null
 
+// Draws the still pictures of the campus for tools/campus/render.mjs. Development builds only.
+const CampusStill = import.meta.env.DEV ? lazy(() => import('./geography/CampusStill').then((page) => ({ default: page.CampusStill }))) : null
+
 /** A page that is downloaded on its own, with its own waiting and error screens. */
 const onDemand = (page: ReactNode, label: string) => (
   <ErrorBoundary backTo="/" backLabel="Back to home" description="ParkSync could not load this page. Check your connection, then try again.">
@@ -60,6 +63,7 @@ export default function App() {
         <Route path="/campus" element={onDemand(<CampusPage />, 'Loading the campus…')} />
         <Route path="/showcase" element={onDemand(<DirectorPage />, 'Loading Director Mode…')} />
         {GeographyPreview && <Route path="/dev/geography" element={onDemand(<GeographyPreview />, 'Loading the geographical preview…')} />}
+        {CampusStill && <Route path="/dev/still" element={onDemand(<CampusStill />, 'Loading…')} />}
         {/* Vercel serves index.html on unknown paths; redirect legacy/hash-style paths home. */}
         <Route path="/index.html" element={<Navigate to="/" replace />} />
         <Route path="*" element={<NotFoundPage />} />

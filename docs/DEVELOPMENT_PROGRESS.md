@@ -158,7 +158,7 @@ Temporary behaviour, to be replaced later:
 | Results order, set by hand. Only role and vehicle filtering is real | `src/data/demo/nearby.ts` | 6D |
 | Prediction figures, fixed for each area | `src/data/demo/predictions.ts` | 6D |
 | Bay layouts | `src/data/demo/bayLayouts.ts` | 7A |
-| Map picture, marker positions and routes | `src/data/demo/conceptMap.ts`, `geometry/` | 7A to 7C |
+| Map picture, marker positions and routes | `src/data/demo/campusMap.ts`, `geometry/` | 7A to 7C |
 | Navigation steps, moved with a "Next step" button | `src/data/demo/navigation.ts` | 6D, 7C |
 | Demo clock, fixed at 10:20 AM | `DEMO_NOW` in `src/hooks/useParkingData.ts` | 6B |
 | Design preview menu (flask button) | `src/stores/useDesignPreviewStore.ts`, `PreviewMenu.tsx` | 6B, 8A |
@@ -318,7 +318,7 @@ Recorded at the time of Part 6A. The temporary mark and the placeholder graphic 
 - [x] Scenario 4 ends with the sensors reconnecting.
 - [x] C4.5: checks in `src/showcase/__tests__/c4-journey.test.ts`, and browser checks of the app, the campus and all eight scenarios. Results are in the completion report, which is kept outside the repository.
 
-## C4.1a — final corrections and release readiness (2027-01-01, awaiting final approval)
+## C4.1a — final corrections and release readiness (2027-01-01, tested by the owner on Windows)
 
 - [x] Baseline `b3ced0b` kept as the branch `claude/project-thread-bt2vev-c4-backup`.
 - [x] Campus page: the view switch fits the room beside the panel in four sizes (`ViewDock`), so no button is covered at 1920, 1440, 1280, 1024, 820 and 390 pixels. On phones the 3D buttons no longer lie under the view switch.
@@ -328,3 +328,16 @@ Recorded at the time of Part 6A. The temporary mark and the placeholder graphic 
 - [x] Map credit with links on the campus page at every screen size.
 - [x] Node.js pinned to 22.x in `package.json`, because the earlier range let Vercel choose a newer version.
 - [x] Checks in `c41a-demo-journey.test.ts`, `c41a-navigation.test.ts` and `c41a-campus-controls.test.tsx`.
+
+## C4.2a — one UM campus everywhere (2027-01-02, awaiting acceptance)
+
+- [x] Baseline `eabcb02` kept as the branch `claude/project-thread-bt2vev-c41a-backup`.
+- [x] Windows fix: `Surroundings.tsx` renamed `CampusSurroundings.tsx`, with a check for such pairs (`src/__tests__/module-names.test.ts`).
+- [x] One source: `campusAtlas.ts` derives places, outlines, routes and distances for every light screen from the 3D campus. The fictional campus (`conceptMap.ts`, hand-drawn routes, Blender stills) is gone.
+- [x] About 110 pictures rendered from the 3D campus, each with its camera, so markers and routes fit (`tools/campus/`).
+- [x] Driver app: UM map, pictures of each area and landmark, directions with a picture of every turn of the chosen route, and the same distances on every screen. A link opens the chosen area on the Interactive Campus.
+- [x] Parking without a chosen bay now takes the first free suitable bay and names it. Before, it failed with "no simulation record for bay (none)". A chosen bay is never swapped.
+- [x] Interactive Campus opens in 3D with a graphics card, with a "Light view" button. Bay, Route, Street and Aerial have their own 3D views, and parking areas can be selected in the scene.
+- [x] Landing page artwork rendered from the UM campus, with the same layout and copy.
+- [x] All eight Director scenarios on the UM campus. Cinematic 3D journey opens first. Parking full, Sensor failure and Before and after now use KK10 as the other area.
+- [x] Checks in `c42a-unified-campus.test.ts`, `c42a-journey.test.tsx` and `module-names.test.ts`.

@@ -27,7 +27,7 @@ const dotGeometry = () => (dot ??= new THREE.CircleGeometry(0.52, 14).rotateX(-M
 /** A map pin whose point stands on the ground. */
 const pinGeometry = () => (pin ??= new THREE.LatheGeometry([[0, 0], [0.35, 0.9], [1.05, 2.3], [1.5, 3.3], [1.62, 4], [1.45, 4.8], [0.95, 5.4], [0, 5.65]].map(([x, y]) => new THREE.Vector2(x, y)), 28))
 
-function Line({ points, share, width, y, colour, opacity }: { points: GroundPoint[]; share: number; width: number; y: number; colour: string; opacity: number }) {
+function Line({ points, share, width, y, colour, opacity, order = 3 }: { order?: number; points: GroundPoint[]; share: number; width: number; y: number; colour: string; opacity: number }) {
   const geometry = useMemo(() => new GroundMesh().ribbon(points, width, y, false).build(), [points, width, y])
   useEffect(() => () => geometry.dispose(), [geometry])
   useEffect(() => {
@@ -35,10 +35,10 @@ function Line({ points, share, width, y, colour, opacity }: { points: GroundPoin
     const passed = Math.min(pieces, Math.floor(pieces * share))
     geometry.setDrawRange(passed * 6, (pieces - passed) * 6)
   }, [geometry, points, share])
-  return <mesh geometry={geometry} renderOrder={3}><meshBasicMaterial color={colour} transparent opacity={opacity} depthWrite={false} /></mesh>
+  return <mesh geometry={geometry} renderOrder={order}><meshBasicMaterial color={colour} transparent opacity={opacity} depthWrite={false} /></mesh>
 }
 
-export function RouteLine({ leg, share, kind, time }: { leg: JourneyLeg; share: number; kind: 'driving' | 'walking'; time: number | null }) {
+export function RouteLine({ leg, share, kind, time, afar = false }: { /** The whole trip is seen from high above, so the line is drawn much wider. */ afar?: boolean; leg: JourneyLeg; share: number; kind: 'driving' | 'walking'; time: number | null }) {
   const path = useMemo(() => (kind === 'driving' ? drivenPath(leg) : leg.path), [leg, kind])
   const points = useMemo(() => evenPoints(path, 2), [path])
   const marks = useRef<THREE.InstancedMesh>(null)
@@ -76,6 +76,8 @@ export function RouteLine({ leg, share, kind, time }: { leg: JourneyLeg; share: 
       {driving && <Line points={points} share={share} width={2.5} y={Y} colour="#ffffff" opacity={0.92} />}
       {driving && <Line points={points} share={share} width={1.75} y={Y + 0.05} colour={COLOUR.driving} opacity={1} />}
       {driving && <group ref={wide} visible={false}><Line points={points} share={share} width={5.6} y={Y + 0.02} colour="#ffffff" opacity={0.9} /><Line points={points} share={share} width={4} y={Y + 0.07} colour={COLOUR.driving} opacity={1} /></group>}
+      {afar && <Line points={points} share={share} width={driving ? 17 : 11} order={5} y={Y + 0.3} colour="#ffffff" opacity={0.92} />}
+      {afar && <Line points={points} share={share} width={driving ? 11 : 7} order={6} y={Y + 0.6} colour={COLOUR[kind]} opacity={1} />}
       <instancedMesh ref={marks} args={[driving ? arrowGeometry() : dotGeometry(), undefined, ARROWS]} frustumCulled={false} renderOrder={4}>
         <meshBasicMaterial color={driving ? '#ffffff' : COLOUR.walking} depthWrite={false} transparent />
       </instancedMesh>

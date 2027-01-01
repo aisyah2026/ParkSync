@@ -56,6 +56,13 @@ Options marked `simulated` in `overlayOptions.ts` force the notice to stay visib
 
 **Proposed for Phase 8, not built: a pure cinematic preset.** A preset is a value of type `OverlaySet`, and `setOverlays()` already accepts a whole set. A preset would switch off every overlay in one step and offer to restore the previous set. If moving vehicles or occupancy then come from the simulation, decide first how the recording discloses that, for example with a title card or an end card.
 
+## 3a. One campus since C4.2a
+
+- A fresh visit opens `cinema` (`DEFAULT_SCENARIO`). `?scenario=<id>` and an earlier choice win.
+- Scenarios 1 to 7 use pictures of the 3D campus through `shotView()`, with overlays from `campusScene`. Distances come from `driveOf()` and `walkOf()`, or from `Scenario.trips` after a change of plan.
+- `route.detour` starts a drive where the driver heard that Faculty zone A is full (`DETOUR_AT` in `campusAtlas.ts`).
+- Before and after draws both trips on the same mapped roads. The searching driver tries DTC loop and Faculty zone A before KK10. The stops are staged, so the distances are an example and not a measured saving.
+
 ## 4. Connecting the simulation
 
 - Turn `Scene.changes` into timed engine events, and `Scene.event` into the engine's own event list. Captions, shots and phone screens stay in the scenario.

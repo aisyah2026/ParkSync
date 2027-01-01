@@ -96,9 +96,16 @@ export const useParkingArrivalStore = create<ParkingArrivalStore>()((set, get) =
       }
     }
 
-    // Bay-level areas confirm into a specific bay (no silent substitution);
+    // Bay-level areas confirm into a specific bay. A chosen bay is never swapped;
     // count-only facilities confirm into the aggregate.
-    const resolvedBay = area.layout ? (bayId ?? null) : null
+    // Without a chosen bay, the driver takes the first free one that suits them,
+    // and the result names it. Nobody chose, so nothing is substituted.
+    const role = useParkSyncStore.getState().userRole
+    const resolvedBay = !area.layout ? null : bayId ?? area.layout.sections.flatMap((s) => s.rows.flat()).find((b) => {
+      const simulated = state.bays[b.id]
+      return b.status === 'available' && simulated?.selectable && !simulated.hasVehicle && simulated.vehicleTypes.includes(vehicleType) && permits(b.permissions, role)
+    })?.id ?? null
+    if (area.layout && !resolvedBay) return { status: 'rejected', reason: 'full', advice: `${area.name} has no free bay for you right now.`, alternatives: ['Choose another area with space'] }
     const outcome = sim.applyEvent({
       requestId: `park-${key}`,
       type: 'arrival',

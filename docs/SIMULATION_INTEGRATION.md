@@ -228,3 +228,7 @@ Rules the interface already keeps and the engine must not break: an unverified a
 - **Phone overlay.** Leaving `ParkingScenarioContext` in place beside a live engine gives the phone a second truth.
 - **Saving.** Do not save engine state under `parksync-preferences`.
 - **Redraws.** `useParkingAreas()` returns every area. Update it a few times a second at most, and select narrowly.
+
+## 9. Arrival without a chosen bay (C4.2a)
+
+`useParkingArrivalStore.confirmArrival()` with no bay in an area with bays takes the first free bay that suits the role and vehicle, and returns its id, so the parked screen names it. A chosen bay is never replaced: if it is taken, the arrival is rejected and the driver chooses again. Changing the campus picture or opening another page never touches the simulation store.

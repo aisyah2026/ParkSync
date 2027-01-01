@@ -1,5 +1,6 @@
 import { archBearing } from './architecture'
-import { buildingMeshSpecs, groundExtent, landmarkMarkerSpecs, parkingMeshSpecs, UM_CENTRAL_HUB } from './scene3d'
+import { buildingMeshSpecs, landmarkMarkerSpecs, parkingMeshSpecs, UM_CENTRAL_HUB } from './scene3d'
+import { driveFrom, JOURNEY_START, pointAt } from './demoVehicle'
 import { evenPoints } from './groundShapes'
 import { grown, outward } from './solidMesh'
 import { clearBearing, DEFAULT_BEARING } from './viewBearing'
@@ -82,10 +83,34 @@ function findView(id: string): StillView | null {
 /** The part of campus where the story of Director Mode happens. */
 export const storyView = (): StillView => ({ look: centroid(landmarkMarkerSpecs().filter((m) => STORY_LANDMARKS.includes(m.id)).map((m) => m.world)), distance: 900, bearing: DEFAULT_BEARING })
 
-export function campusView(): StillView {
-  const extent = groundExtent()
-  return { look: { x: extent.centreX, z: extent.centreZ }, distance: 2300, bearing: DEFAULT_BEARING }
-}
+/** The whole campus. The map of the app and the light campus view look from the same side. */
+export const campusView = (): StillView => ({ look: { x: -50, z: -430 }, distance: 2280, bearing: -20 })
 
 /** Further apart than this, the picture cuts through a cloud veil instead of gliding. */
 export const GLIDE_REACH = 260
+
+/** One parking space and its neighbours. */
+export const closeView = (facilityId: string): StillView | null => { const view = bayView(facilityId); return view && { ...view, distance: 52 } }
+
+/** From lower down, over the middle of the campus. */
+export const skyView = (): StillView => ({ ...campusView(), look: { x: -230, z: -420 }, distance: 1350, bearing: 18 })
+
+/** On the road to FSKTM, behind the traffic. */
+export function roadView(): StillView | null {
+  const leg = driveFrom(JOURNEY_START, 'demo-faculty-a')
+  if (!leg) return null
+  const at = pointAt(leg.path, 900 / leg.lengthM)
+  const back = pointAt(leg.path, 860 / leg.lengthM)
+  return { look: { x: at.x, z: at.z }, distance: 78, bearing: (Math.atan2(back.z - at.z, back.x - at.x) * 180) / Math.PI }
+}
+
+/** A whole trip in one picture. */
+export function routeView(path: { x: number; z: number }[]): StillView {
+  const [xs, zs] = [path.map((p) => p.x), path.map((p) => p.z)]
+  const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)]
+  const { bearing } = campusView()
+  const distance = Math.max(420, Math.hypot(x1 - x0, z1 - z0) * 1.75)
+  // A little to the right in the picture, because the panel stands on the left.
+  const [aside, angle] = [distance * 0.09, (bearing * Math.PI) / 180]
+  return { look: { x: (x0 + x1) / 2 - Math.sin(angle) * aside, z: (z0 + z1) / 2 + Math.cos(angle) * aside }, distance, bearing }
+}

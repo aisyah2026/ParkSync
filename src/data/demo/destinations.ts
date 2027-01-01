@@ -1,8 +1,8 @@
 import type { CampusDestination } from '../../types/parkingView'
 
-/** The nine planned destinations. Names are real; positions on the map are not. */
+/** The nine planned destinations. Names and positions are real. */
 export const destinations: CampusDestination[] = [
-  { id: 'chancellery', name: 'UM Chancellery', shortName: 'Chancellery', category: 'Administration', keywords: ['canseleri', 'admin', 'clock tower'] },
+  { id: 'chancellery', name: 'UM Chancellery', shortName: 'Chancellery', category: 'Administration', keywords: ['canseleri', 'admin'] },
   { id: 'dtc', name: 'Dewan Tunku Canselor', shortName: 'DTC', category: 'Hall', keywords: ['dtc', 'hall', 'convocation'] },
   { id: 'umcentral', name: 'UM Central', shortName: 'UM Central', category: 'Student hub', keywords: ['central', 'student', 'food'] },
   { id: 'fsktm', name: 'Faculty of Computer Science and Information Technology', shortName: 'FSKTM', category: 'Faculty', keywords: ['fsktm', 'fcsit', 'computer', 'it'] },
@@ -22,3 +22,8 @@ export function searchDestinations(query: string) {
     [item.name, item.shortName, item.category, ...item.keywords].some((term) => term.toLowerCase().includes(text)),
   )
 }
+
+/** Miniature of a destination, rendered from the 3D campus. */
+export const destinationImage = (id: string) => ({
+  src: `/images/app/place-${id}.webp`, srcSet: `/images/app/place-${id}-560.webp 560w, /images/app/place-${id}.webp 1100w`, width: 1100, height: 777,
+})

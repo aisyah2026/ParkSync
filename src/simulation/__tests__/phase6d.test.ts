@@ -34,7 +34,7 @@ describe('recommendation engine — eligibility filtering (§3 Stage A)', () => 
   })
 
   it('excludes full facilities', () => {
-    const result = recommend(optionsFor('chancellery'), 'staff', 'car')
+    const result = recommend(optionsFor('law'), 'staff', 'car')
     expect(result.ranked.some((r) => r.option.area.id === 'demo-law')).toBe(false)
     expect(result.excluded.full).toBeGreaterThan(0)
   })

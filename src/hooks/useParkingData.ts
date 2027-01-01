@@ -1,6 +1,7 @@
 import { useContext, useMemo } from 'react'
 import { demoAreas } from '../data/demo/areas'
-import { conceptMap } from '../data/demo/conceptMap'
+import { driveOf, walkOf } from '../campus/data/scene'
+import { campusMap } from '../data/demo/campusMap'
 import { nearbyAreas } from '../data/demo/nearby'
 import { useParkSyncStore } from '../stores/useParkSyncStore'
 import { ParkingScenarioContext, type ScenarioTrips } from './ParkingScenarioContext'
@@ -80,7 +81,7 @@ export function useFeaturedTotalFree(): number {
   )
 }
 
-export const useCampusMapSource = () => conceptMap
+export const useCampusMapSource = () => campusMap
 
 /** Areas near each destination, in the order the screens show them. */
 export { nearbyAreas } from '../data/demo/nearby'
@@ -89,7 +90,7 @@ export { withOccupied, withPreview } from '../data/demo/areas'
 /** Destinations, their search, and the demonstration clock. */
 export { destinations, findDestination, searchDestinations } from '../data/demo/destinations'
 export { DEMO_NOW } from '../data/demo/predictions'
-export { drivingSteps, navigationScenes, walkingSteps } from '../data/demo/navigation'
+export { drivingSteps, walkingSteps } from '../data/demo/navigation'
 
 /** Areas that accept the driver's role and vehicle. */
 export function useSuitableAreas() {
@@ -105,16 +106,19 @@ export function useSuitableAreas() {
   )
 }
 
-/** Trip figures from the map source. Speeds are round demonstration values. */
+/** Stands in for a route that the campus data does not have. Such areas are never near the destination. */
+const FAR = 2500
+
+/** Trip figures from the routes on the campus map. Speeds are round demonstration values: 75 m a minute on foot, 400 m by car. */
 function toOption(area: ParkingArea, destinationId: string, recommended: boolean, trips?: ScenarioTrips): ParkingOption {
   const trip = trips?.[area.id]
-  const walkMetres = trip?.walkMetres ?? conceptMap.walking[`${destinationId}|${area.id}`]?.metres ?? 250
-  const driveMetres = conceptMap.driving[area.id]?.metres ?? 500
+  const walkMetres = trip?.walkMetres ?? walkOf(destinationId, area.id)?.metres ?? FAR
+  const driveMetres = trip?.driveMetres ?? driveOf(area.id)?.metres ?? FAR
   return {
     area,
     walkMetres,
     walkMinutes: Math.max(1, Math.round(walkMetres / 75)),
-    driveMinutes: trip?.driveMinutes ?? Math.round(driveMetres / 160) + 1,
+    driveMinutes: trip?.driveMinutes ?? Math.round(driveMetres / 400) + 1,
     recommended,
   }
 }

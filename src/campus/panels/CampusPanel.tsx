@@ -11,9 +11,8 @@ import { destinations, nearbyAreas, searchDestinations, useSimulationClock } fro
 import type { ParkingBay } from '../../types'
 import type { ParkingArea } from '../../types/parkingView'
 import { availabilityLevel, formatClock, formatDistance, freeSpaces, kindLabel, permissionText } from '../../utils/availability'
-import { conceptScene } from '../data/scene'
+import { driveOf, walkOf } from '../data/scene'
 import { landmarkView, viewpoint } from '../data/viewpoints'
-import { lineMetres } from '../projection'
 import type { CampusExplorer } from '../useCampusExplorer'
 import { CampusCounter } from './CampusCounter'
 
@@ -63,10 +62,7 @@ function OverviewPanel({ explorer }: { explorer: CampusExplorer }) {
 }
 
 /** Walking distance on the drawing. Areas without a line come last. */
-const walkMetres = (landmarkId: string, areaId: string) => {
-  const line = conceptScene.walking[`${landmarkId}|${areaId}`]
-  return line ? lineMetres(conceptScene, line) : Infinity
-}
+const walkMetres = (landmarkId: string, areaId: string) => walkOf(landmarkId, areaId)?.metres ?? Infinity
 
 function LandmarkPanel({ explorer }: { explorer: CampusExplorer }) {
   const { go, landmark, areas } = explorer
@@ -141,15 +137,15 @@ function BayPanel({ explorer, bay, onBay }: { explorer: CampusExplorer; bay: Par
         ))}
       </div>
       <BayMap layout={area.layout} section={section} selectedBayId={bay?.id ?? null} onSelect={onBay} portrait />
-      <p className="text-sm leading-relaxed text-ink-muted">The picture beside this plan is an illustration of a sensor in a bay. It does not show this exact area.</p>
+      <p className="text-sm leading-relaxed text-ink-muted">The plan is a labelled diagram of simulated bays, not a survey of the real car park. The light view shows a sensor in Faculty zone A as an example.</p>
     </div>
   )
 }
 
 function RoutePanel({ explorer }: { explorer: CampusExplorer }) {
   const { area, landmark, areas, go } = explorer
-  const drive = conceptScene.driving[area.id]
-  const walk = conceptScene.walking[`${landmark.id}|${area.id}`]
+  const drive = driveOf(area.id)
+  const walk = walkOf(landmark.id, area.id)
   const near = (nearbyAreas[landmark.id] ?? []).map((id) => areas.find((item) => item.id === id)).filter((item) => item !== undefined)
   const select = 'mt-1 block min-h-12 w-full rounded-2xl border-2 border-sky-soft bg-white px-3 font-semibold text-navy'
   return (
@@ -165,10 +161,10 @@ function RoutePanel({ explorer }: { explorer: CampusExplorer }) {
         </select>
       </label>
       <dl className="ps-card divide-y divide-line rounded-3xl px-4">
-        <div className="flex items-center gap-3 py-3"><CarFront size={22} className="text-royal" aria-hidden="true" /><dt className="flex-1 font-semibold">Drive</dt><dd className="font-heading text-xl font-extrabold">{drive ? formatDistance(lineMetres(conceptScene, drive)) : 'No route'}</dd></div>
-        <div className="flex items-center gap-3 py-3"><Footprints size={22} className="text-rose-deep" aria-hidden="true" /><dt className="flex-1 font-semibold">Walk</dt><dd className="font-heading text-xl font-extrabold">{walk ? formatDistance(lineMetres(conceptScene, walk)) : 'No route'}</dd></div>
+        <div className="flex items-center gap-3 py-3"><CarFront size={22} className="text-royal" aria-hidden="true" /><dt className="flex-1 font-semibold">Drive</dt><dd className="font-heading text-xl font-extrabold">{drive ? formatDistance(drive.metres) : 'No route'}</dd></div>
+        <div className="flex items-center gap-3 py-3"><Footprints size={22} className="text-rose-deep" aria-hidden="true" /><dt className="flex-1 font-semibold">Walk</dt><dd className="font-heading text-xl font-extrabold">{walk ? formatDistance(walk.metres) : 'No route'}</dd></div>
       </dl>
-      <p className="text-sm leading-relaxed text-ink-muted">Illustrative routes on an invented street layout. These are not directions.</p>
+      <p className="text-sm leading-relaxed text-ink-muted">{walk?.illustrative && 'There is no mapped footpath here, so the walk is a straight line. '}Illustrative routes on mapped campus roads and paths. They are not verified and not GPS directions.</p>
     </div>
   )
 }
@@ -176,7 +172,7 @@ function RoutePanel({ explorer }: { explorer: CampusExplorer }) {
 function StreetPanel() {
   return (
     <div className="space-y-4">
-      <p className="leading-relaxed text-ink">Geographically informed 3D campus with simulated parking information. Use the 3D toggle to orbit, zoom and focus on any landmark.</p>
+      <p className="leading-relaxed text-ink">The road towards FSKTM, from the geographically informed campus. Parking information is simulated.</p>
       <ButtonLink to={paths.drive('fsktm', 'demo-faculty-a')} variant="secondary" className="w-full">See directions in the app<ArrowUpRight size={19} aria-hidden="true" /></ButtonLink>
     </div>
   )

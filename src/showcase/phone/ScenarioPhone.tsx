@@ -1,5 +1,5 @@
 import { BellRing, Check, CircleHelp, Footprints, Search, Sparkles, SquareParking } from 'lucide-react'
-import { lazy, Suspense, type CSSProperties, type ReactNode } from 'react'
+import { lazy, Suspense, useMemo, type CSSProperties, type ReactNode } from 'react'
 import { ParkingMarker } from '../../app/components/map/MapMarkers'
 import { InstructionPanel } from '../../app/components/navigation/InstructionPanel'
 import { NavigationScene } from '../../app/components/navigation/NavigationScene'
@@ -8,10 +8,11 @@ import { AvailabilityBadge } from '../../app/components/parking/AvailabilityBadg
 import { BayMap } from '../../app/components/parking/BayMap'
 import { OccupancyMeter } from '../../app/components/parking/OccupancyMeter'
 import { PhonePreview } from '../../app/components/parking/PhonePreview'
-import { drivingSteps, findDestination, navigationScenes, searchDestinations, useCampusMapSource, useParkingArea, useParkingAreas, useParkingOption, useParkingOptions, walkingSteps } from '../../hooks/useParkingData'
+import { drivingSteps, findDestination, searchDestinations, useCampusMapSource, useParkingArea, useParkingAreas, useParkingOption, useParkingOptions, walkingSteps } from '../../hooks/useParkingData'
+import { destinationImage } from '../../data/demo/destinations'
 import type { MapPoint } from '../../types/campusMap'
 import { availabilityLevel, formatClock, formatDistance, freeSpaces } from '../../utils/availability'
-import { eventTime, metresLeft, routeShareAt } from '../timeline'
+import { eventTime, metresLeft, routeKey, routeShareAt } from '../timeline'
 import type { PhoneScreen, Scenario } from '../types'
 import { useShowcaseStore } from '../useShowcaseStore'
 
@@ -72,20 +73,23 @@ interface PhoneContentProps {
  * Directions that follow the playhead: metres and minutes left shrink as the
  * car or the walker moves. The 3D scenario also gets a live map of its route.
  */
-function Directions({ scenario, index, driving, totalMetres, minutes, place, goal, clock }: { scenario: Scenario; index: number; driving: boolean; totalMetres: number; minutes: number; place: string; goal: string; clock: number }) {
+function Directions({ scenario, index, driving, totalMetres, minutes, areaId, place, goal, clock }: { scenario: Scenario; index: number; driving: boolean; totalMetres: number; minutes: number; areaId: string; place: string; goal: string; clock: number }) {
   const share = useShowcaseStore((state) => Math.round(routeShareAt(scenario, index, state.time) * 400) / 400)
   const live = scenario.scenes[index]!.shot.preset === 'cinematic3d'
+  const route = scenario.scenes[index]!.route
+  const key = route ? routeKey(route) : areaId
   const left = metresLeft(totalMetres, share)
-  const steps = driving ? drivingSteps(place, null, totalMetres) : walkingSteps(goal, totalMetres)
-  // The last step begins where its own share of the trip is left.
-  const step = 1 - share > steps[1]!.remaining ? steps[0]! : steps[1]!
-  const toMove = step === steps[0] ? left - metresLeft(totalMetres, 1 - steps[1]!.remaining) : left
+  const steps = useMemo(() => (live ? [] : driving ? drivingSteps(key, place, null) : walkingSteps(scenario.destinationId, goal, areaId)), [live, driving, key, areaId, place, goal, scenario.destinationId])
+  // A step begins where its own share of the trip is left, and ends where the next one begins.
+  const at = Math.max(0, steps.findLastIndex((step) => 1 - share <= step.remaining + 0.0001))
+  const step = steps[at]
+  const toMove = left - metresLeft(totalMetres, 1 - (steps[at + 1]?.remaining ?? 0))
   const mode = driving ? 'driving' : 'walking'
   return (
     <>
-      {live ? <Suspense fallback={null}><LiveGuidance scenario={scenario} index={index} place={driving ? place : goal} /></Suspense> : (
+      {live ? <Suspense fallback={null}><LiveGuidance scenario={scenario} index={index} place={driving ? place : goal} /></Suspense> : step && (
         <>
-          <NavigationScene scene={navigationScenes[step.scene]} mode={mode} />
+          <NavigationScene scene={step.scene} mode={mode} />
           <div className="absolute inset-x-3 top-15"><InstructionPanel {...step} metres={Math.max(0, toMove)} mode={mode} /></div>
         </>
       )}
@@ -197,7 +201,7 @@ function PhoneContent({ screen, scenario, areaId, chosenId, clock, index }: Phon
     case 'walk': {
       const driving = screen === 'navigate'
       const total = driving ? scenario.trips?.[chosen.area.id]?.driveMetres ?? source.driving[chosen.area.id]?.metres ?? 500 : chosen.walkMetres
-      return <Directions scenario={scenario} index={index} driving={driving} totalMetres={total} minutes={driving ? chosen.driveMinutes : chosen.walkMinutes} place={chosen.area.name} goal={destination.shortName} clock={clock} />
+      return <Directions scenario={scenario} index={index} driving={driving} totalMetres={total} minutes={driving ? chosen.driveMinutes : chosen.walkMinutes} areaId={chosen.area.id} place={chosen.area.name} goal={destination.shortName} clock={clock} />
     }
     case 'full':
     case 'unverified': {
@@ -224,7 +228,7 @@ function PhoneContent({ screen, scenario, areaId, chosenId, clock, index }: Phon
       const parked = screen === 'parked'
       return (
         <div className="absolute inset-0 grid content-center justify-items-center bg-[image:var(--ps-gradient-atmosphere)] px-6 text-center">
-          <img src={parked ? '/images/app/state-arrival.webp' : '/images/landing/campus-diorama-1000.webp'} alt="" className="w-full" />
+          <img src={parked ? chosen.area.image.src : destinationImage(destination.id).src} alt="" className="w-full" />
           <span className="mt-5 grid size-16 place-items-center rounded-full bg-[var(--ps-status-success)] text-white"><Check size={36} strokeWidth={3.2} /></span>
           <p className="mt-4 font-heading text-[2.5rem] leading-tight font-extrabold tracking-tight">{parked ? 'You’ve parked' : 'You’ve arrived'}</p>
           <p className="mt-2 text-[1.2rem] leading-snug text-ink">{parked ? chosen.area.name : destination.name}</p>

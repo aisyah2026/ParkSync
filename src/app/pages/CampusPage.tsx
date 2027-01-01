@@ -1,6 +1,6 @@
 import { Box, Info, PanelLeftClose, PanelLeftOpen, Smartphone, Wifi } from 'lucide-react'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { conceptScene as scene } from '../../campus/data/scene'
+import { campusScene as scene } from '../../campus/data/scene'
 import { AreaLayer } from '../../campus/layers/AreaLayer'
 import { DetectionLayer } from '../../campus/layers/DetectionLayer'
 import { AreaMarkers, HubMarker, LandmarkLabels, SensorNote } from '../../campus/layers/markers'
@@ -34,6 +34,7 @@ import { StatusLegend } from '../components/parking/StatusLegend'
 import { project } from '../../campus/projection'
 import { Campus3DView } from '../../campus/Campus3DView'
 import { MapCredit } from '../../campus/MapCredit'
+import { webglReliable } from '../../geography/webgl'
 
 const REM = 16
 const closeUps: CampusViewMode[] = ['bay', 'street']
@@ -51,9 +52,9 @@ export function CampusPage() {
   const { mode, landmark, area, areas, view, go } = explorer
 
   const [layers, setLayers] = useState(defaultLayers)
-  // Phase 7B.1: interactive 3D campus (geographically grounded). Opening or
-  // closing it never touches the simulation stores.
-  const [scene3d, setScene3d] = useState(false)
+  // The 3D campus opens first where a graphics card can draw it. `?scene=3d` or
+  // `?scene=light` in the address decides otherwise. Neither touches the simulation.
+  const [scene3d, setScene3d] = useState(() => { const asked = new URLSearchParams(window.location.search).get('scene'); return asked === '3d' || (asked !== 'light' && webglReliable()) })
   const [layersOpen, setLayersOpen] = useState(false)
   const [panelOpen, setPanelOpen] = useState(true)
   const [sheet, setSheet] = useState<{ mode: CampusViewMode; snap: SheetSnap }>({ mode, snap: 'peek' })
@@ -98,7 +99,7 @@ export function CampusPage() {
       : mode === 'parking' ? scene.areas[area.id]?.centre
         : mode === 'bay' ? scene.closeUp.focusSensor
           : mode === 'route' ? middle(drive?.[0], scene.areas[area.id]?.centre, scene.landmarks[landmark.id])
-            : side ? undefined : mode === 'overview' ? [22, 14] : undefined
+            : side ? undefined : undefined
 
   const turn = (step: 1 | -1) => {
     if (mode === 'landmark') go({ landmark: at(destinations, landmark, step).id })
@@ -129,8 +130,11 @@ export function CampusPage() {
               buttonsClass={side ? 'top-[calc(var(--ps-appbar)+1.5rem)]' : 'top-[calc(var(--ps-appbar)+6rem)]'}
               onClose={() => setScene3d(false)}
               controls={camera}
-              landmarkId={mode === 'landmark' || mode === 'route' ? landmark.id : null}
-              focusParkingId={mode === 'parking' ? area.id : null}
+              landmarkId={mode === 'landmark' ? landmark.id : null}
+              focusParkingId={mode === 'parking' || mode === 'bay' ? area.id : null}
+              look={mode === 'bay' || mode === 'street' || mode === 'aerial' ? mode : null}
+              guide={mode === 'route' ? { areaId: area.id, landmarkId: landmark.id } : null}
+              onSelectParking={(id) => go({ mode: 'parking', area: id })}
               onSelectLandmark={(id) => { go({ mode: 'landmark', landmark: id }) }}
             />
           </div>
@@ -138,7 +142,7 @@ export function CampusPage() {
         <CampusViewport
           view={view}
           focus={focus}
-          zoom={!side ? (view.wide ? 1.25 : 1.05) : panelOpen ? (view.wide ? 1.22 : 1.18) : view.wide ? 1.2 : 1.08}
+          zoom={!side ? (view.wide ? 1.25 : 1.05) : panelOpen ? (view.wide ? 1 : 1.18) : view.wide ? 1 : 1.08}
           insets={insets}
           bare={!layers.landscaping}
           drift={mode === 'aerial'}
@@ -208,10 +212,11 @@ export function CampusPage() {
                 <MapCredit />
               </span>
             ) : (
-              <>
-                <span className="lg:hidden">Conceptual campus, still view</span>
-                <span className="hidden lg:inline">Conceptual campus illustration with simulated parking information. Switch to 3D for the interactive geographically informed view.</span>
-              </>
+              <span>
+                <span className="lg:hidden">Stylised UM campus, simulated parking. </span>
+                <span className="hidden lg:inline">Light view of the geographically informed campus, stylised, with simulated parking. </span>
+                <MapCredit />
+              </span>
             )}
           </p>
         </div>
@@ -251,7 +256,7 @@ function middle(...points: (ScenePoint | undefined)[]): ScenePoint {
   return [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2]
 }
 
-/** The campus entrance, where the illustrated routes begin. */
+/** Beside UM Central, where the illustrated routes begin. */
 function StartMarker({ shot }: { shot: Shot }) {
   const point = project(shot.view, scene.start)
   return point && <LocationMarker point={point} heading={12} />

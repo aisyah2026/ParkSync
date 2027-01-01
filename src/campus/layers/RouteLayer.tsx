@@ -41,7 +41,7 @@ export function RouteLayer({ view, scale, line, kind, share, faded = false, vehi
     )
   }
 
-  const width = view.wide ? 0.52 : 0.34
+  const width = view.wide ? 0.52 * view.symbol : 0.25
   const { edge, core, glow } = colour[kind]
   const whole = projectBand(view, line, width)
   // While searching there is no planned route, only the road already covered.
@@ -50,7 +50,7 @@ export function RouteLayer({ view, scale, line, kind, share, faded = false, vehi
   const halo = projectBand(view, kind === 'searching' && share !== undefined ? partOf(line, share) : line, width * 2)
   const cursor = pathCursor(line)
   const spot = share === undefined ? null : cursor.at(cursor.length * share)
-  const car = spot && vehicleMatrix(view, spot.point, spot.dx, spot.dy, view.wide ? 0.05 : 0.2)
+  const car = spot && vehicleMatrix(view, spot.point, spot.dx, spot.dy, view.wide ? 0.05 : 0)
   const at = spot && project(view, spot.point)
   return (
     <g opacity={opacity}>

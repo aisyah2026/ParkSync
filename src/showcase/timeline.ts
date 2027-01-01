@@ -1,4 +1,5 @@
 import type { Detection, FlowStage, Scenario, Scene, TrackId } from './types'
+import { detourTo } from '../campus/data/scene'
 import { cameraPresets } from './data/cameraPresets'
 import { flowStages } from './data/scenarios'
 
@@ -38,6 +39,9 @@ export function routeShareAt(scenario: Scenario, index: number, time: number): n
 
 /** Metres left of a trip, in steps of ten. The phone and the overlay both use it, so they always agree. */
 export const metresLeft = (total: number, share: number) => Math.max(0, Math.round((total * (1 - share)) / 10) * 10)
+
+/** Key of a scene's route in the campus data. */
+export const routeKey = (route: NonNullable<Scene['route']>) => (route.detour ? detourTo(route.areaId) : route.areaId)
 
 export interface Clip { from: number; to: number; label: string; tone?: 'royal' | 'rose' | 'violet' | 'sky' }
 export interface Mark { at: number; label: string }

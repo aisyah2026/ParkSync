@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState, type Ref } from 'react'
-import { Box, Eye, Orbit } from 'lucide-react'
+import { Box, Eye, Map } from 'lucide-react'
 import { SceneBoundary, WebGLFallback } from '../geography/SceneGuard'
 import { webglAvailable } from '../geography/webgl'
 import type { CameraHandle } from './viewport/shot'
@@ -17,7 +17,10 @@ interface Campus3DViewProps {
   landmarkId: string | null
   focusParkingId?: string | null
   onSelectLandmark?: (id: string) => void
-  /** Goes back to the 2D campus. */
+  onSelectParking?: (id: string) => void
+  look?: 'bay' | 'street' | 'aerial' | null
+  guide?: { areaId: string; landmarkId: string } | null
+  /** Goes to the light view. */
   onClose: () => void
   /** Zoom and recentre buttons of the page. */
   controls?: Ref<CameraHandle>
@@ -25,10 +28,10 @@ interface Campus3DViewProps {
 
 /**
  * The 3D scene of the Interactive Campus page with its own buttons. Leaving it,
- * or a browser without WebGL, leads back to the 2D campus. Opening or closing
+ * or a browser without WebGL, leads to the light view of the same campus. Opening or closing
  * it never touches the simulation stores.
  */
-export function Campus3DView({ inset = { left: 12, right: 12 }, buttonsClass = '', landmarkId, focusParkingId, onSelectLandmark, onClose, controls }: Campus3DViewProps) {
+export function Campus3DView({ inset = { left: 12, right: 12 }, buttonsClass = '', landmarkId, focusParkingId, onSelectLandmark, onSelectParking, look, guide, onClose, controls }: Campus3DViewProps) {
   const [resetCounter, setResetCounter] = useState(0)
   const [viewMode, setViewMode] = useState<'angled' | 'top'>('angled')
   const [demoJourney, setDemoJourney] = useState(false)
@@ -39,7 +42,7 @@ export function Campus3DView({ inset = { left: 12, right: 12 }, buttonsClass = '
   if (!webgl) {
     return (
       <div className="h-full w-full" style={{ paddingLeft: inset.left, paddingRight: inset.right }}>
-        <WebGLFallback message="The 3D campus needs WebGL, which this browser does not provide or has turned off. The 2D campus shows the same simulated parking." onBack={onClose} />
+        <WebGLFallback message="The 3D campus needs WebGL, which this browser does not provide or has turned off. The light view shows the same campus and the same simulated parking." onBack={onClose} />
       </div>
     )
   }
@@ -51,12 +54,12 @@ export function Campus3DView({ inset = { left: 12, right: 12 }, buttonsClass = '
           <p className="rounded-full bg-white px-5 py-2.5 text-sm font-bold text-navy shadow-soft">Loading the 3D campus…</p>
         </div>
       }>
-        <CampusScene3D key={resetCounter} focusLandmark={landmarkId} focusParkingId={focusParkingId ?? null} viewMode={viewMode} demoJourney={demoJourney} onLandmarkSelect={onSelectLandmark} controls={controls} />
+        <CampusScene3D key={resetCounter} focusLandmark={landmarkId} focusParkingId={focusParkingId ?? null} viewMode={viewMode} demoJourney={demoJourney} onLandmarkSelect={onSelectLandmark} onParkingSelect={onSelectParking} look={look} guide={guide} controls={controls} />
       </Suspense></SceneBoundary>
 
       {/* Scene controls */}
       <div style={inset} className={`absolute z-20 flex flex-wrap gap-2 ${buttonsClass}`}>
-        <button type="button" aria-pressed="true" title="Back to the 2D campus" className={active} onClick={onClose}><Orbit size={19} aria-hidden="true" />3D campus</button>
+        <button type="button" title="Show the light version of the same campus" className={plain} onClick={onClose}><Map size={18} aria-hidden="true" />Light view</button>
         <button type="button" aria-pressed={viewMode === 'angled'} className={plain} onClick={() => setViewMode('angled')}><Box size={18} aria-hidden="true" />Angled</button>
         <button type="button" aria-pressed={viewMode === 'top'} className={plain} onClick={() => setViewMode('top')}><Eye size={18} aria-hidden="true" />Top-down</button>
         {/* A reset also ends the demonstration, with its car and its effects. */}

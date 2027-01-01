@@ -9,7 +9,7 @@ import { InstructionPanel } from '../../components/navigation/InstructionPanel'
 import { NavigationScene } from '../../components/navigation/NavigationScene'
 import { ParkingBadge } from '../../components/ParkingBadge'
 import { PreviewMenu } from '../../components/parking/PreviewMenu'
-import { drivingSteps, navigationScenes, useCampusMapSource, useSimulationClock, walkingSteps } from '../../../hooks/useParkingData'
+import { drivingSteps, useCampusMapSource, useSimulationClock, walkingSteps } from '../../../hooks/useParkingData'
 import { useSidePanels } from '../../../hooks/useMediaQuery'
 import type { MapPoint } from '../../../types/campusMap'
 import { formatClock, formatDistance } from '../../../utils/availability'
@@ -19,16 +19,17 @@ import { useNotificationStore } from '../../../stores/useNotificationStore'
 import { useParkSyncStore } from '../../../stores/useParkSyncStore'
 import { useJourney } from './useJourney'
 
-/** Finds the position and heading at a share of a straight-segment path. */
-function pointAlong(path: string, share: number): { point: MapPoint; heading: number } {
-  const points = path.slice(1).split(' L').map((pair) => {
-    const [x, y] = pair.split(' ').map(Number)
-    return { x: x ?? 0, y: y ?? 0 }
-  })
-  const index = Math.min(points.length - 2, Math.max(0, Math.floor(share * (points.length - 1))))
-  const point = points[index]!
-  const next = points[index + 1] ?? point
-  return { point, heading: (Math.atan2(next.y - point.y, next.x - point.x) * 180) / Math.PI + 90 }
+/** Finds the position and heading at a share of a line on the map. */
+function pointAlong(points: MapPoint[], share: number): { point: MapPoint; heading: number } {
+  const sizes = points.slice(1).map((p, i) => Math.hypot(p.x - points[i]!.x, p.y - points[i]!.y))
+  let left = share * sizes.reduce((sum, size) => sum + size, 0)
+  let index = 0
+  while (index < sizes.length - 1 && left > sizes[index]!) { left -= sizes[index]!; index += 1 }
+  const start = points[index]!
+  const next = points[index + 1] ?? start
+  const t = Math.min(1, left / (sizes[index] || 1))
+  const point = { x: start.x + (next.x - start.x) * t, y: start.y + (next.y - start.y) * t }
+  return { point, heading: (Math.atan2(next.y - start.y, next.x - start.x) * 180) / Math.PI + 90 }
 }
 
 /** Screen 6: driving to the parking area, or walking on to the destination. */
@@ -43,6 +44,7 @@ export function NavigateScreen({ mode }: { mode: 'driving' | 'walking' }) {
   const [overview, setOverview] = useState(false)
   const [rejection, setRejection] = useState<{ advice: string; alternatives?: string[] } | null>(null)
   const driving = mode === 'driving'
+  const [areaId, areaName, bayLabel] = [area?.id, area?.name ?? '', bay?.label ?? null]
 
   const route = destination && area ? (driving ? source.driving[area.id] : source.walking[`${destination.id}|${area.id}`]) : undefined
   const areaPoint = area && source.parking[area.id]
@@ -51,16 +53,19 @@ export function NavigateScreen({ mode }: { mode: 'driving' | 'walking' }) {
     () => [driving ? source.currentLocation : areaPoint, driving ? areaPoint : target].filter((point) => point !== undefined),
     [driving, source, areaPoint, target],
   )
-  if (!destination || !option || !area) return <Navigate to={paths.map} replace />
+  const steps = useMemo(
+    () => (!destination || !areaId ? [] : driving ? drivingSteps(areaId, areaName, bayLabel) : walkingSteps(destination.id, destination.name, areaId)),
+    [driving, destination, areaId, areaName, bayLabel],
+  )
+  if (!destination || !option || !area || steps.length === 0) return <Navigate to={paths.map} replace />
 
   const totalMetres = route?.metres ?? option.walkMetres
-  const steps = driving ? drivingSteps(area.name, bay?.label ?? null, totalMetres) : walkingSteps(destination.name, totalMetres)
   const step = steps[index]!
   const last = index === steps.length - 1
   const totalMinutes = driving ? option.driveMinutes : option.walkMinutes
   const minutesLeft = Math.max(1, Math.round(totalMinutes * step.remaining))
   const startTime = now + (driving ? 0 : option.driveMinutes + 2)
-  const position = route ? pointAlong(route.path, 1 - step.remaining) : null
+  const position = route ? pointAlong(route.line, 1 - step.remaining) : null
   // Parking confirmation applies exactly ONE arrival event (Phase 6C §9,
   // corrected in 6D §2A) and revalidates the whole journey at this final
   // boundary. Only a successful or already-confirmed arrival reaches the
@@ -103,14 +108,14 @@ export function NavigateScreen({ mode }: { mode: 'driving' | 'walking' }) {
           {position && <LocationMarker {...position} />}
         </CampusMap>
       ) : (
-        <NavigationScene scene={navigationScenes[step.scene]} mode={mode} />
+        <NavigationScene scene={step.scene} mode={mode} />
       )}
 
       {/* Next move */}
       <div className="absolute inset-x-3 top-3 z-20 md:top-5 md:right-auto md:left-5 md:max-w-[34rem]">
         <InstructionPanel {...step} mode={mode} />
         <div className="mt-2.5 flex flex-wrap items-center gap-2">
-          <span className="ps-panel inline-flex min-h-9 items-center rounded-full px-3.5 text-xs font-semibold text-ink">{driving ? 'Simulated driving directions on a concept map. Not GPS.' : 'Example walk with an illustrative distance. Not GPS.'}</span>
+          <span className="ps-panel inline-flex min-h-9 items-center rounded-full px-3.5 text-xs font-semibold text-ink">{driving ? 'Illustrative route on the mapped UM campus. Simulated, not GPS.' : 'Illustrative walk on the mapped UM campus. Not GPS.'}</span>
         </div>
       </div>
 

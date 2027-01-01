@@ -19,16 +19,16 @@ export function SensorLayer({ scene, view, scale, areas }: SensorLayerProps) {
     const place = scene.areas[area.id]
     if (!place) return null
     const works = online(area)
-    const mast = project(view, [place.gateway[0], place.gateway[1], 1.75])
+    const mast = project(view, place.gateway)
     const colour = works ? 'var(--ps-route)' : 'var(--ps-status-unverified)'
     return (
       <g key={area.id} fill="none" stroke={colour}>
         {works ? (
           [0, 0.9, 1.8].map((delay) => (
-            <path key={delay} d={projectShape(view, circle(place.centre, 1.9))} strokeWidth={3 / scale} fill={colour} fillOpacity="0.1" className="ps-wave" style={{ animationDelay: `${delay}s` }} />
+            <path key={delay} d={projectShape(view, circle(place.centre, 1.9 * view.symbol))} strokeWidth={3 / scale} fill={colour} fillOpacity="0.1" className="ps-wave" style={{ animationDelay: `${delay}s` }} />
           ))
         ) : (
-          <path d={projectShape(view, circle(place.centre, 1.3))} strokeWidth={2.5 / scale} strokeDasharray={`${6 / scale} ${6 / scale}`} />
+          <path d={projectShape(view, circle(place.centre, 1.3 * view.symbol))} strokeWidth={2.5 / scale} strokeDasharray={`${6 / scale} ${6 / scale}`} />
         )}
         {mast && <circle cx={mast.x} cy={mast.y} r={5 / scale} fill={colour} stroke="#fff" strokeWidth={2.5 / scale} />}
       </g>
@@ -42,7 +42,7 @@ export function ConnectivityLayer({ scene, view, scale, areas }: SensorLayerProp
     const place = scene.areas[area.id]
     if (!place) return null
     const works = online(area)
-    const path = projectLine(view, arc([place.gateway[0], place.gateway[1], 1.75], HUB, 2.2))
+    const path = projectLine(view, arc(place.gateway, HUB, 2.2 * view.symbol))
     return (
       <g key={area.id} fill="none" strokeLinecap="round">
         <path d={path} stroke="#fff" strokeWidth={5 / scale} opacity={works ? 0.55 : 0.4} />

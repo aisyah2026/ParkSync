@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { AvailabilityBadge } from '../../app/components/parking/AvailabilityBadge'
 import { OccupancyMeter } from '../../app/components/parking/OccupancyMeter'
 import { campusTotals } from '../../campus/campusTotals'
-import { conceptScene } from '../../campus/data/scene'
+import { campusScene } from '../../campus/data/scene'
 import { lineMetres } from '../../campus/projection'
 import type { ParkingArea } from '../../types/parkingView'
 import { availabilityLevel, formatClock, formatDistance, freeSpaces } from '../../utils/availability'
@@ -11,7 +11,7 @@ import { comparison } from '../data/comparison'
 import { needsDisclosure } from '../data/overlayOptions'
 import { pillars } from '../data/pillars'
 import type { Scene } from '../types'
-import { eventTime, flowAt, metresLeft, routeShareAt } from '../timeline'
+import { eventTime, flowAt, metresLeft, routeKey, routeShareAt } from '../timeline'
 import type { Director } from '../useDirector'
 import { useShowcaseStore } from '../useShowcaseStore'
 import { FlowStrip } from './FlowStrip'
@@ -78,10 +78,10 @@ export function PresentationOverlays({ director, areas, clock, showBrand }: Pres
   const flow = overlays.sensors ? step : undefined
   const share = useShowcaseStore((state) => (scene.route ? Math.round(routeShareAt(scenario, index, state.time) * 400) / 400 : 0))
   const events = scenario.scenes.slice(0, reported).flatMap((item) => (item.event ? [item.event] : [])).slice(-2)
-  const route = scene.route && (scene.route.kind === 'driving' ? conceptScene.driving[scene.route.areaId] : conceptScene.walking[`${scenario.destinationId}|${scene.route.areaId}`])
+  const route = scene.route && (scene.route.kind === 'driving' ? campusScene.driving[routeKey(scene.route)] : campusScene.walking[`${scenario.destinationId}|${scene.route.areaId}`])
 
   const trip = scene.route && scenario.trips?.[scene.route.areaId]
-  const metres = trip ? (scene.route!.kind === 'driving' ? trip.driveMetres : trip.walkMetres) : route ? lineMetres(conceptScene, route) : null
+  const metres = trip ? (scene.route!.kind === 'driving' ? trip.driveMetres : trip.walkMetres) : route ? lineMetres(campusScene, route) : null
 
   return (
     <div className="flex h-full flex-col justify-between gap-3">
@@ -120,7 +120,7 @@ export function PresentationOverlays({ director, areas, clock, showBrand }: Pres
             )}
           </div>
         )}
-        {(overlays.disclosure || needsDisclosure(overlays)) && <span className="ps-panel rounded-full px-4 py-1.5 text-sm font-semibold text-ink">Simulated data on a conceptual campus</span>}
+        {(overlays.disclosure || needsDisclosure(overlays)) && <span className="ps-panel rounded-full px-4 py-1.5 text-sm font-semibold text-ink">Simulated data on a stylised UM campus</span>}
       </div>
     </div>
   )

@@ -10,15 +10,17 @@ interface DetectionLayerProps {
   sending?: boolean
 }
 
+/** Size of the effects for a real parking space. */
+const SIZE = 0.38
 const colours = { free: 'var(--ps-route)', occupied: '#ff5f88', offline: 'var(--ps-status-unverified)' }
 
 /** Close-up sensor effects: the bay state, the detection waves and the signal to the gateway. */
 export function DetectionLayer({ scene, view, scale, state, sending = false }: DetectionLayerProps) {
   const { focusSensor, bay, gateway, sensors } = scene.closeUp
   const colour = colours[state]
-  const [x, y] = focusSensor
-  const at = (radius: number, z: number) => projectShape(view, circle([x, y, z] as ScenePoint, radius))
-  const spot = project(view, [x, y, 0.12])
+  const [x, y, z0 = 0] = focusSensor
+  const at = (radius: number, z: number) => projectShape(view, circle([x, y, z0 + z * SIZE] as ScenePoint, radius * SIZE))
+  const spot = project(view, [x, y, z0 + 0.02])
   return (
     <g fill="none" stroke={colour} strokeLinecap="round">
       <path d={projectShape(view, bay)} fill={colour} fillOpacity={state === 'offline' ? 0.14 : 0.3} strokeWidth={4 / scale} strokeDasharray={state === 'offline' ? `${12 / scale} ${10 / scale}` : undefined} style={{ transition: 'fill 500ms, stroke 500ms' }} />
@@ -30,7 +32,7 @@ export function DetectionLayer({ scene, view, scale, state, sending = false }: D
       ))}
       {spot && <circle cx={spot.x} cy={spot.y} r={7 / scale} fill={colour} stroke="#fff" strokeWidth={3 / scale} />}
       {sending && sensors.slice(0, 11).map((sensor, i) => {
-        const path = projectLine(view, arc([sensor[0], sensor[1], 0.15], gateway, 1.2 + i * 0.05))
+        const path = projectLine(view, arc(sensor, gateway, 0.5 + i * 0.02))
         const main = sensor === focusSensor
         return (
           <g key={i} opacity={main ? 1 : 0.35}>

@@ -12,7 +12,7 @@ export function AggregateAreaView({ area }: { area: ParkingArea }) {
   const arc = 'M20 110A90 90 0 0 1 200 110'
   return (
     <div className="mx-auto grid max-w-4xl items-center gap-2 md:grid-cols-2 md:gap-8">
-      <img {...area.image} sizes="(min-width: 48rem) 40vw, 80vw" alt={`Illustration of a car park. It does not show the real ${area.name}.`} className="ps-art-shadow mx-auto h-auto w-[78%] md:w-full" />
+      <img {...area.image} sizes="(min-width: 48rem) 40vw, 80vw" alt={`Stylised miniature of ${area.name} on the UM campus. Cars and markings are illustrative.`} className="ps-art-shadow mx-auto h-auto w-[78%] md:w-full" />
       <div className="ps-panel rounded-card p-6 text-center">
         <div className="relative mx-auto max-w-[15rem]">
           <svg viewBox="0 0 220 122" className="w-full" fill="none" strokeWidth="18" strokeLinecap="round" aria-hidden="true">

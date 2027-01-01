@@ -1,4 +1,4 @@
-import { ArrowRight, Car, CircleCheck, CircleHelp, Clock, Footprints, Navigation, Star, UsersRound } from 'lucide-react'
+import { Box, ArrowRight, Car, CircleCheck, CircleHelp, Clock, Footprints, Navigation, Star, UsersRound } from 'lucide-react'
 import { lazy, Suspense, useEffect, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ButtonLink } from '../../components/ButtonLink'
@@ -91,7 +91,7 @@ export function DetailsScreen() {
         }
       >
         <div className="relative overflow-hidden rounded-card bg-[linear-gradient(180deg,#cfe0fa_0%,#f1f6ff_100%)] px-6 pt-3">
-          <img {...area.image} sizes="26rem" alt={`Illustration of ${kindLabel[area.kind].toLowerCase()}. It does not show the real area.`} className="ps-art-shadow mx-auto h-auto w-[52%] pb-2 md:w-[78%]" />
+          <img {...area.image} sizes="26rem" alt={`Stylised miniature of ${area.name} on the UM campus. Cars and markings are illustrative.`} className="ps-art-shadow mx-auto h-auto w-[52%] pb-2 md:w-[78%]" />
           <span className="absolute top-3.5 right-3.5"><AvailabilityBadge level={level} /></span>
         </div>
 
@@ -114,7 +114,8 @@ export function DetailsScreen() {
           <Fact icon={<Star size={20} />} label="Type">{kindLabel[area.kind]}</Fact>
           <Fact wide icon={<UsersRound size={20} />} label="Who can park">{area.accessNote}</Fact>
         </dl>
-        <p className="mt-3 text-xs leading-relaxed text-ink-muted">The walk and the drive are illustrative and follow the concept map, not the real campus.</p>
+        <p className="mt-3 text-xs leading-relaxed text-ink-muted">The walk and the drive follow mapped campus roads and paths as an illustration. They are not GPS directions.</p>
+        <Link to={`/campus?view=parking&landmark=${destination.id}&area=${area.id.replace('demo-', '')}`} className="mt-3 inline-flex min-h-11 items-center gap-2 font-semibold text-royal hover:underline"><Box size={18} aria-hidden="true" />See it on the Interactive Campus</Link>
 
         {!full && !unverified && (
           <section className="mt-5">

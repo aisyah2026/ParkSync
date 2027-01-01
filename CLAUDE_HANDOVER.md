@@ -30,7 +30,7 @@ React 19 + TypeScript (strict) + Vite + Tailwind CSS v4 + React Router 7 (`Brows
 ```bash
 npm install
 npm run dev        # Vite dev server on :5173
-npm run test       # full Vitest suite (474 tests, about 1 min)
+npm run test       # full Vitest suite (496 tests, about 1 min)
 npx tsc --noEmit -p tsconfig.app.json   # typecheck (use this, not `tsc -b` which cache-hides errors)
 npx oxlint src     # lint
 npm run build      # production build to dist/
@@ -40,6 +40,8 @@ npm run build      # production build to dist/
 
 Deterministic simulation engine → canonical store → projections → all UI. See `SIMULATION_INTEGRATION.md` for the full contract. Key rule: **the canonical simulation store is the single source of truth** — no component ever sets occupancy directly.
 
+**One campus (C4.2a).** All pages derive from `src/geography/`. Read `docs/CAMPUS_3D_INTEGRATION.md`, sections 1 to 3, before changing any place, route or picture: run `build.mjs`, `render.mjs` and `landing.mjs` in `tools/campus/`, never move a marker by hand.
+
 ## 6. Important source directories
 
 | Path | Contents |
@@ -47,11 +49,11 @@ Deterministic simulation engine → canonical store → projections → all UI. 
 | `src/simulation/` | Canonical engine: events, reducer, scheduler, selectors, scenario controller |
 | `src/showcase/` | Director Mode: scenarios (data), viewport, panels, phone, transport |
 | `src/geography/` | OSM-derived data (`data/`), coordinate transforms, 3D scene, journey system |
-| `src/campus/` | 2D concept campus (viewports, layers) — the Director Mode fallback |
+| `src/campus/` | Light UM campus: places and routes from `world.json`, pictures with cameras, layers. Used by the app, the light campus view and Director scenarios 1 to 7 |
 | `src/app/` | Pages (Campus, Director, landing), app shell, dev harness |
 | `src/data/` | Demo parking areas, bay layouts, nearby mappings |
 | `src/hooks/`, `src/utils/` | Shared React hooks and pure utilities |
-| `public/images/` | Concept illustration stills (campus views) |
+| `public/images/` | Pictures rendered from the 3D campus (`campus/`, `app/`, `landing/`). Made with `tools/campus/` |
 
 ## 7. Canonical simulation store and event interfaces
 
@@ -84,16 +86,16 @@ Deterministic simulation engine → canonical store → projections → all UI. 
 
 ## 11. Director Mode integration and scenario controls
 
-- Eight scenarios in `src/showcase/data/scenarios.ts` (7 × 2D concept viewport) + `journeyCinema.ts` (`cinema`, the genuinely 3D scenario, preset `cinematic3d`).
+- Eight scenarios in `src/showcase/data/scenarios.ts` (7 on pictures of the UM campus) + `journeyCinema.ts` (`cinema`, the genuinely 3D scenario, preset `cinematic3d`).
 - `src/showcase/CinematicViewport.tsx` loads `CinematicCampus.tsx`, which mounts `CampusScene3D`. `cinematicTravel.ts` works out the car, walker and route from the playhead alone.
 - `Scene.over` spreads a scene's changes over some seconds, one event each, and reports the scene's `event` at the end. `Scene.visitor` draws another driver's car arriving in that time. `shot.target` names the place a 3D scene shows; without it the camera follows the driver.
-- `Scenario.trips` holds distances and driving times for one scenario. The cinema scenario uses it, so its phone and pills match the 3D routes. Other screens keep the shared figures.
+- `Scenario.trips` holds distances and driving times for one scenario. The cinema scenario uses it, so its phone and pills match the 3D routes. Other screens use the shared figures from `driveOf()` and `walkOf()`.
 - Controls (all pre-existing, reused): **Play/Pause/Restart, Next/Previous scene, timeline slider + scene buttons, Present (fullscreen), Record (clean recording mode), speed 0.5–2×, keyboard shortcuts**. The scenario is also deep-linkable: `/showcase?scenario=cinema`.
 - Scenario state stays synchronised because the 3D viewport holds **no simulation state of its own** — everything is read from the canonical store, replayed by `useDirectorScenario`.
 
 ## 12. Existing automated tests
 
-35 files, **474 tests**, all passing. Highlights: `phase7c-sprint3.test.ts` (cinema scenario canonical replay, exactly-once events, no count-only bay recommendations), `director-sprint3-cinema.test.tsx` (real Director controls mounted: select/seek/restart idempotence, pause freezes playhead), `director6b4*.test.ts(x)`, `audit6b2*.test.ts`, `phase7a*.test.ts`, `phase7b1*.test.ts`, `phase6c/d/d1.test.ts(x)`. Run the full suite before committing.
+38 files, **496 tests**, all passing. Highlights: `phase7c-sprint3.test.ts` (cinema scenario canonical replay, exactly-once events, no count-only bay recommendations), `director-sprint3-cinema.test.tsx` (real Director controls mounted: select/seek/restart idempotence, pause freezes playhead), `director6b4*.test.ts(x)`, `audit6b2*.test.ts`, `phase7a*.test.ts`, `phase7b1*.test.ts`, `phase6c/d/d1.test.ts(x)`. Run the full suite before committing.
 
 ## 13. Completed functionality
 
@@ -112,7 +114,7 @@ Deterministic simulation engine → canonical store → projections → all UI. 
 ## 15. Unimplemented / deferred
 
 - Per-bay IoT sensor visuals in the 3D scene (currently facility-level).
-- Additional cinematic scenarios for the other 7 Director scenarios (they remain 2D concept viewports by design).
+- Additional cinematic scenarios for the other 7 Director scenarios (they use pictures rendered from the same 3D campus).
 - Blender-imported hero models (see §22).
 
 ## 16. Known bugs and visual discrepancies
@@ -157,7 +159,7 @@ Deterministic simulation engine → canonical store → projections → all UI. 
 - The scenario replay contract (idempotent replay, deterministic baselines).
 - The nine landmarks and thirteen parking facilities and their verification classes.
 - The honesty rules: no real-UM parking claims; simulated labelling everywhere; dev harness stripped from production.
-- The existing 474 tests (extend, never weaken).
+- The existing 496 tests (extend, never weaken).
 
 ---
 

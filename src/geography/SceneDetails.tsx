@@ -146,7 +146,7 @@ function TreeBlock({ kind, items }: { kind: TreeKind; items: Placed[] }) {
   )
 }
 
-export const Trees = memo(function Trees() {
+export const Trees = memo(function Trees({ share = 1 }: { share?: number }) {
   const blocks = useMemo(() => {
     const groups = new Map<string, { kind: TreeKind; items: Placed[] }>()
     const add = (tree: TreeSpec, i: number) => {
@@ -154,9 +154,10 @@ export const Trees = memo(function Trees() {
       if (!groups.has(id)) groups.set(id, { kind: tree.kind, items: [] })
       groups.get(id)!.items.push({ x: tree.x, y: 0, z: tree.z, turn: tree.turn, scale: tree.scale, colour: TINTS[i % TINTS.length] })
     }
-    treeSpecs().forEach(add)
+    // Golden-ratio steps thin the trees evenly.
+    treeSpecs().forEach((tree, i) => { if ((i * 0.618034) % 1 < share) add(tree, i) })
     return [...groups]
-  }, [])
+  }, [share])
   return <>{blocks.map(([id, { kind, items }]) => <TreeBlock key={id} kind={kind} items={items} />)}</>
 })
 
@@ -195,7 +196,7 @@ const SHADOW_MAP = 2048
  * Daylight, haze and shadows that follow the camera. Shadows cover only the
  * part in view, so they stay sharp close by and soft from afar.
  */
-export function Daylight() {
+export function Daylight({ haze }: { /** Start and end of the haze in camera distances, for rendered pictures. */ haze?: [number, number] }) {
   const sun = useRef<THREE.DirectionalLight>(null)
   const fog = useRef<THREE.Fog>(null)
   const covered = useRef(0)
@@ -224,12 +225,12 @@ export function Daylight() {
     }
     if (!light.target.parent) scene.add(light.target)
     if (fog.current) {
-      fog.current.near = distance * 1.25 + 80
-      fog.current.far = distance * 2.9 + 1500
+      fog.current.near = haze ? distance * haze[0] : distance * 1.25 + 80
+      fog.current.far = haze ? distance * haze[1] : distance * 2.9 + 1500
     }
     if (camera instanceof THREE.PerspectiveCamera) {
       // A nearer limit that grows with distance keeps flat layers apart from afar.
-      const near = Math.max(3, distance * 0.05)
+      const near = Math.max(3, distance * (haze ? 0.25 : 0.05))
       if (Math.abs(camera.near - near) > near * 0.1) { camera.near = near; camera.updateProjectionMatrix() }
     }
   })

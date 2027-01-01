@@ -99,7 +99,7 @@ export function BaysScreen() {
               <div className="mt-4 flex flex-1 items-center">
                 <div className="w-full"><BayMap key={section.id} layout={layout} section={section} selectedBayId={bay?.id ?? null} onSelect={setParkingBay} portrait={portrait} /></div>
               </div>
-              <p className="mt-4 text-center text-sm text-ink">Conceptual layout with simulated bays. The real layout may differ.</p>
+              <p className="mt-4 text-center text-sm text-ink">Schematic plan with simulated bays. The real layout may differ.</p>
             </>
           ) : (
             <div className="mt-4 flex flex-1 items-center justify-center"><AggregateAreaView area={area} /></div>

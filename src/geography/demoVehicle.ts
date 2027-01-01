@@ -1,4 +1,4 @@
-import { geoLandmarks } from './geographicSelectors'
+import { geoLandmarks, geoParking } from './geographicSelectors'
 import { parkingLayout } from './parkingGeometry'
 import { roadRoute, snapToRoad, type Point, type RoadSnap } from './roadRouting'
 import { pointInPolygon } from './validation'
@@ -154,12 +154,24 @@ export function walkFrom(facilityId: string, landmarkId: string): JourneyLeg | n
     return door && leg([from.stop, door], [])
   }
   const gate = GATE[landmarkId]
-  if (!gate || gate.facility === facilityId) return direct()
-  const [start, end] = [snapToRoad(from.road.point, true), snapToRoad(gate.at, true)]
+  const facility = geoParking.find((p) => p.id === facilityId)
+  // Parking that belongs to the destination stands beside it. The last metres are a straight, illustrative link.
+  if (facility?.landmark === landmarkId) return direct()
+  const goal = gate?.at ?? middleOf(landmarkId)
+  const [start, end] = [snapToRoad(from.road.point, true), goal && snapToRoad(goal, true)]
   const route = start && end && roadRoute(start, end, true)
-  const door = entranceOf(landmarkId, gate.at)
+  const door = end && entranceOf(landmarkId, gate?.at ?? end.point)
   if (!route || !door) return direct()
   return leg([...[...from.way].reverse().slice(0, -1), ...route.path, door], route.edgeIds)
+}
+
+/** Middle of the main building of a landmark, where the walk ends. */
+function middleOf(landmarkId: string): Point | null {
+  const landmark = geoLandmarks.find((l) => l.id === landmarkId)
+  if (!landmark) return null
+  const main = landmark.footprint ?? landmark.buildings?.find((b) => b.osmWayId === landmark.representativeBuilding?.osmWayId)?.polygon
+  if (!main) return landmark.local
+  return { x: main.reduce((sum, p) => sum + p.x, 0) / main.length, y: main.reduce((sum, p) => sum + p.y, 0) / main.length }
 }
 
 const journeys = new Map<string, ScriptedJourney | null>()

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { GlassPanel } from '../GlassPanel'
 import { Reveal } from '../Reveal'
 
-const scenarios = ['Normal operation', 'Peak hour', 'Parking full', 'Sensor failure']
+const scenarios = ['Cinematic 3D journey', 'Peak hour', 'Parking full', 'Sensor failure']
 
 /** Widescreen still with the copy and scenario list laid over it as glass. */
 export function DirectorSection() {
@@ -29,7 +29,7 @@ export function DirectorSection() {
               width={1760}
               height={990}
               loading="lazy"
-              alt="Cinematic view down a tree-lined campus road at dusk. A blue route line guides cars towards a turning."
+              alt="Evening view behind a blue car on a campus road towards FSKTM. A glowing route line leads the way."
               className="aspect-[4/3] w-full object-cover object-[50%_12%] sm:aspect-video lg:aspect-[2/1]"
             />
           </div>

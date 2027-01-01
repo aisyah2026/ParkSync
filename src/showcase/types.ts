@@ -58,7 +58,7 @@ export interface Scene {
   choice?: { areaId: string; after: number }
   /** Area shown on the information overlay. */
   areaId?: string
-  route?: { kind: 'driving' | 'walking'; areaId: string; from?: number; to?: number }
+  route?: { kind: 'driving' | 'walking'; areaId: string; from?: number; to?: number; /** Starts where the driver heard that the first area is full. */ detour?: boolean }
   /** What the close-up sensor reports. */
   detection?: 'free' | 'occupied' | 'offline'
   /** Line for the event list, when a sensor or a parking event happens here. */
@@ -88,8 +88,8 @@ export interface Detection {
 }
 
 /**
- * A scenario is plain data. Phase 8 can run the same definition through the
- * simulation engine: `changes` become events, `shot` becomes a camera move.
+ * A scenario is plain data. The simulation engine replays
+ * it: `changes` become events, and `shot` picks the picture or camera move.
  */
 export interface Scenario {
   id: ScenarioId
@@ -107,7 +107,7 @@ export interface Scenario {
   alternativeId?: string
   /**
    * Trip figures and choices for this scenario only, measured on the mapped
-   * campus. Without them the shared figures of the conceptual map apply.
+   * campus. Without them the figures of the driver app apply.
    */
   trips?: ScenarioTrips
   /** Detections shown in detail by the 3D scenario. */

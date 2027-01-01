@@ -4,6 +4,7 @@ import { BrandLogo } from '../../components/BrandLogo'
 import { ButtonLink } from '../../components/ButtonLink'
 import { Cloud } from '../../components/Cloud'
 import { ParkingBadge } from '../../components/ParkingBadge'
+import { destinationImage } from '../../../data/demo/destinations'
 import { formatDistance } from '../../../utils/availability'
 import { paths } from './paths'
 import { useJourney } from './useJourney'
@@ -26,7 +27,7 @@ export function ArrivalScreen({ stage }: { stage: 'parked' | 'arrived' }) {
 
       <div className="mx-auto flex w-full max-w-[34rem] flex-1 flex-col items-center justify-center px-4 pt-2 pb-8 text-center">
         <div className="ps-rise ps-rise-1 relative w-full max-w-[25rem]">
-          <img src={parked ? '/images/app/state-arrival.webp' : '/images/landing/campus-diorama-1000.webp'} width={1000} height={parked ? 714 : 650} alt="" className="ps-art-shadow h-auto w-full" />
+          <img {...(parked ? area.image : destinationImage(destination.id))} sizes="25rem" alt={parked ? `Stylised miniature of ${area.name}` : `Stylised miniature of ${destination.name}`} className="ps-art-shadow h-auto w-full" />
           <span className="absolute right-[6%] bottom-[8%] grid size-16 place-items-center rounded-full border-4 border-white bg-[var(--ps-status-success)] text-white shadow-float" aria-hidden="true"><Check size={34} strokeWidth={3.4} /></span>
         </div>
         <h1 className="ps-rise ps-rise-2 mt-4 font-heading text-[clamp(2.1rem,5vw,3rem)] leading-[1.05] font-extrabold tracking-[-0.03em] text-balance">{parked ? 'You’ve parked' : 'You’ve arrived'}</h1>

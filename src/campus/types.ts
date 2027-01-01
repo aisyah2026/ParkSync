@@ -7,29 +7,28 @@ export type ScenePoint = readonly [x: number, y: number, z?: number]
 export type CameraMatrix = readonly (readonly number[])[]
 
 /**
- * The campus as data. Phase 7 supplies one built from verified coordinates.
+ * The campus as data, worked out from the mapped campus of the 3D view.
  * Every overlay is drawn from these positions and never from picture pixels.
  */
 export interface CampusScene {
-  /** True while the layout is invented. The interface then labels it as conceptual. */
-  conceptual: boolean
   metresPerUnit: number
   start: ScenePoint
   streets: ScenePoint[][]
+  /** Whether cars use the street in one direction only. */
+  oneWay: boolean[]
   landmarks: Record<string, ScenePoint>
   doors: Record<string, ScenePoint>
   areas: Record<string, { centre: ScenePoint; outline: ScenePoint[]; gateway: ScenePoint }>
   driving: Record<string, ScenePoint[]>
   /** Keyed by `destinationId|areaId`. */
   walking: Record<string, ScenePoint[]>
-  /** The separate close-up set: one stretch of bays with a sensor in each. */
+  /** Spaces of Faculty zone A with an illustrative sensor in each. */
   closeUp: { gateway: ScenePoint; sensors: ScenePoint[]; bay: ScenePoint[]; focusSensor: ScenePoint }
 }
 
 /**
- * One camera position. Today it is a rendered still with the matrix it was shot
- * with. A live Three.js camera can provide the same matrix every frame, and the
- * overlays keep working.
+ * One camera position: a still rendered from the 3D campus, with the matrix it
+ * was shot with, so every overlay fits the picture.
  */
 export interface Viewpoint {
   id: string
@@ -41,10 +40,12 @@ export interface Viewpoint {
   dusk?: string
   /** Same camera without trees, where a still exists. */
   bare?: string
-  /** Street positions with a clear line of sight, keyed by `x,y`. */
+  /** Route and street positions behind a building, keyed by `x,y`. */
   hidden: ReadonlySet<string>
   /** Whether the whole campus is in shot. */
   wide: boolean
+  /** How much larger than life roads and cars are drawn. */
+  symbol: number
 }
 
 export type CampusLayerId =
