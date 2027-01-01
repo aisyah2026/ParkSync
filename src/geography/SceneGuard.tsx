@@ -1,12 +1,13 @@
 import { Component, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 
 /** Message in place of the 3D view, with a way to try again when that can help. */
-export function WebGLFallback({ message, onRetry }: { message?: string; onRetry?: () => void }) {
+export function WebGLFallback({ message, onRetry, onBack }: { message?: string; onRetry?: () => void; onBack?: () => void }) {
   return (
     <div className="flex h-full w-full flex-col items-center justify-center gap-3 rounded-card bg-[#e6edf5] p-8 text-center" role="status">
       <p className="font-heading text-lg font-extrabold text-navy">3D view unavailable</p>
       <p className="max-w-sm text-sm leading-relaxed text-ink">{message ?? 'Your browser does not support WebGL, so the interactive 3D campus cannot be shown here. The 2D campus map remains available.'}</p>
       {onRetry && <button type="button" onClick={onRetry} className="min-h-11 rounded-full bg-[image:var(--ps-gradient-royal)] px-6 font-bold text-white shadow-soft">Try again</button>}
+      {onBack && <button type="button" onClick={onBack} className="min-h-11 rounded-full bg-[image:var(--ps-gradient-royal)] px-6 font-bold text-white shadow-soft">Back to the 2D campus</button>}
     </div>
   )
 }

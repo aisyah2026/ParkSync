@@ -18,16 +18,17 @@ interface ViewControlsProps {
   turnLabel: string
   fullscreen: { active: boolean; supported: boolean; toggle: () => void }
   layersOpen: boolean
-  onLayers: () => void
+  /** Null where the layers do not apply. */
+  onLayers: (() => void) | null
 }
 
 export function ViewControls({ onZoomIn, onZoomOut, onRecenter, onTurn, turnLabel, fullscreen, layersOpen, onLayers }: ViewControlsProps) {
   const group = 'ps-panel flex flex-col rounded-full p-1'
   return (
     <div role="group" aria-label="Camera controls" className="flex flex-col items-end gap-2.5">
-      <div className={group}>
+      {onLayers && <div className={group}>
         <Round label={layersOpen ? 'Hide layers' : 'Show layers'} pressed={layersOpen} onClick={onLayers}><Layers size={20} strokeWidth={2.4} aria-hidden="true" /></Round>
-      </div>
+      </div>}
       <div className={group}>
         <Round label="Zoom in" onClick={onZoomIn}><Plus size={21} strokeWidth={2.5} aria-hidden="true" /></Round>
         <Round label="Zoom out" onClick={onZoomOut}><Minus size={21} strokeWidth={2.5} aria-hidden="true" /></Round>

@@ -14,7 +14,7 @@ import { defaultLayers } from '../../campus/layerOptions'
 import { CampusPanelBody, CampusPanelLink } from '../../campus/panels/CampusPanel'
 import { LayerPanel } from '../../campus/panels/LayerPanel'
 import { ViewControls } from '../../campus/panels/ViewControls'
-import { ViewDock } from '../../campus/panels/ViewDock'
+import { ViewDock, type DockSize } from '../../campus/panels/ViewDock'
 import type { CampusLayerId, CampusViewMode, ScenePoint } from '../../campus/types'
 import { useCampusExplorer } from '../../campus/useCampusExplorer'
 import { CampusViewport } from '../../campus/viewport/CampusViewport'
@@ -33,6 +33,7 @@ import { availabilityLegend } from '../components/parking/availabilityLegend'
 import { StatusLegend } from '../components/parking/StatusLegend'
 import { project } from '../../campus/projection'
 import { Campus3DView } from '../../campus/Campus3DView'
+import { MapCredit } from '../../campus/MapCredit'
 
 const REM = 16
 const closeUps: CampusViewMode[] = ['bay', 'street']
@@ -85,6 +86,13 @@ export function CampusPage() {
   const insets = side
     ? { top: 84, right: 70, bottom: 84, left: panelOpen ? panelWidth + 16 : 0 }
     : { top: 130, right: 0, bottom: height * Math.min(sheetHeights[snap], sheetHeights.half), left: 0 }
+  // The view switch fits the room beside the panel, so nothing is cut off or covered.
+  const dockLeft = panelOpen ? panelWidth + 32 : 16
+  const room = side ? width - 80 - dockLeft : width - 24
+  const dockSize: DockSize = room < 560 ? 'stacked' : room < 770 ? 'labels' : room < 920 ? 'compact' : 'full'
+  const stacked = dockSize === 'stacked'
+  // In a narrow place the 3D scene shows its own row of buttons, and this one would repeat it.
+  const toggle3d = !(scene3d && stacked)
   const focus: ScenePoint | undefined =
     mode === 'landmark' ? scene.landmarks[landmark.id]
       : mode === 'parking' ? scene.areas[area.id]?.centre
@@ -117,7 +125,10 @@ export function CampusPage() {
         {scene3d ? (
           <div className="absolute inset-0 z-0" data-scene3d>
             <Campus3DView
-              inset={side && panelOpen ? panelWidth + 32 : 12}
+              inset={side ? { left: panelOpen ? panelWidth + 32 : panelWidth, right: 80 } : { left: 12, right: 12 }}
+              buttonsClass={side ? 'top-[calc(var(--ps-appbar)+1.5rem)]' : 'top-[calc(var(--ps-appbar)+6rem)]'}
+              onClose={() => setScene3d(false)}
+              controls={camera}
               landmarkId={mode === 'landmark' || mode === 'route' ? landmark.id : null}
               focusParkingId={mode === 'parking' ? area.id : null}
               onSelectLandmark={(id) => { go({ mode: 'landmark', landmark: id }) }}
@@ -171,27 +182,37 @@ export function CampusPage() {
         )}
 
         {/* View switch: under the bar on phones, along the bottom elsewhere */}
-        <div className="absolute inset-x-3 top-[calc(var(--ps-appbar)+1.25rem)] z-20 md:inset-x-auto md:top-auto md:right-20 md:bottom-4 md:flex md:justify-center" style={side ? { left: panelOpen ? panelWidth + 32 : 16 } : undefined}>
-          <ViewDock value={mode} onChange={(next) => go({ mode: next })} />
-          <button
+        <div className={`absolute inset-x-3 top-[calc(var(--ps-appbar)+1.25rem)] z-20 md:inset-x-auto md:top-auto md:right-20 md:bottom-4 flex gap-2 ${stacked ? 'flex-col items-start' : 'justify-center'}`} style={side ? { left: dockLeft } : undefined}>
+          <ViewDock size={dockSize} value={mode} onChange={(next) => go({ mode: next })} />
+          {toggle3d && <button
             type="button"
             aria-pressed={scene3d}
-            onClick={() => setScene3d((v) => !v)}
-            className={`flex min-h-11 items-center gap-2 rounded-full px-4 text-[0.95rem] font-bold transition shadow-soft ${scene3d ? "bg-[image:var(--ps-gradient-royal)] text-white" : "bg-white/90 text-navy"}`}
+            onClick={() => { setLayersOpen(false); setScene3d((v) => !v) }}
+            className={`flex min-h-11 shrink-0 items-center self-center gap-2 rounded-full px-4 text-[0.95rem] font-bold transition shadow-soft ${scene3d ? "bg-[image:var(--ps-gradient-royal)] text-white" : "bg-white/90 text-navy"}`}
           >
             <Box size={18} aria-hidden="true" />3D
-          </button>
+          </button>}
         </div>
 
         {/* Key and disclosure */}
-        <div className="pointer-events-none absolute right-20 z-10 flex flex-col items-start gap-2 md:bottom-20" style={side ? { left: panelOpen ? panelWidth + 32 : 16 } : { left: 12, bottom: insets.bottom + 12 }}>
+        <div className="pointer-events-none absolute right-20 z-10 flex flex-col items-start gap-2" style={side ? { left: dockLeft, bottom: stacked ? (toggle3d ? 152 : 96) : 80 } : { left: 12, bottom: insets.bottom + 12 }}>
           {wide && layers.parking && view.wide && !(mode === 'overview' && panelOpen) && (
             <div className="ps-panel rounded-full px-5 py-2"><StatusLegend items={availabilityLegend.map(({ id, label, symbol }) => ({ id, label, symbol }))} className="flex gap-5 whitespace-nowrap" /></div>
           )}
           <p className="ps-panel flex min-h-9 items-center gap-2 rounded-full px-4 py-1.5 text-sm leading-tight text-ink">
             <Info size={15} className="shrink-0 text-royal" aria-hidden="true" />
-            <span className="lg:hidden">{scene3d ? '3D campus, simulated' : 'Conceptual campus, still view'}</span>
-            <span className="hidden lg:inline">{scene3d ? 'Geographically informed 3D campus with simulated parking information. Map outlines © OpenStreetMap contributors, Overture Maps.' : 'Conceptual campus illustration with simulated parking information. Switch to 3D for the interactive geographically informed view.'}</span>
+            {scene3d ? (
+              <span>
+                <span className="lg:hidden">3D campus, simulated parking. </span>
+                <span className="hidden lg:inline">Geographically informed 3D campus with simulated parking information. </span>
+                <MapCredit />
+              </span>
+            ) : (
+              <>
+                <span className="lg:hidden">Conceptual campus, still view</span>
+                <span className="hidden lg:inline">Conceptual campus illustration with simulated parking information. Switch to 3D for the interactive geographically informed view.</span>
+              </>
+            )}
           </p>
         </div>
 
@@ -206,7 +227,7 @@ export function CampusPage() {
               turnLabel={mode === 'landmark' ? 'landmark' : 'parking area'}
               fullscreen={fullscreen}
               layersOpen={layersOpen}
-              onLayers={() => setLayersOpen((open) => !open)}
+              onLayers={scene3d ? null : () => setLayersOpen((open) => !open)}
             />
           </div>
         )}

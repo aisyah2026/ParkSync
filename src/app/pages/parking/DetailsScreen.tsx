@@ -114,6 +114,7 @@ export function DetailsScreen() {
           <Fact icon={<Star size={20} />} label="Type">{kindLabel[area.kind]}</Fact>
           <Fact wide icon={<UsersRound size={20} />} label="Who can park">{area.accessNote}</Fact>
         </dl>
+        <p className="mt-3 text-xs leading-relaxed text-ink-muted">The walk and the drive are illustrative and follow the concept map, not the real campus.</p>
 
         {!full && !unverified && (
           <section className="mt-5">

@@ -76,7 +76,7 @@ function Directions({ scenario, index, driving, totalMetres, minutes, place, goa
   const share = useShowcaseStore((state) => Math.round(routeShareAt(scenario, index, state.time) * 400) / 400)
   const live = scenario.scenes[index]!.shot.preset === 'cinematic3d'
   const left = metresLeft(totalMetres, share)
-  const steps = driving ? drivingSteps(place, null) : walkingSteps(goal, totalMetres)
+  const steps = driving ? drivingSteps(place, null, totalMetres) : walkingSteps(goal, totalMetres)
   // The last step begins where its own share of the trip is left.
   const step = 1 - share > steps[1]!.remaining ? steps[0]! : steps[1]!
   const toMove = step === steps[0] ? left - metresLeft(totalMetres, 1 - steps[1]!.remaining) : left

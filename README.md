@@ -24,7 +24,7 @@ No backend server, authentication service, external AI API, paid mapping service
 
 ## Installation
 
-Node.js 22 or later is recommended (tested with 22.24).
+Node.js 22 is required (tested with 22.24).
 
 ```bash
 npm ci            # installs exactly what package-lock.json lists

@@ -119,7 +119,9 @@ The generic trees, streets and buildings in `tools/illustrations/` can be export
 | ParkSync logo | Supplied by the project owner. Do not redraw it |
 | Manrope, Inter | SIL Open Font License. The website loads them from Google Fonts |
 | Lucide icons | ISC licence |
-| OpenStreetMap roads, buildings and places | ODbL. Credit shown in the corner of the 3D view |
-| Overture Maps outlines (OpenStreetMap, Google, Microsoft) in `surroundings.json` | ODbL. Same credit. Made with `tools/geography/fetch_overture.py` and `build_surroundings.py` |
-| UM names, building likenesses, photographs, official map data | Permission not confirmed. Obtain it before Phase 7 |
+| OpenStreetMap roads, buildings and places (`landmarks.json`, `parking.json`, `network.json`) | ODbL 1.0, © OpenStreetMap contributors. The credit shows on every view that uses the data: the campus page in 3D at every screen size (`MapCredit.tsx`, with links), and the cinema scenario in Director Mode, also while presenting and recording. The 2D campus, the driver app and the landing page use an invented layout and need no map credit |
+| Overture Maps outlines (OpenStreetMap, Google, Microsoft) in `surroundings.json` | ODbL 1.0 as a theme. Google Open Buildings outlines are CC BY 4.0, and Microsoft outlines are ODbL. Same credit, which links to https://docs.overturemaps.org/attribution/ for the full list of sources. Release 2026-12-16.0. Made with `tools/geography/fetch_overture.py` and `build_surroundings.py` |
+| UM names, building likenesses, photographs, official map data | Permission not confirmed. Obtain it before any use beyond the academic presentation |
 | Third-party 3D models | Record author, source, licence and changes in `public/models/README.md` |
+
+The ODbL asks for the credit, and for the same licence when a changed version of the database itself is shared. The JSON files under `src/geography/data/` are such a version and stay under the ODbL. Images and videos made from them need the credit only. This is a summary, not legal advice.

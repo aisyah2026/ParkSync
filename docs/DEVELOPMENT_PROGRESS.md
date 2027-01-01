@@ -308,7 +308,7 @@ Recorded at the time of Part 6A. The temporary mark and the placeholder graphic 
 - [x] C3.2: detection rings, data points and cloud at the detected vehicle, step by step (`SceneEffects.tsx`); a notice at the guided car; background traffic (`traffic.ts`); a walking figure.
 - [x] Checks in `src/showcase/__tests__/c3-cinema.test.ts`.
 
-## C4 — final refinement and production readiness (2027-01-01, awaiting final approval)
+## C4 — final refinement and production readiness (2027-01-01, conditionally approved 2027-01-01)
 
 - [x] C4.1: baseline verified on `0ddaf64` (452 tests, types, lint, build) and kept as the branch `claude/project-thread-bt2vev-c3-backup`.
 - [x] C4.2: 2,767 surrounding buildings, 20 water areas, 75 sports pitches and 106 woods from mapped outlines (`surroundings.json`, `Surroundings.tsx`), about 12,000 trees of five kinds with a near and a far version, shrubs, hedges, lamps and pavements, ground and façade textures, contact shadows. FSKTM, KK10 and UM Central remodelled. The UM Central shelters now stand on their three mapped outlines.
@@ -317,3 +317,14 @@ Recorded at the time of Part 6A. The temporary mark and the placeholder graphic 
 - [x] Mapped driveways of KK10 and FSKTM and the footpath between them added to the road network (`tools/geography/add_driveways.py`), so no route crosses grass.
 - [x] Scenario 4 ends with the sensors reconnecting.
 - [x] C4.5: checks in `src/showcase/__tests__/c4-journey.test.ts`, and browser checks of the app, the campus and all eight scenarios. Results are in the completion report, which is kept outside the repository.
+
+## C4.1a — final corrections and release readiness (2027-01-01, awaiting final approval)
+
+- [x] Baseline `b3ced0b` kept as the branch `claude/project-thread-bt2vev-c4-backup`.
+- [x] Campus page: the view switch fits the room beside the panel in four sizes (`ViewDock`), so no button is covered at 1920, 1440, 1280, 1024, 820 and 390 pixels. On phones the 3D buttons no longer lie under the view switch.
+- [x] Demo journey: drive, sensor story and walk never overlap (`demoJourney.ts`). Reset and a second run start clean.
+- [x] The zoom and recentre buttons work in 3D. "3D campus" and a browser without WebGL lead back to the 2D campus, where they used to leave an empty view.
+- [x] Driver app: directions and distances are marked as simulated or illustrative, and the metres of each step agree with the trip summary.
+- [x] Map credit with links on the campus page at every screen size.
+- [x] Node.js pinned to 22.x in `package.json`, because the earlier range let Vercel choose a newer version.
+- [x] Checks in `c41a-demo-journey.test.ts`, `c41a-navigation.test.ts` and `c41a-campus-controls.test.tsx`.

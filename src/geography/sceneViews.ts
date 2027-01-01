@@ -45,6 +45,12 @@ export function bayView(facilityId: string): StillView | null {
   return view && spot ? { ...view, look: centroid(spot) } : view
 }
 
+/** Close to the parked car, with room above it for the gateway and the cloud. */
+export function parkedView(facilityId: string): StillView | null {
+  const view = bayView(facilityId)
+  return view && { ...view, distance: Math.min(view.distance, 155), lift: 19 }
+}
+
 /** Faculty zone A is seen from the road side, with FSKTM behind it. */
 const FACULTY_BEARING = -62
 

@@ -53,10 +53,10 @@ export function NavigateScreen({ mode }: { mode: 'driving' | 'walking' }) {
   )
   if (!destination || !option || !area) return <Navigate to={paths.map} replace />
 
-  const steps = driving ? drivingSteps(area.name, bay?.label ?? null) : walkingSteps(destination.name, option.walkMetres)
+  const totalMetres = route?.metres ?? option.walkMetres
+  const steps = driving ? drivingSteps(area.name, bay?.label ?? null, totalMetres) : walkingSteps(destination.name, totalMetres)
   const step = steps[index]!
   const last = index === steps.length - 1
-  const totalMetres = route?.metres ?? option.walkMetres
   const totalMinutes = driving ? option.driveMinutes : option.walkMinutes
   const minutesLeft = Math.max(1, Math.round(totalMinutes * step.remaining))
   const startTime = now + (driving ? 0 : option.driveMinutes + 2)
@@ -110,7 +110,7 @@ export function NavigateScreen({ mode }: { mode: 'driving' | 'walking' }) {
       <div className="absolute inset-x-3 top-3 z-20 md:top-5 md:right-auto md:left-5 md:max-w-[34rem]">
         <InstructionPanel {...step} mode={mode} />
         <div className="mt-2.5 flex flex-wrap items-center gap-2">
-          <span className="ps-panel inline-flex min-h-9 items-center rounded-full px-3.5 text-xs font-semibold text-ink">Illustrative route, not live directions</span>
+          <span className="ps-panel inline-flex min-h-9 items-center rounded-full px-3.5 text-xs font-semibold text-ink">{driving ? 'Simulated driving directions on a concept map. Not GPS.' : 'Example walk with an illustrative distance. Not GPS.'}</span>
         </div>
       </div>
 

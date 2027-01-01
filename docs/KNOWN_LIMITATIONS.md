@@ -116,6 +116,8 @@ No open functional bug was found in the Part 6A.2d tests. Two known behaviours:
 - The owner supplied reference photos for the landmarks on 2027-01-01. They guide the models but are not in the repository. A ground layout of the UM Central shelters is still missing.
 - The surrounding buildings, woods and pitches use mapped or machine-detected outlines (OpenStreetMap, Google and Microsoft through Overture Maps). Their heights, colours, windows and roofs are illustrative, and some outlines may be out of date (C4.2).
 - The ground is flat. The real campus has hills, so slopes, bridges and retaining walls are missing.
-- The live phone map and distances appear in the cinema scenario. The navigation screens of the driver app still use fixed illustrative steps such as "120 m, turn left", because there is no positioning.
+- The live phone map and distances appear in the cinema scenario. The navigation screens of the driver app show two example steps with fixed pictures, because there is no positioning. Their metres are shares of the trip distance on the conceptual map, so they agree with the trip summary, and a note on the screen says that they are not GPS (C4.1a).
 - Walking times, arrival times and distances are illustrative, also where they are measured on the mapped network.
-- Real-time speed has not been measured on a computer with a graphics card. Without one, Chromium drew about one picture a second (C4.5). Below 24 pictures a second the 3D view lowers its resolution and then simplifies the trees and drops their cast shadows (`QualityGuard`).
+- Real-time speed has not been measured on a computer with a graphics card. Without one, Chromium drew about one picture a second (C4.5). Below 24 pictures a second the 3D view lowers its resolution and then simplifies the trees and drops their cast shadows (`QualityGuard`). It does not switch back until the view is opened again.
+- The layer switches of the campus page apply to the 2D campus only, so their button is hidden in 3D (C4.1a).
+- The campus demo journey parks one car for each page load. A repeated run shows the same story without a second change in the count.

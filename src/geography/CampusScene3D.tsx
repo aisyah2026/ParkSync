@@ -1,4 +1,4 @@
-import { memo, useCallback, useMemo, useRef, useState, useEffect, type RefObject } from 'react'
+import { memo, useCallback, useImperativeHandle, useMemo, useRef, useState, useEffect, type Ref, type RefObject } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import * as THREE from 'three'
@@ -9,7 +9,7 @@ import { IotStory, LostSignal, type IotSteps } from './IotEffects'
 import { RouteLine } from './RouteLine'
 import { DriverNotice, Label, Traffic } from './SceneEffects'
 import { SolidMesh } from './solidMesh'
-import { bayView, campusView, centroid, gatewaySpot, GLIDE_REACH, placeView, storyView, type StillView } from './sceneViews'
+import { bayView, campusView, centroid, gatewaySpot, GLIDE_REACH, parkedView, placeView, storyView, type StillView } from './sceneViews'
 import { geoParking } from './geographicSelectors'
 import { evenPoints, GroundMesh } from './groundShapes'
 import { roadMarks } from './landscape'
@@ -22,7 +22,9 @@ import { SceneGuard } from './SceneGuard'
 import { VIEW_SLOPE } from './viewBearing'
 import { pointInPolygon } from './validation'
 import { useSimulationStore } from '../simulation/useSimulationStore'
-import { buildFsktmJourney, drivenPath, pointAt, poseAt, type JourneyLeg } from './demoVehicle'
+import { buildFsktmJourney, pointAt, type JourneyLeg } from './demoVehicle'
+import { advanceDemo, DEMO_START, demoCounted, demoFinished, demoTravel } from './demoJourney'
+import type { CameraHandle } from '../campus/viewport/shot'
 
 /**
  * Interactive 3D campus scene (Sprint 1): a recognisable architectural
@@ -207,6 +209,8 @@ export interface TravelState {
   readonly visitor: { x: number; z: number; heading: number } | null
   /** Whether the camera follows the traveller, or shows the place in focus. */
   readonly follow: boolean
+  /** Facility that the campus page looks at while the car is parked there. */
+  readonly watchId?: string | null
   /** Facility whose sensor is reporting now. */
   readonly sensingId: string | null
   /** The detected vehicle, and seconds since its detection. Without it the effect starts at the area. */
@@ -217,37 +221,27 @@ export interface TravelState {
   readonly choiceId?: string | null
 }
 
-/** Seconds of the short information flow on the campus page. */
-const DEMO_STEPS: IotSteps = { sent: 0.8, cloud: 2, counted: 3.4 }
-const WALK_SPEED = 12
-
-const PRESENTATION_SPEED = 90 // metres a second, a compressed demonstration pace
-
 /** The demonstration on the campus page. It runs on its own clock and parks exactly once. */
 function useDemoJourney(enabled: boolean): TravelState | null {
   const journey = useMemo(() => (enabled ? buildFsktmJourney() : null), [enabled])
-  const [metres, setMetres] = useState(0)
+  const [progress, setProgress] = useState(DEMO_START)
   const arrivedRef = useRef(false)
-  const driveEnd = journey?.drive.lengthM ?? 0
-  const total = driveEnd + (journey?.walk.lengthM ?? 0)
   useEffect(() => {
-    if (!enabled || !journey) return
+    if (!journey) return
     let raf = 0
     let last = performance.now()
-    let at = 0
+    let at = DEMO_START
     const step = (now: number) => {
-      const seconds = Math.min(0.1, (now - last) / 1000)
+      at = advanceDemo(journey, at, Math.min(0.1, (now - last) / 1000))
       last = now
-      at = Math.min(total, at + seconds * (at < driveEnd ? PRESENTATION_SPEED : WALK_SPEED))
-      setMetres(at)
-      if (at < total) raf = requestAnimationFrame(step)
+      setProgress(at)
+      if (!demoFinished(journey, at)) raf = requestAnimationFrame(step)
     }
     raf = requestAnimationFrame(step)
-    return () => cancelAnimationFrame(raf)
-  }, [enabled, journey, driveEnd, total])
-  const arrived = !!journey && metres >= driveEnd
-  // The count changes once the reading has been processed.
-  const counted = !!journey && metres >= Math.min(total, driveEnd + DEMO_STEPS.counted * WALK_SPEED)
+    // Stopping clears everything, so the next run starts without leftovers.
+    return () => { cancelAnimationFrame(raf); setProgress(DEMO_START) }
+  }, [journey])
+  const counted = !!journey && demoCounted(progress)
   useEffect(() => {
     if (!journey || !counted || arrivedRef.current) return
     arrivedRef.current = true
@@ -263,18 +257,7 @@ function useDemoJourney(enabled: boolean): TravelState | null {
       source: 'system',
     })
   }, [counted, journey])
-  if (!journey) return null
-  const drive = Math.min(1, metres / Math.max(1, driveEnd))
-  const walk = Math.max(0, (metres - driveEnd) / Math.max(1, journey.walk.lengthM))
-  return {
-    route: arrived ? { leg: journey.walk, share: walk, kind: 'walking' } : { leg: journey.drive, share: drive, kind: 'driving' },
-    car: poseAt(drivenPath(journey.drive), drive),
-    walker: arrived ? poseAt(journey.walk.path, walk, 1) : null,
-    visitor: null,
-    follow: true,
-    sensingId: arrived && walk < 1 ? journey.facilityId : null,
-    sensed: arrived && walk < 1 ? { at: drivenPath(journey.drive).at(-1)!, since: (metres - driveEnd) / WALK_SPEED, steps: DEMO_STEPS } : null,
-  }
+  return journey && demoTravel(journey, progress)
 }
 
 /** Drawn larger than life on the road, so the guided car stays readable. It takes its real size where it parks. */
@@ -310,16 +293,31 @@ function stillCamera({ look, distance, bearing, lift = 0 }: StillView, viewMode:
   return { look: at, position: at.clone().add(offset) }
 }
 
+/** Metres from the camera to the point it looks at, and how much one press of a zoom button changes it. */
+const [NEAREST, FARTHEST, ZOOM_STEP] = [40, 3200, 1.45]
+
 /** One camera for the whole scene: it follows the car or the walker, and glides between still views. */
-function SceneCamera({ view, viewMode, travel }: { view: StillView; viewMode: 'angled' | 'top'; travel: RefObject<TravelState | null> }) {
+function SceneCamera({ view, viewMode, travel, handle }: { view: StillView; viewMode: 'angled' | 'top'; travel: RefObject<TravelState | null>; handle?: Ref<CameraHandle> }) {
   const controls = useRef<React.ComponentRef<typeof OrbitControls>>(null)
   const { camera } = useThree()
   /** Still view being approached. Cleared on arrival, or when the user takes over. */
   const goal = useRef<ReturnType<typeof stillCamera> | null>(null)
   const started = useRef(false)
   const following = useRef(false)
+  const watching = useRef<string | null>(null)
   const still = useMemo(() => stillCamera(view, viewMode), [view, viewMode])
   useEffect(() => { goal.current = still }, [still])
+  useImperativeHandle(handle, () => {
+    const zoom = (factor: number) => {
+      const orbit = controls.current
+      if (!orbit) return
+      // Pressing again while it still glides goes on from where it was heading.
+      const look = goal.current?.look ?? orbit.target.clone()
+      const arm = (goal.current?.position ?? camera.position).clone().sub(look)
+      goal.current = { look, position: arm.setLength(Math.min(FARTHEST, Math.max(NEAREST, arm.length() * factor))).add(look) }
+    }
+    return { zoomIn: () => zoom(1 / ZOOM_STEP), zoomOut: () => zoom(ZOOM_STEP), refit: () => { goal.current = still } }
+  }, [camera, still])
   useFrame((_, delta) => {
     const orbit = controls.current
     if (!orbit) return
@@ -344,7 +342,10 @@ function SceneCamera({ view, viewMode, travel }: { view: StillView; viewMode: 'a
       orbit.target.lerp(look, ease)
       following.current = true
     } else {
-      if (following.current) { following.current = false; goal.current = still }
+      const watch = travel.current?.watchId ?? null
+      if (following.current || watch !== watching.current) goal.current = (watch && stillCamera(parkedView(watch) ?? view, 'angled')) || still
+      following.current = false
+      watching.current = watch
       if (goal.current) {
         const ease = started.current ? 1 - Math.exp(-delta * 3.2) : 1
         camera.position.lerp(goal.current.position, ease)
@@ -356,7 +357,7 @@ function SceneCamera({ view, viewMode, travel }: { view: StillView; viewMode: 'a
     orbit.update()
   })
   return (
-    <OrbitControls ref={controls} enableDamping dampingFactor={0.08} maxPolarAngle={Math.PI / 2.05} minDistance={40} maxDistance={3200} makeDefault onStart={() => { goal.current = null }} />
+    <OrbitControls ref={controls} enableDamping dampingFactor={0.08} maxPolarAngle={Math.PI / 2.05} minDistance={NEAREST} maxDistance={FARTHEST} makeDefault onStart={() => { goal.current = null }} />
   )
 }
 
@@ -468,6 +469,8 @@ export interface CampusScene3DProps {
   /** Run the scripted guided-vehicle journey of the campus page. */
   demoJourney?: boolean
   onLandmarkSelect?: (id: string) => void
+  /** Zoom and recentre buttons of the campus page. */
+  controls?: Ref<CameraHandle>
   /**
    * Director Mode: the scenario playhead owns the journey and the effects.
    * Occupancy comes from the canonical replay; this scene only draws.
@@ -515,7 +518,7 @@ function useFlow(travel: TravelState | null) {
 }
 
 /** The scene root: lazily loaded by the campus page and Director Mode. */
-export default function CampusScene3D({ focusLandmark, focusParkingId, viewMode, demoJourney = false, onLandmarkSelect, cinematic, pose }: CampusScene3DProps) {
+export default function CampusScene3D({ focusLandmark, focusParkingId, viewMode, demoJourney = false, onLandmarkSelect, controls, cinematic, pose }: CampusScene3DProps) {
   const parkings = useMemo(() => parkingMeshSpecs(), [])
   const [selectedLandmark, setSelectedLandmark] = useState<string | null>(null)
   const isCinematic = !!cinematic
@@ -564,7 +567,7 @@ export default function CampusScene3D({ focusLandmark, focusParkingId, viewMode,
         )}
 
         <QualityGuard onSlow={onSlow} />
-        {pose ? <ScriptedCamera pose={pose} time={time ?? 0} /> : <SceneCamera view={view} viewMode={viewMode} travel={travelRef} />}
+        {pose ? <ScriptedCamera pose={pose} time={time ?? 0} /> : <SceneCamera view={view} viewMode={viewMode} travel={travelRef} handle={controls} />}
       </Canvas>
       {/* The licence of the map outlines asks for this credit. */}
       {cinematic && <p className="pointer-events-none absolute bottom-1 right-2 z-10 text-[11px] font-semibold leading-none text-navy/75">Map outlines © OpenStreetMap contributors, Overture Maps</p>}

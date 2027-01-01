@@ -6,6 +6,8 @@ Director Mode (`/showcase`) stages a demonstration for the video team. **Since P
 
 **Manual event history (6B.4a):** manual Director commands (arrivals, departures, sensor outages, recoveries, readings) are recorded in the showcase store's `manualEvents` history and merged into the scenario's compiled timeline at their timestamps. Replay applies them deterministically, so manual changes persist through playback, seek and replay. Scripted scenes re-assert their absolute occupancy targets, overriding manual departures at that scene's timestamp (documented deterministic semantics). Resetting or switching a scenario clears the manual history.
 
+**Map credit:** the `cinema` scenario shows "Map outlines © OpenStreetMap contributors, Overture Maps" in the corner, also in Present and Record mode. Do not cover or remove it.
+
 **Ownership (6B.4):** the presentation store (`useShowcaseStore`) owns the playhead, stage, camera and overlay switches and never holds parking figures; the simulation store remains the only occupancy authority. Mounting Director Mode pauses the ordinary autonomous runtime (single scheduler rule); the replay commits through the same atomic store pathway. Manual Director controls (arrival/departure buttons, sensors toggle) issue real validated events via `applyScenarioEvent`; rejected operations are displayed. The phone overlay reads the same canonical projection.
 
 ## 1. Scenarios

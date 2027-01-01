@@ -29,19 +29,26 @@ export const navigationScenes: Record<NavigationSceneId, NavigationSceneSource> 
   },
 }
 
-export const drivingSteps = (areaName: string, bayLabel: string | null): NavigationStep[] => [
-  { manoeuvre: 'left', metres: 120, text: 'Turn left', detail: `Then keep going towards ${areaName}`, scene: 'drive', remaining: 0.7 },
+/** Share of the trip that is left when each step is shown. */
+const LEFT = { turn: 0.7, enter: 0.12, path: 0.9, door: 0.2 }
+
+/**
+ * Example steps, not directions from a position. Their metres are parts of the
+ * same conceptual-map distance that the trip summary shows, so the two agree.
+ */
+export const drivingSteps = (areaName: string, bayLabel: string | null, tripMetres: number): NavigationStep[] => [
+  { manoeuvre: 'left', metres: Math.max(10, tripMetres * (LEFT.turn - LEFT.enter)), text: 'Turn left', detail: `Then keep going towards ${areaName}`, scene: 'drive', remaining: LEFT.turn },
   {
     manoeuvre: 'left',
-    metres: 40,
+    metres: Math.max(10, tripMetres * LEFT.enter),
     text: `Enter ${areaName}`,
     detail: bayLabel ? `Bay ${bayLabel} is your chosen space` : 'Take any free space inside',
     scene: 'approach',
-    remaining: 0.12,
+    remaining: LEFT.enter,
   },
 ]
 
-export const walkingSteps = (destinationName: string, metres: number): NavigationStep[] => [
-  { manoeuvre: 'straight', metres: Math.max(10, metres * 0.8), text: 'Follow the footpath', detail: `Towards ${destinationName}`, scene: 'walk', remaining: 0.9 },
-  { manoeuvre: 'arrive', metres: Math.max(10, metres * 0.2), text: 'Entrance ahead', detail: destinationName, scene: 'walk', remaining: 0.2 },
+export const walkingSteps = (destinationName: string, tripMetres: number): NavigationStep[] => [
+  { manoeuvre: 'straight', metres: Math.max(10, tripMetres * (LEFT.path - LEFT.door)), text: 'Follow the footpath', detail: `Towards ${destinationName}`, scene: 'walk', remaining: LEFT.path },
+  { manoeuvre: 'arrive', metres: Math.max(10, tripMetres * LEFT.door), text: 'Entrance ahead', detail: destinationName, scene: 'walk', remaining: LEFT.door },
 ]
