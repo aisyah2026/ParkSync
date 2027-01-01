@@ -1,66 +1,28 @@
 # Known limitations
 
-As of Part 6A.2d. The last column is the approved phase that resolves the item.
+As of C4.2a. Everything that is still open is on this page. Notes from earlier parts follow below.
 
-## Current visual limitations
+## Pictures and 3D
 
-| Limitation | Phase |
-| --- | --- |
-| Campus views and Director Mode cameras are still pictures with pan, zoom and dissolves. Nothing moves through 3D | 7B, 7C, 8B |
-| The landing page says "3D model you can fly around" and "real-time availability". That is approved wording for the finished product, and it is not true of the current build | 7C and 6B, or reword before any public release |
-| Moving cars appear only in the wide views, because the close-up stills already contain parked cars | 8B |
-| The number of cars in a still does not follow the data. Only Faculty zone A has a second still that shows it full | 7B, 8B |
-| The landscaping switch works only in the campus overview | 7B |
-| Time of day has its own still in two views. The others use a colour grade | 8B |
-| Below 1024 px, Director Mode has scenarios, playback and recording only. This is a desktop tool by design | None planned |
-| On phones, some map markers sit close together, so their touch areas overlap. Every place is also in the list below the map | 7C |
+- Only the cinematic 3D journey and the Interactive Campus run in live 3D. The other seven Director scenarios and the light view show pictures rendered from the same campus, with pan, zoom and dissolves.
+- The number of parked cars in a close picture does not follow every count. Faculty zone A has a second picture for when it is full.
+- Time of day has its own picture in two views. The others use a colour grade.
+- Below 1024 px, Director Mode has scenarios, playback and recording only. This is a desktop tool by design.
+- On phones, some map markers sit close together, so their touch areas overlap. On the campus overview, markers can also slide under the information panel; move the map or use the list. Every place is in the list.
+- The landing page says "real-time availability" for what is a simulation. This is approved wording. Consider rewording it before a public release.
 
-## Temporary data limitations
+## Data and geography
 
-| Limitation | Phase |
-| --- | --- |
-| All capacities, permissions and counts are simulated, and ten of the thirteen outlines are illustrative | 6B, 7A |
-| The clock is fixed at 10:20 AM in the application and campus | 6B |
-| The landing page reads its figures directly from `demoZones.ts` | 6B |
-| Results follow the deterministic recommendation engine (50/50 walk vs availability, Phase 6D). Distances come from the illustrative routes on mapped paths (C4.2a) | Done (6D); richer scoring is out of scope |
-| Typical-day chart is a synthetic curve; the arrival-time forecast is a live transparent extrapolation over the synthetic demand shape (6D) | Done (6D); calibrated models need real data |
-| Full and not-verified notices are raised by the live simulation watcher (Phase 6C); the flask button now demonstrates interface states only | Done (6C) |
+- All capacities, permissions and counts are simulated. Ten of the thirteen parking outlines are illustrative.
+- The clock is fixed at 10:20 AM in the application and on the campus page.
+- Predictions are a transparent calculation over an invented demand curve. There is no trained model, and a prediction is not a guarantee.
+- The campus is geographically informed, stylised and illustrative. It is not a survey of Universiti Malaya, and it is not GPS navigation.
+- Permission to use UM names and building likenesses publicly is not confirmed.
 
-## Geographical limitations
+## Testing
 
-| Limitation | Phase |
-| --- | --- |
-| The campus is geographically informed, stylised and illustrative. It is not a survey of Universiti Malaya | Open |
-| Distances and times describe the drawing only | 7A, 7C |
-| Some walking lines cross a building or the pond | 7A, 7C |
-| Navigation moves with a "Next step" button. There is no positioning | 7C |
-| Permission to use UM names, likenesses and map data is not confirmed | Before 7A |
-
-## Simulation limitations
-
-| Limitation | Phase |
-| --- | --- |
-| Director Mode figures come from the canonical engine via deterministic scenario replay (6B.4); cinematic camera movement and animated world vehicles remain Phase 7/8 | 7B, 7C, 8B |
-| On-screen counts do not change by themselves yet (engine unconnected until 6B.3); cars on the road affecting counts arrive with 3D traffic (8B) | 6B.3, 8B |
-| No sensors are modelled. Waves and network lines are decoration tied to an area's status | 8A |
-| Camera angle is stored but has no effect. The control says so | 8B |
-
-## Testing limitations
-
-| Limitation | Phase |
-| --- | --- |
-| Tested only in headless Chromium on Linux. Not tested in Safari, Firefox or Edge, on real phones, with OBS Studio or with a screen reader | 9 |
-| 120 Vitest tests cover the simulation engine; the scripted browser suite remains temporary tooling | 9 |
-| Contrast was checked with axe, which cannot judge text over gradients and pictures. Those were checked by eye | 9 |
-| Performance was measured on a local build in one browser, not on a phone or a slow connection | 9 |
-
-## Deferred features
-
-| Feature | Phase |
-| --- | --- |
-| Pure cinematic preset for recording (proposed enhancement, see `DIRECTOR_MODE_INTEGRATION.md`) | 8B |
-| Playing scenarios one after another | 8B |
-| Fonts served from the website instead of Google Fonts | 9 |
+- Tested in headless Chromium on Linux, without a graphics card. The owner also ran C4.1a on a Windows laptop. Safari, Firefox, Edge, real phones, OBS Studio and screen readers are untested.
+- Fonts come from Google Fonts. Without internet the text uses a similar standard font.
 
 Not planned for this project: accounts, bay reservation, a backend, video export inside ParkSync.
 
@@ -84,14 +46,10 @@ Not planned for this project: accounts, bay reservation, a backend, video export
 - Scenario replay for backward seeking rebuilds from the scenario's initial state (deterministic, but a whole-second replay per seek rather than incremental delta application).
 - Manual Director events persist through playback and seek via the recorded history; scripted scenes re-assert their absolute occupancy targets at their timestamps, overriding manual changes made before that scene.
 
-## Known bugs
+## Known behaviours
 
-No open functional bug was found in the Part 6A.2d tests. Two known behaviours:
-
-| Behaviour | Phase |
-| --- | --- |
-| iPhone Safari does not let a page go fullscreen, so the button is hidden there. Recording mode still works without it. Based on browser documentation, not tested on a device | 9 |
-| The phone overlay is hidden in Director Mode when less than 560 px is left for the picture, for example with a drawer open on a small laptop | 8B |
+- iPhone Safari does not let a page go fullscreen, so the button is hidden there. Recording mode still works without it. Based on browser documentation, not tested on a device.
+- The phone overlay is hidden in Director Mode when less than 560 px is left for the picture, for example with a drawer open on a small laptop.
 
 ## Part 7A/7B/7C — geography, 3D and Sprint 3 limitations (2026-12-31)
 
@@ -121,7 +79,7 @@ No open functional bug was found in the Part 6A.2d tests. Two known behaviours:
 - The ground is flat. The real campus has hills, so slopes, bridges and retaining walls are missing.
 - The phone in the cinema scenario has a live map. The navigation screens of the driver app show a picture of each turn of the chosen route, one step at a time. There is no positioning, so "next step" is a button, and a note says that this is not GPS.
 - Walking times, arrival times and distances are illustrative, also where they are measured on the mapped network.
-- Real-time speed: the owner played the cinema scenario of C4.1a to the end on a Windows laptop. A screen recording showed about 21 different pictures a second in a 12-second sample. C4.2a has not been measured there. Without one, Chromium drew about one picture a second (C4.5). Below 24 pictures a second the 3D view lowers its resolution and then simplifies the trees and drops their cast shadows (`QualityGuard`). It does not switch back until the view is opened again.
+- Real-time speed: the owner played the cinema scenario of C4.1a to the end on a Windows laptop. A screen recording showed about 21 different pictures a second in a 12-second sample. C4.2a has not been measured there. Without a graphics card, Chromium drew about one picture a second (C4.5). Below 24 pictures a second the 3D view lowers its resolution and then simplifies the trees and drops their cast shadows (`QualityGuard`). It does not switch back until the view is opened again.
 - The layer switches of the campus page apply to the light view only, so their button is hidden in 3D (C4.1a).
 - The campus page opens in 3D only when the browser reports a graphics card. Otherwise it opens the light view, and the 3D button still works. `?scene=3d` or `?scene=light` in the address decides directly.
 - The campus demo journey parks one car for each page load. A repeated run shows the same story without a second change in the count.

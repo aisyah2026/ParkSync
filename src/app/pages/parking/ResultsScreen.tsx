@@ -103,7 +103,7 @@ export function ResultsScreen() {
         )}
         <p className="mt-5 flex items-start gap-2 text-xs leading-relaxed text-ink-muted">
           <SlidersHorizontal size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
-          Showing areas for a {roleLabel[userRole].toLowerCase()} with a {vehicleLabel[vehicleType].toLowerCase()}. Free spaces come from the simulation. Walking distances are illustrative and follow the concept map, not the real campus.
+          Showing areas for a {roleLabel[userRole].toLowerCase()} with a {vehicleLabel[vehicleType].toLowerCase()}. Free spaces come from the simulation. Walking distances are illustrative and follow mapped campus paths. They are not verified.
         </p>
       </>
     )

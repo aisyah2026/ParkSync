@@ -334,7 +334,7 @@ Recorded at the time of Part 6A. The temporary mark and the placeholder graphic 
 - [x] Baseline `eabcb02` kept as the branch `claude/project-thread-bt2vev-c41a-backup`.
 - [x] Windows fix: `Surroundings.tsx` renamed `CampusSurroundings.tsx`, with a check for such pairs (`src/__tests__/module-names.test.ts`).
 - [x] One source: `campusAtlas.ts` derives places, outlines, routes and distances for every light screen from the 3D campus. The fictional campus (`conceptMap.ts`, hand-drawn routes, Blender stills) is gone.
-- [x] About 110 pictures rendered from the 3D campus, each with its camera, so markers and routes fit (`tools/campus/`).
+- [x] 117 pictures rendered from the 3D campus, each with its camera, so markers and routes fit (`tools/campus/`).
 - [x] Driver app: UM map, pictures of each area and landmark, directions with a picture of every turn of the chosen route, and the same distances on every screen. A link opens the chosen area on the Interactive Campus.
 - [x] Parking without a chosen bay now takes the first free suitable bay and names it. Before, it failed with "no simulation record for bay (none)". A chosen bay is never swapped.
 - [x] Interactive Campus opens in 3D with a graphics card, with a "Light view" button. Bay, Route, Street and Aerial have their own 3D views, and parking areas can be selected in the scene.
