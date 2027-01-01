@@ -112,7 +112,7 @@ No open functional bug was found in the Part 6A.2d tests. Two known behaviours:
 - The opening of the cinema scenario is speeded up: 40 simulated arrivals in 10 seconds.
 - 3D canvas: a wrong size and a lost graphics context now recover without a reload (C1.1). Tested in Chromium only.
 - Intermittent test-environment flake: `audit6b2b.test.ts` (event-id monotonicity stress test) occasionally times out in full-suite runs, passes in isolation and on rerun (worker-state/timing contention). No assertion weakened.
-- Build chunk-size warnings (map data ~1.35 MB, two 3D chunks of ~650 kB each, minified) remain open; acceptable for a prototype, flagged for future code-splitting.
+- Build chunk-size warnings (map data and routes ~2.0 MB, or 577 kB compressed, and a 3D chunk of ~650 kB) remain open; acceptable for a prototype, flagged for future code-splitting.
 - The owner supplied reference photos for the landmarks on 2027-01-01. They guide the models but are not in the repository. A ground layout of the UM Central shelters is still missing.
 - The surrounding buildings, woods and pitches use mapped or machine-detected outlines (OpenStreetMap, Google and Microsoft through Overture Maps). Their heights, colours, windows and roofs are illustrative, and some outlines may be out of date (C4.2).
 - The ground is flat. The real campus has hills, so slopes, bridges and retaining walls are missing.

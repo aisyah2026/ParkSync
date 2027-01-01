@@ -72,7 +72,7 @@ Deterministic simulation engine → canonical store → projections → all UI. 
 - `src/geography/CampusScene3D.tsx` — the R3F scene root: buildings (per-landmark `ARCHITECTURE_STYLES`), roads (TubeGeometry ribbons), parking surfaces with live availability `Html` labels, trees, lake, guided vehicle, route line, IoT effects (`IotEffects.tsx`), `ScriptedCamera` (cinema) and `SceneCamera` (campus page).
 - `src/geography/scene3d.ts` — pure mesh-spec builders (`buildingMeshSpecs`, `roadMeshSpecs`, `parkingMeshSpecs`, …), `PALETTE`, `webglAvailable()`, Sprint-2 attachment functions.
 - `src/campus/Campus3DView.tsx` — the campus page's 3D view and its buttons. Leaving it, or a browser without WebGL, leads back to the 2D campus.
-- Loaded via `lazy()` — the 3D bundle (`CampusScene3D-*.js`, ~966 kB) is code-split away from the landing/app bundles.
+- Loaded via `lazy()` — the 3D bundle (`CampusScene3D-*.js`, ~645 kB, and the map data in `guidance-*.js`, ~2.0 MB) is code-split away from the landing/app bundles.
 
 ## 10. Vehicle and navigation implementation
 
@@ -119,7 +119,7 @@ Deterministic simulation engine → canonical store → projections → all UI. 
 
 - **Intermittent test flake:** `src/simulation/__tests__/audit6b2b.test.ts` ("event ids stay unique and monotonic across more than 2000 applied events") occasionally times out in full-suite runs; passes in isolation and on rerun. Worker-state/timing contention; documented, not a defect. No assertions were weakened.
 - **Blank 3D view:** two causes, both handled in C1.1. The canvas could stay at 300×150 when the browser did not report its size; `SceneGuard` now checks and corrects it. Director Mode also opened a new WebGL context on every render, until the browser closed the campus one; the check now runs once (`webgl.ts`). A lost context rebuilds the scene, up to twice, then shows a message with a Try again button.
-- Large chunks after minification (CampusScene3D ~966 kB, geographicSelectors ~1.34 MB) — acceptable for a prototype; documented Vite warning.
+- Large chunks after minification (CampusScene3D ~645 kB, map data and routes ~2.0 MB, or 577 kB compressed) — acceptable for a prototype; documented Vite warning.
 - Dev-only harness shows only in `import.meta.env.DEV` (verified absent from `dist/`).
 
 ## 17. Reproducing the primary demonstration
