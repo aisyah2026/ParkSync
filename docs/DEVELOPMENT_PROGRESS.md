@@ -9,13 +9,24 @@
 | **6A.2a** | Claude visual redesign — design system & landing page (Soft Cloud Mobility) | ✅ Approved |
 | **6A.2b** | Claude visual redesign — parking application screens | ✅ Approved |
 | **6A.2c** | Claude visual redesign — Interactive Campus & Director Mode | ✅ Approved |
-| **6A.2d** | Final visual polish and Claude handover | 🟡 Built, awaiting approval |
-| — | GitHub review and merge | ⬜ Next, needs approval |
-| 6B | Core simulation engine | ⬜ Not started |
+| **6A.2d** | Final visual polish and Claude handover | ✅ Approved (merged via PR #1) |
+| — | GitHub review and merge | ✅ Merged to main (PR #1, a0854cf) |
+| **6B.0** | Technical verification (ILMUcode) | ✅ Approved |
+| **6B.1** | Simulation foundation (engine module, store, clock, RNG, tests) | ✅ Complete |
+| **6B.1a** | Corrective review (physical occupancy semantics, Node 22 verification) | ✅ Approved |
+| **6B.1a-audit** | Independent audit corrections (7 bugs fixed, 66 tests) | ✅ Approved |
+| **6B.2** | Dynamic simulation engine and scheduling (events, reducer, demand profiles, deterministic scheduler, runtime, invariants, demonstration trace) | ✅ Approved |
+| **6B.2a** | Independent dynamic-engine audit corrections (fractional advancement, runtime atomic commits, event identity, cross-area/compatibility validation, outage physics, restricted departures, runtime demand/lifecycle, playback ownership; 158 tests) | ✅ Approved |
+| **6B.2b** | Final targeted corrections (reset lifecycle, single runtime ownership, immediate-vs-future events, reconnection semantics, subdivision-independent sensor timing, automatic restricted departures, selector isolation, invariant expansion; 184 tests) | ✅ Approved |
+| **6B.3** | Shared simulation data and live interface integration (gateway on simulation projection, useSimulationClock, landing featured zones, preview/Director isolation, dev-only harness, browser-verified) | ✅ Complete, awaiting review |
+| **6B.3a** | Evidence correction (rebuilt ZIP + SHA-256 manifest, exhaustive-deps fix, landing label, two-tier landmark strategy approved) | ✅ Approved |
+| **6B.4** | Functional Director Mode and deterministic scenario integration (scenario controller, compiled events, deterministic timeline, manual controls to engine events, phone overlay canonical, landing verification semantics; 220 tests) | ✅ Approved |
+| **6B.4a** | Targeted Director corrections (manual event history persisting through playback/seek, preview reactivity fix, landing verification labels, two-tier landmark docs, lint fixes; 232 tests) | ✅ Complete, awaiting review |
+| 6B | Core simulation engine | 🟡 6B.2 complete; 6B.3 next |
 | 6C | Functional parking application integration | ⬜ Not started |
 | 6D | Recommendations and predictions | ⬜ Not started |
 | 7A | Accurate UM geographical foundation | ⬜ Not started |
-| 7B | Recognisable UM 3D modelling | ⬜ Not started |
+| 7B | Recognisable UM 3D modelling | ⬜ Not started — two-tier strategy: Tier 1 primary (Chancellery, DTC, UM Central, FSKTM, KK10) detailed; Tier 2 secondary (KK2, PPUM, Sports, Law) simplified |
 | 7C | Interactive campus and navigation | ⬜ Not started |
 | 8A | IoT sensor simulations | ⬜ Not started |
 | 8B | Extravagant cinematic simulations | ⬜ Not started |
@@ -27,7 +38,54 @@
 
 ---
 
-## Part 6A.2d — Final visual polish and Claude handover 🟡
+## Part 6B.1 — Simulation foundation ✅ (awaiting review)
+
+Implemented in ILMUcode on top of the approved baseline `a0854cf`. Nothing is connected to the live interfaces yet; the scheduler arrives in 6B.2.
+
+- [x] Vitest added (`npm test`, `npm run test:watch`); tests in `src/simulation/__tests__/`. 32 tests pass.
+- [x] Node 22 LTS standardised via `.nvmrc` and `engines`. Local machine has Node 26.13 only (no version manager); all checks run on Node 26 — see the 6B.1 report limitation.
+- [x] Three type-contract conflicts resolved in `src/types/index.ts`: `OccupancyEvent.timestamp` documented as simulated millis after the campus-midnight origin; `ParkingPrediction` reshaped as a forecast-series point (`predictedFree`, `low`, `high`, optional `confidence`); duplicate `SimulationState` removed (ownership documented in the type file).
+- [x] `src/simulation/` foundation: `clock.ts`, `random.ts` (mulberry32), `config.ts`, `types.ts`, `initialise.ts`, `selectors.ts`, `useSimulationStore.ts`, `index.ts`.
+- [x] Separate non-persisted Zustand simulation store; user preferences and selections untouched; reset restores the approved baseline.
+- [x] Initial state derived from the demo dataset: 13 areas, bay-level and count-only facilities, sensor states, 10:20 AM clock, empty event history. Projection reproduces the baseline exactly (campus totals 286 of 814).
+- [x] Visual and functional regression: lint 0/0, build passed, browser smoke tests of all four experiences passed, scripted Director Mode scenarios still work.
+
+## Part 6B.2 — Dynamic simulation engine and scheduling ✅ (awaiting review)
+
+Implemented in ILMUcode on top of the 6B.1/6B.1a foundation, still unconnected to the live interfaces:
+
+- [x] Four remaining audit corrections (Lakeside recovery aggregation, missing bay records conservative, complete nested-array state isolation, count-only verification consistency) with regression tests.
+- [x] Typed event contract (`events.ts`) with deterministic ids, rejection reasons and outcomes; reducer (`reducer.ts`) as the single pure processor.
+- [x] Vehicle arrivals/departures for bay-level and count-only facilities with capacity, restriction, vehicle-compatibility and chronology safeguards.
+- [x] Synthetic demand profiles per facility category (`demand.ts`) with intensity, enable/disable and optional (default-off) random sensor failures; documented as assumptions, not UM data.
+- [x] Deterministic scheduler (`scheduler.ts`): fixed one-minute steps, seeded draws in fixed order, tick-subdivision independence, manual event support, capped event history (2000).
+- [x] Runtime adapter (`runtime.ts`): injectable timers, single active scheduler, no import-time timers, delayed-tick clamp, clean disposal.
+- [x] Store playback operations (play/pause/speed/demand/sensor controls); simulation paused by default; preferences untouched; nothing persisted.
+- [x] Invariants utility (`invariants.ts`) used by stress tests asserting bounds mid-run across all 13 areas (multi-day, high intensity, outages, multiple seeds).
+- [x] Deterministic demonstration trace (`scripts/generate-trace.ts` → JSON, repeat identical).
+- [x] 120 tests passing on Node 22; lint 0/0; build byte-identical bundles (no live integration).
+
+## Part 6B.2a — Independent audit corrections (awaiting review)
+
+Implemented after an independent source review of 6B.2. All findings reproduced before correction:
+
+- [x] CRITICAL: millisecond-precision `advanceTime()` with absolutely-derived minute boundaries — one simulated second advances exactly one second; fractional time never discarded; no event beyond the target; subdivision-independent (60x1s equals 1x60s compared on full canonical fingerprints); unaligned start timestamps and midnight rollover exact; pause/resume preserve the position.
+- [x] CRITICAL: runtime ticks and manual events flow through the store's atomic commit (state + projection + clock); derived values verified, not just the clock.
+- [x] CRITICAL: monotonic `eventSeq` counter — ids unique beyond 2,000 applied events across separate calls; reset/scenario-init/replay deterministic.
+- [x] HIGH: stable automatic request ids (boundary + attempt based, never per-call totals); full event equality across subdivisions.
+- [x] HIGH: cross-area bay validation (record-layout ownership, layout membership, bay ids at count-only facilities rejected).
+- [x] HIGH: vehicle compatibility enforced at count-only facilities; automatic events carry deterministic vehicle types; background traffic never inherits the user role.
+- [x] HIGH: physical activity continues during sensor outages (eligibility from physical truth, snapshots frozen, nothing advertised).
+- [x] Restricted-but-occupied bays: documented physical departure rule (system/automatic allowed, manual rejected, bay stays restricted and non-selectable).
+- [x] Runtime demand read live (setDemand effective at the next boundary; invalid intensity rejected); delayed-tick clamp on simulated time after speed; single active runtime per store with disposal/reinit guards.
+- [x] Playback ownership documented: simulation store is the runtime authority; legacy useParkSyncStore fields delegate during 6B.3 (no bidirectional sync).
+- [x] 158 tests passing on Node 22; lint 0/0; build byte-identical; trace regenerated repeat-identical.
+
+Next: **Part 6B.3** — shared data integration (first connection of `useParkingData.ts` to the engine), then **Part 6B.4** Director Mode integration. (Sequence: 6B.1 → 6B.1a → 6B.2 → 6B.3 → 6B.4.)
+
+---
+
+## Part 6A.2d — Final visual polish and Claude handover ✅
 
 Built on `design-refinement`, awaiting approval:
 
@@ -100,7 +158,7 @@ Temporary behaviour, to be replaced later:
 | Results order, set by hand. Only role and vehicle filtering is real | `src/data/demo/nearby.ts` | 6D |
 | Prediction figures, fixed for each area | `src/data/demo/predictions.ts` | 6D |
 | Bay layouts | `src/data/demo/bayLayouts.ts` | 7A |
-| Map picture, marker positions and routes | `src/data/demo/conceptMap.ts`, `geometry/` | 7A to 7C |
+| Map picture, marker positions and routes | `src/data/demo/campusMap.ts`, `geometry/` | 7A to 7C |
 | Navigation steps, moved with a "Next step" button | `src/data/demo/navigation.ts` | 6D, 7C |
 | Demo clock, fixed at 10:20 AM | `DEMO_NOW` in `src/hooks/useParkingData.ts` | 6B |
 | Design preview menu (flask button) | `src/stores/useDesignPreviewStore.ts`, `PreviewMenu.tsx` | 6B, 8A |
@@ -162,4 +220,124 @@ Recorded at the time of Part 6A. The temporary mark and the placeholder graphic 
 ### Limitations
 
 - All parking data is placeholder; no real UM capacities, layouts, permissions or coordinates are encoded.
-- No vercel.json yet (deployment is Phase 9); a SPA rewrite will be required then.
+- `vercel.json` was added in Sprint 3; nothing is deployed.
+
+## Part 6C — complete driver experience and application integration (2026-12-31)
+
+- [x] Remaining 6B corrections: fresh reading after reconnection (recovery stays unverified until a valid reading), Director restart as a real scenario reset (clears manual history + id sequence, distinct from seeking), manual activity during sensor outages validated on physical occupancy, occupancy slider driven by the applied manual history, one consistent requestId ordering for same-timestamp events during compile and replay.
+- [x] Journey notifications: watcher over the canonical projection raises bay-taken / facility-full / facility-unverified / verified-again notices with verified alternatives, explicit driver actions and no auto-redirect; identical notices are not repeated.
+- [x] Parking confirmation applies exactly one arrival event per journey selection (guard store); walking stage and journey completion follow.
+- [x] Role/vehicle changes invalidate an incompatible existing parking selection.
+- [x] Design-preview occupancy overrides removed — app, landing, campus and Director read one canonical projection.
+- [x] Journeys A–F verified through the running app with screenshots and machine-readable traces (reports/6c-evidence).
+- [x] 18 new mounted integration tests (src/hooks/__tests__/phase6c.test.tsx) + 3 correction regression tests.
+
+## Part 6D — intelligent recommendations and predictive analytics (2026-12-31)
+
+- [x] Remaining 6C corrections: confirmation validation at the final boundary (success / already-confirmed / rejected with reason and actions; full/bay-taken/unverified/incompatible all rejected honestly), journey lifecycle (cancel and new-destination reset the arrival guard and notifications), notification accuracy (verified-only full notices, watcher-owned episodes, recovery wording that never claims space it cannot confirm), clean 285/285 full-suite log under dedicated CPU conditions.
+- [x] Recommendation engine (`src/simulation/recommendation.ts`): eligibility filtering (role, vehicle, verified status, eligible bays for bay-level facilities), 50/50 normalised distance/availability scoring, deterministic tie-breaking, human-readable explanations. Wired into the results screen and the Director phone overlay (one engine, no duplication).
+- [x] Bay recommendation (`recommendBay`): eligible verified bay nearest the entrance in reading order, keeps an explicit driver choice when valid, never silently substitutes, recomputes when the choice becomes unavailable, null for count-only facilities.
+- [x] Synthetic historical dataset (`src/simulation/syntheticHistory.ts`): deterministic seeded hourly history per area from documented demand assumptions (morning arrivals, lecture peaks, midday churn, afternoon departures, kind-specific patterns), explicitly labelled as invented demonstration data.
+- [x] Prediction engine (`src/simulation/prediction.ts`): transparent extrapolation from the current verified count over the synthetic demand trend, blended with recent canonical activity; capacity-bounded, never negative, uncertainty band widening with the horizon, read-only, withheld entirely for unverified facilities.
+- [x] Prediction UI: arrival-time forecast ("About N spaces free at …, likely L to H. Not a guarantee.") and future-time horizons (15/30/60/120 min) on the existing details screen chart with the approved Soft Cloud styling.
+- [x] Demos A–H executed interactively with screenshots and machine traces (reports/6d-evidence).
+
+
+## Part 7A — geographical foundation and campus mapping (2026-12-31)
+
+- [x] OpenStreetMap data acquired via Overpass (2 extracts, ODbL 1.0, attribution displayed in the geographical preview).
+- [x] Local coordinate system: origin at the Chancellery, equirectangular metres, Three.js mapping (north = -Z), round-trip tolerance 1e-9 degrees (test-asserted).
+- [x] Nine landmarks geographically positioned (8 class A from OSM, KK2 class B estimate), four with real footprints.
+- [x] Thirteen parking facilities mapped (2 class A with OSM boundaries, 7 B, 4 C); synthetic capacities/permissions untouched and separated (test-asserted).
+- [x] Road/pathway network: 5,797 nodes, 1,344 OSM edges with categories, modes, distances, directionality.
+- [x] src/geography/ layer: coordinateTransforms, networkTypes, geographicSelectors, validation, dev-only GeographyPreview route (/dev/geography).
+- [x] Validation passes 0 errors/0 warnings; 26 approximate features listed openly.
+- [x] Phase 6 follow-ups: Director ineligible-recommendation fallback removed; absolute recommendation scales; forecast model documented as demand-curve-based.
+
+## Part Sprint 1 — recognisable 3D campus (accelerated, 2026-12-31)
+
+- [x] Interactive 3D campus (React Three Fiber) over the corrected geography: hero-landmark architecture styles per landmark (FSKTM purple/white/red roofs, UM Central shelters, DTC brutalist, Chancellery turquoise arch, sports/hospital, residential, law brick), massing blocks for all buildings, tropical trees, lake, category-driven roads.
+- [x] Parking environments: bay markings, cross-hatch areas, kerbs, landscaped islands (decorative only — markings never carry sensor state).
+- [x] 3D/2D toggle on the Interactive Campus page with WebGL fallback; live availability labels from the canonical projection.
+- [x] Angled/top-down/reset view controls; camera focus transitions per landmark/parking selection.
+
+## Part Sprint 2 — intelligent simulation and cinematic experience (accelerated, 2026-12-31)
+
+- [x] Guided demo vehicle (`src/geography/demoVehicle.ts`): BFS road routing with documented corridor fallback, once-only canonical arrival, navigation route reveal, walking leg.
+- [x] IoT visualisation: sensor detection ring, cloud node, arcing data packets (facility-level, illustrative).
+- [x] Cinematic camera attachments; connectivity-fix script validated in isolation (not applied to committed data).
+- [x] 413 tests; pushed to development-accelerated (b25f9c3).
+
+## Part Sprint 3 — final integration, verification and Claude handover (2026-12-31)
+
+- [x] Checkpoint 3A: branch/commit/remote verified; the 412/413 log re-characterised as the known intermittent audit6b2b worker-timing flake (clean reruns 413/413, no test changes); full verification green.
+- [x] Checkpoint 3B/3C: the **cinema scenario** (`src/showcase/data/journeyCinema.ts`, 8 scenes / 84 s, FSKTM primary) integrated into the approved Director Mode via `CinematicViewport` + the real `CampusScene3D` renderer, driven by the Director playhead. All ten demonstration beats verified live in the browser through the canonical store: 36 → 37 (sensor), full (alternatives), 76 aggregate at UM Central, 234/814 campus total, restart restores baseline exactly. Play/pause/seek/restart/replay idempotence regression-tested (`director-sprint3-cinema.test.tsx`, real controls mounted).
+- [x] Deep link `/showcase?scenario=cinema` for direct presentation access.
+- [x] Chase camera for the drive scenes (`CinematicCamera`); walking pedestrian figure for the final leg.
+- [x] Checkpoint 3E audit: 12 items verified in code and browser; fix applied for item 12 (campus page disclosure now distinguishes 2D concept illustration vs 3D view).
+- [x] Checkpoint 3F: 421/421 tests, tsc 0 errors, oxlint 0/0, production build ✓, dev harness confirmed absent from dist.
+- [x] Checkpoint 3G: `vercel.json` (Vite, dist, SPA rewrites) — deployment instructions in CLAUDE_HANDOVER.md.
+- [x] Checkpoint 3H: `CLAUDE_HANDOVER.md` created; this file and `docs/KNOWN_LIMITATIONS.md` updated.
+- [x] Final state: branch `development-accelerated`, 8 new tests (6 engine-level + 2 UI), evidence in ParkSync-Part-Sprint3-Evidence.zip (outside the repository).
+
+## C1.1 — technical stabilisation (approved start 2027-01-01, approved 2027-01-01)
+
+- [x] Continuous routes on connected roads. The old corridor joined 408 separate road pieces into 54 km of line; the drive is now 1.37 km.
+- [x] The redirect goes to KK10 with its own drive (460 m) and walk (about 530 m). KK10 gains exactly one arrival; UM Central no longer changes.
+- [x] Vehicle direction, arrival in a space, and a camera that follows the car and the walker.
+- [x] All thirteen facilities drawn, with flat asphalt and marked spaces. No building block on the KK10 car park.
+- [x] Recovery from a wrong canvas size and a lost graphics context. One WebGL check for the whole session, and geometry is released when replaced.
+
+## C1.2 — story order, occupancy events and camera framing (approved 2027-01-01)
+
+- [x] The recommended area fills while the driver is still on the way. The driver is told on the road, and the new route starts at the car.
+- [x] 45 changes in the counts, 45 arrival events, each at its own moment. Event lines are checked against the replay by a test.
+- [x] Each scene names the place it shows. The camera picks a side where no building hides the parking area.
+- [x] The cloud and sensor effects appear only after the car is in its space, inside the picture.
+
+## C2 — architecture and environment (2027-01-01, under the standing authorisation for C1 to C3)
+
+- [x] C2.1: parked cars that follow the simulated count, kerbs, centre lines, crossings, about 5,000 trees clear of roads, parking and buildings, daylight, haze and soft shadows.
+- [x] C2.2: detailed models on the mapped footprints (`architecture.ts`, `solidMesh.ts`): windows, sills, ledges, roofs, canopies and columns. FSKTM has a curved red roof and purple stair towers, Chancellery turquoise glazing and pointed arches, UM Central blue-roofed bus shelters.
+- [x] Checks in `src/geography/__tests__/c2-environment.test.ts`.
+- [x] C2.3: all nine landmarks redrawn after the owner's reference photos: FSKTM purple fascias and glazed bays, the Chancellery arch with its blue frame and lattice, DTC concrete towers, PPUM ward block and red-winged tower, brown KK10 roofs, blue KK2 roofs, brick Law porch, leaning blue and yellow struts at UM Central. Yellow bay lines, raised crossings, black and white kerbs. The photos themselves are not in the repository, because several are third-party images and show number plates.
+
+## C3 — cinematic production (2027-01-01, conditionally approved 2027-01-01)
+
+- [x] C3.1: every scene has a camera move worked out from the playhead (`cinematicCamera.ts`, `shot.move`), a glide between nearby scenes and a cloud veil on cuts to far places.
+- [x] C3.2: detection rings, data points and cloud at the detected vehicle, step by step (`SceneEffects.tsx`); a notice at the guided car; background traffic (`traffic.ts`); a walking figure.
+- [x] Checks in `src/showcase/__tests__/c3-cinema.test.ts`.
+
+## C4 — final refinement and production readiness (2027-01-01, conditionally approved 2027-01-01)
+
+- [x] C4.1: baseline verified on `0ddaf64` (452 tests, types, lint, build) and kept as the branch `claude/project-thread-bt2vev-c3-backup`.
+- [x] C4.2: 2,767 surrounding buildings, 20 water areas, 75 sports pitches and 106 woods from mapped outlines (`surroundings.json`, `Surroundings.tsx`), about 12,000 trees of five kinds with a near and a far version, shrubs, hedges, lamps and pavements, ground and façade textures, contact shadows. FSKTM, KK10 and UM Central remodelled. The UM Central shelters now stand on their three mapped outlines.
+- [x] C4.3: 118 seconds in 12 scenes, with chase, bay and overview shots. Slim route line with moving arrows, dots for walking, rounded corners, and cars that keep left.
+- [x] C4.4: one detection shown step by step (bay sensor, gateway, cloud, count, app), each with its own effect and colour. The count changes in the simulation store at the moment the effects announce it. The phone shows a live map, and its distance follows the car.
+- [x] Mapped driveways of KK10 and FSKTM and the footpath between them added to the road network (`tools/geography/add_driveways.py`), so no route crosses grass.
+- [x] Scenario 4 ends with the sensors reconnecting.
+- [x] C4.5: checks in `src/showcase/__tests__/c4-journey.test.ts`, and browser checks of the app, the campus and all eight scenarios. Results are in the completion report, which is kept outside the repository.
+
+## C4.1a — final corrections and release readiness (2027-01-01, tested by the owner on Windows)
+
+- [x] Baseline `b3ced0b` kept as the branch `claude/project-thread-bt2vev-c4-backup`.
+- [x] Campus page: the view switch fits the room beside the panel in four sizes (`ViewDock`), so no button is covered at 1920, 1440, 1280, 1024, 820 and 390 pixels. On phones the 3D buttons no longer lie under the view switch.
+- [x] Demo journey: drive, sensor story and walk never overlap (`demoJourney.ts`). Reset and a second run start clean.
+- [x] The zoom and recentre buttons work in 3D. "3D campus" and a browser without WebGL lead back to the 2D campus, where they used to leave an empty view.
+- [x] Driver app: directions and distances are marked as simulated or illustrative, and the metres of each step agree with the trip summary.
+- [x] Map credit with links on the campus page at every screen size.
+- [x] Node.js pinned to 22.x in `package.json`, because the earlier range let Vercel choose a newer version.
+- [x] Checks in `c41a-demo-journey.test.ts`, `c41a-navigation.test.ts` and `c41a-campus-controls.test.tsx`.
+
+## C4.2a — one UM campus everywhere (2027-01-02, awaiting acceptance)
+
+- [x] Baseline `eabcb02` kept as the branch `claude/project-thread-bt2vev-c41a-backup`.
+- [x] Windows fix: `Surroundings.tsx` renamed `CampusSurroundings.tsx`, with a check for such pairs (`src/__tests__/module-names.test.ts`).
+- [x] One source: `campusAtlas.ts` derives places, outlines, routes and distances for every light screen from the 3D campus. The fictional campus (`conceptMap.ts`, hand-drawn routes, Blender stills) is gone.
+- [x] 117 pictures rendered from the 3D campus, each with its camera, so markers and routes fit (`tools/campus/`).
+- [x] Driver app: UM map, pictures of each area and landmark, directions with a picture of every turn of the chosen route, and the same distances on every screen. A link opens the chosen area on the Interactive Campus.
+- [x] Parking without a chosen bay now takes the first free suitable bay and names it. Before, it failed with "no simulation record for bay (none)". A chosen bay is never swapped.
+- [x] Interactive Campus opens in 3D with a graphics card, with a "Light view" button. Bay, Route, Street and Aerial have their own 3D views, and parking areas can be selected in the scene.
+- [x] Landing page artwork rendered from the UM campus, with the same layout and copy.
+- [x] All eight Director scenarios on the UM campus. Cinematic 3D journey opens first. Parking full, Sensor failure and Before and after now use KK10 as the other area.
+- [x] Checks in `c42a-unified-campus.test.ts`, `c42a-journey.test.tsx` and `module-names.test.ts`.

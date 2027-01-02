@@ -1,4 +1,4 @@
-import { ArrowRight, Car, CircleCheck, CircleHelp, Clock, Footprints, Navigation, Star, UsersRound } from 'lucide-react'
+import { Box, ArrowRight, Car, CircleCheck, CircleHelp, Clock, Footprints, Navigation, Star, UsersRound } from 'lucide-react'
 import { lazy, Suspense, useEffect, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ButtonLink } from '../../components/ButtonLink'
@@ -9,10 +9,12 @@ import { JourneyPanel } from '../../components/overlay/JourneyPanel'
 import { AvailabilityBadge } from '../../components/parking/AvailabilityBadge'
 import { OccupancyMeter } from '../../components/parking/OccupancyMeter'
 import { ParkingResultCard, SpacesFigure } from '../../components/parking/ParkingResultCard'
-import { DEMO_NOW } from '../../../hooks/useParkingData'
+import { useSimulationClock } from '../../../hooks/useParkingData'
+import { recommendBay } from '../../../simulation/recommendation'
 import { useElementSize } from '../../../hooks/useElementSize'
 import { useWideStage } from '../../../hooks/useMediaQuery'
 import { useDesignPreviewStore } from '../../../stores/useDesignPreviewStore'
+import { useParkSyncStore } from '../../../stores/useParkSyncStore'
 import type { ParkingOption } from '../../../types/parkingView'
 import { availabilityLevel, formatClock, formatDistance, kindLabel, vehicleLabel } from '../../../utils/availability'
 import { useMapScreen } from './useMapScreen'
@@ -32,6 +34,7 @@ function Fact({ icon, label, wide = false, children }: { icon: ReactNode; label:
 
 /** Screen 4: one parking area, with its current reading and predictions. */
 export function DetailsScreen() {
+  const { minutes: now } = useSimulationClock()
   const { snap, setSnap, highlight } = useMapScreen()
   const { destination, options, option, area, bay } = useJourney()
   const { screenState, showScreenState } = useDesignPreviewStore()
@@ -50,7 +53,11 @@ export function DetailsScreen() {
   const full = level === 'full'
   const alternatives = options.open.filter((item) => item.area.id !== area.id).slice(0, 2)
   const back = paths.results(destination.id)
-  const suggested = bay ?? area.layout?.sections.flatMap((section) => section.rows.flat()).find((item) => item.id === area.layout?.recommendedBayId)
+  // Phase 6D.1 section 3: role/vehicle-aware bay suggestion from the shared
+  // engine; the layout's legacy recommendedBayId is no longer used.
+  const { userRole: detailRole, vehicleType: detailVehicle } = useParkSyncStore.getState()
+  const engineBay = recommendBay(area, detailRole, detailVehicle, bay?.id ?? null)
+  const suggested = engineBay ? area.layout?.sections.flatMap((section) => section.rows.flat()).find((item) => item.id === engineBay.bayId) : null
 
   if (screenState === 'loading' || screenState === 'error' || screenState === 'no-parking') {
     return (
@@ -84,7 +91,7 @@ export function DetailsScreen() {
         }
       >
         <div className="relative overflow-hidden rounded-card bg-[linear-gradient(180deg,#cfe0fa_0%,#f1f6ff_100%)] px-6 pt-3">
-          <img {...area.image} sizes="26rem" alt={`Illustration of ${kindLabel[area.kind].toLowerCase()}. It does not show the real area.`} className="ps-art-shadow mx-auto h-auto w-[52%] pb-2 md:w-[78%]" />
+          <img {...area.image} sizes="26rem" alt={`Stylised miniature of ${area.name} on the UM campus. Cars and markings are illustrative.`} className="ps-art-shadow mx-auto h-auto w-[52%] pb-2 md:w-[78%]" />
           <span className="absolute top-3.5 right-3.5"><AvailabilityBadge level={level} /></span>
         </div>
 
@@ -95,7 +102,7 @@ export function DetailsScreen() {
           <p className={`mt-3 flex items-start gap-2 text-sm leading-snug ${unverified ? 'text-[var(--ps-unverified-text)]' : 'text-ink'}`}>
             {unverified ? <CircleHelp size={18} className="shrink-0" aria-hidden="true" /> : <CircleCheck size={18} className="shrink-0 text-[var(--ps-status-success)]" aria-hidden="true" />}
             {unverified
-              ? `Not verified. Last confirmed at ${formatClock(DEMO_NOW - area.updatedMinutesAgo)}, ${area.updatedMinutesAgo} minutes ago. Spaces may already be taken.`
+              ? `Not verified. Last confirmed at ${formatClock(now - area.updatedMinutesAgo)}, ${area.updatedMinutesAgo} minutes ago. Spaces may already be taken.`
               : `Verified. Updated ${area.updatedMinutesAgo === 0 ? 'just now' : `${area.updatedMinutesAgo} min ago`}.`}
           </p>
         </section>
@@ -107,6 +114,8 @@ export function DetailsScreen() {
           <Fact icon={<Star size={20} />} label="Type">{kindLabel[area.kind]}</Fact>
           <Fact wide icon={<UsersRound size={20} />} label="Who can park">{area.accessNote}</Fact>
         </dl>
+        <p className="mt-3 text-xs leading-relaxed text-ink-muted">The walk and the drive follow mapped campus roads and paths as an illustration. They are not GPS directions.</p>
+        <Link to={`/campus?view=parking&landmark=${destination.id}&area=${area.id.replace('demo-', '')}`} className="mt-3 inline-flex min-h-11 items-center gap-2 font-semibold text-royal hover:underline"><Box size={18} aria-hidden="true" />See it on the Interactive Campus</Link>
 
         {!full && !unverified && (
           <section className="mt-5">

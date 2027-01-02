@@ -81,7 +81,7 @@ export function MapHomeScreen() {
         {side && <div className="sticky top-0 z-10 -mx-1 bg-[linear-gradient(180deg,#f9fbff_78%,transparent)] px-1 pb-3">{search}</div>}
         {screenState === 'no-location' && <LocationNotice onDismiss={() => showScreenState(null)} />}
         {content}
-        <p className="mt-5 text-xs leading-relaxed text-ink-muted">Demonstration with {areaCount} invented parking areas. No real UM capacities, layouts or permissions are shown.</p>
+        <p className="mt-5 text-xs leading-relaxed text-ink-muted">Demonstration with {areaCount} parking areas on a geographically informed campus. Capacities, layouts and permissions are simulated, not official UM data.</p>
       </JourneyPanel>
     </>
   )

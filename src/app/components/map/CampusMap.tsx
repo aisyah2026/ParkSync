@@ -53,8 +53,8 @@ function RouteLine({ path, kind, faded, scale }: Omit<MapRouteLayer, 'id'> & { s
 }
 
 /**
- * Pannable campus map. It draws whatever `source` describes, so the conceptual
- * artwork can be replaced with real geography without touching the screens.
+ * Pannable campus map. It draws whatever `source` describes, so the artwork can
+ * change without touching the screens.
  */
 export function CampusMap({
   source, focus, focusKey, insets, edge = insets.bottom, maxScale, fill, routes = [], children, currentLocation, onLocationUnavailable, controls = true,
@@ -70,7 +70,7 @@ export function CampusMap({
       <div
         ref={ref}
         role="region"
-        aria-label={`${source.conceptual ? 'Conceptual campus map' : 'Campus map'}. Use the arrow keys to move and plus or minus to zoom.`}
+        aria-label="Map of the UM campus, stylised. Use the arrow keys to move and plus or minus to zoom."
         tabIndex={0}
         {...handlers}
         className="absolute inset-0 cursor-grab touch-none overflow-hidden bg-[linear-gradient(180deg,#cfe0fa_0%,#e4edfc_55%,#d7e5fb_100%)] select-none focus-visible:outline-offset-[-6px] active:cursor-grabbing"

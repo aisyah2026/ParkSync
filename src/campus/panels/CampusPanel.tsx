@@ -7,13 +7,12 @@ import { BayMap } from '../../app/components/parking/BayMap'
 import { DestinationSearch } from '../../app/components/parking/DestinationSearch'
 import { OccupancyMeter } from '../../app/components/parking/OccupancyMeter'
 import { paths } from '../../app/pages/parking/paths'
-import { DEMO_NOW, destinations, nearbyAreas, searchDestinations } from '../../hooks/useParkingData'
+import { destinations, nearbyAreas, searchDestinations, useSimulationClock } from '../../hooks/useParkingData'
 import type { ParkingBay } from '../../types'
 import type { ParkingArea } from '../../types/parkingView'
 import { availabilityLevel, formatClock, formatDistance, freeSpaces, kindLabel, permissionText } from '../../utils/availability'
-import { conceptScene } from '../data/scene'
+import { driveOf, walkOf } from '../data/scene'
 import { landmarkView, viewpoint } from '../data/viewpoints'
-import { lineMetres } from '../projection'
 import type { CampusExplorer } from '../useCampusExplorer'
 import { CampusCounter } from './CampusCounter'
 
@@ -63,17 +62,16 @@ function OverviewPanel({ explorer }: { explorer: CampusExplorer }) {
 }
 
 /** Walking distance on the drawing. Areas without a line come last. */
-const walkMetres = (landmarkId: string, areaId: string) => {
-  const line = conceptScene.walking[`${landmarkId}|${areaId}`]
-  return line ? lineMetres(conceptScene, line) : Infinity
-}
+const walkMetres = (landmarkId: string, areaId: string) => walkOf(landmarkId, areaId)?.metres ?? Infinity
 
 function LandmarkPanel({ explorer }: { explorer: CampusExplorer }) {
   const { go, landmark, areas } = explorer
   const near = (nearbyAreas[landmark.id] ?? []).map((id) => areas.find((area) => area.id === id)).filter((area) => area !== undefined).sort((a, b) => walkMetres(landmark.id, a.id) - walkMetres(landmark.id, b.id))
   return (
     <div className="space-y-5">
-      <p className="leading-relaxed text-ink">A conceptual model stands in for this building. A recognisable one arrives with the real campus geography.</p>
+      <p className="leading-relaxed text-ink">{landmark.id === 'umcentral'
+          ? 'This is a stylised miniature. The outlines of the bus shelters come from the map. Their height, posts and signs are illustrative.'
+          : 'This is a stylised miniature. Its position comes from OpenStreetMap, and details such as window spacing are illustrative.'}</p>
       <div>
         <Heading>Parking nearby, simulated</Heading>
         <ul className="-mx-2">
@@ -89,6 +87,7 @@ function LandmarkPanel({ explorer }: { explorer: CampusExplorer }) {
 }
 
 function ParkingPanel({ explorer }: { explorer: CampusExplorer }) {
+  const { minutes: now } = useSimulationClock()
   const { area, go } = explorer
   const level = availabilityLevel(area)
   const unknown = level === 'unverified'
@@ -105,7 +104,7 @@ function ParkingPanel({ explorer }: { explorer: CampusExplorer }) {
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-[0.95rem]">
         <dt className="text-ink">Type</dt><dd className="font-semibold">{kindLabel[area.kind]}</dd>
         <dt className="text-ink">Who can park</dt><dd className="font-semibold">{permissionText(area.permissions)}</dd>
-        <dt className="text-ink">Reading</dt><dd className="font-semibold">{unknown ? `Not verified since ${formatClock(DEMO_NOW - area.updatedMinutesAgo)}` : `Verified ${area.updatedMinutesAgo} min ago, simulated`}</dd>
+        <dt className="text-ink">Reading</dt><dd className="font-semibold">{unknown ? `Not verified since ${formatClock(now - area.updatedMinutesAgo)}` : `Verified ${area.updatedMinutesAgo} min ago, simulated`}</dd>
       </dl>
       <div className="grid grid-cols-2 gap-2.5">
         <Button variant="secondary" className="px-3!" onClick={() => go({ mode: 'bay' })}><Scan size={18} aria-hidden="true" />See bays</Button>
@@ -138,15 +137,15 @@ function BayPanel({ explorer, bay, onBay }: { explorer: CampusExplorer; bay: Par
         ))}
       </div>
       <BayMap layout={area.layout} section={section} selectedBayId={bay?.id ?? null} onSelect={onBay} portrait />
-      <p className="text-sm leading-relaxed text-ink-muted">The picture beside this plan is an illustration of a sensor in a bay. It does not show this exact area.</p>
+      <p className="text-sm leading-relaxed text-ink-muted">The plan is a labelled diagram of simulated bays, not a survey of the real car park. The light view shows a sensor in Faculty zone A as an example.</p>
     </div>
   )
 }
 
 function RoutePanel({ explorer }: { explorer: CampusExplorer }) {
   const { area, landmark, areas, go } = explorer
-  const drive = conceptScene.driving[area.id]
-  const walk = conceptScene.walking[`${landmark.id}|${area.id}`]
+  const drive = driveOf(area.id)
+  const walk = walkOf(landmark.id, area.id)
   const near = (nearbyAreas[landmark.id] ?? []).map((id) => areas.find((item) => item.id === id)).filter((item) => item !== undefined)
   const select = 'mt-1 block min-h-12 w-full rounded-2xl border-2 border-sky-soft bg-white px-3 font-semibold text-navy'
   return (
@@ -162,10 +161,10 @@ function RoutePanel({ explorer }: { explorer: CampusExplorer }) {
         </select>
       </label>
       <dl className="ps-card divide-y divide-line rounded-3xl px-4">
-        <div className="flex items-center gap-3 py-3"><CarFront size={22} className="text-royal" aria-hidden="true" /><dt className="flex-1 font-semibold">Drive</dt><dd className="font-heading text-xl font-extrabold">{drive ? formatDistance(lineMetres(conceptScene, drive)) : 'No route'}</dd></div>
-        <div className="flex items-center gap-3 py-3"><Footprints size={22} className="text-rose-deep" aria-hidden="true" /><dt className="flex-1 font-semibold">Walk</dt><dd className="font-heading text-xl font-extrabold">{walk ? formatDistance(lineMetres(conceptScene, walk)) : 'No route'}</dd></div>
+        <div className="flex items-center gap-3 py-3"><CarFront size={22} className="text-royal" aria-hidden="true" /><dt className="flex-1 font-semibold">Drive</dt><dd className="font-heading text-xl font-extrabold">{drive ? formatDistance(drive.metres) : 'No route'}</dd></div>
+        <div className="flex items-center gap-3 py-3"><Footprints size={22} className="text-rose-deep" aria-hidden="true" /><dt className="flex-1 font-semibold">Walk</dt><dd className="font-heading text-xl font-extrabold">{walk ? formatDistance(walk.metres) : 'No route'}</dd></div>
       </dl>
-      <p className="text-sm leading-relaxed text-ink-muted">Illustrative routes on an invented street layout. These are not directions.</p>
+      <p className="text-sm leading-relaxed text-ink-muted">{walk?.illustrative && 'There is no mapped footpath here, so the walk is a straight line. '}Illustrative routes on mapped campus roads and paths. They are not verified and not GPS directions.</p>
     </div>
   )
 }
@@ -173,7 +172,7 @@ function RoutePanel({ explorer }: { explorer: CampusExplorer }) {
 function StreetPanel() {
   return (
     <div className="space-y-4">
-      <p className="leading-relaxed text-ink">This is how the campus will look from the road once you can drive through it. For now it is one still picture.</p>
+      <p className="leading-relaxed text-ink">The road towards FSKTM, from the geographically informed campus. Parking information is simulated.</p>
       <ButtonLink to={paths.drive('fsktm', 'demo-faculty-a')} variant="secondary" className="w-full">See directions in the app<ArrowUpRight size={19} aria-hidden="true" /></ButtonLink>
     </div>
   )

@@ -1,8 +1,10 @@
-import { demoTotalFree, demoZones, freeBays } from '../../../data/demoZones'
+import { useFeaturedTotalFree, useFeaturedZones } from '../../../hooks/useParkingData'
+import { availabilityLevel } from '../../../utils/availability'
+import { freeBays } from '../../../data/demoZones'
 import { GlassPanel } from '../GlassPanel'
 import { MapPin } from '../MapPin'
 import { ParkingBadge } from '../ParkingBadge'
-import { HERO_FRAME, HERO_POINTS, HERO_ROUTE, HERO_VIEW } from './heroGeometry'
+import { HERO_FRAME, HERO_HEADING, HERO_POINTS, HERO_ROUTE, HERO_SLAB, HERO_VIEW } from './heroGeometry'
 
 const { width: W, height: H } = HERO_VIEW
 const pct = (point: { x: number; y: number }) => ({ x: (point.x / W) * 100, y: (point.y / H) * 100 })
@@ -27,12 +29,15 @@ function GroundPulse({ x, y, r, color }: { x: number; y: number; r: number; colo
 
 /**
  * The phone and miniature campus. The 3D artwork is a transparent render, and
- * the route, markers and widgets are live layers on top of it. The scene is
- * conceptual and does not show verified Universiti Malaya geography.
+ * the route, markers and widgets are live layers on top of it. The scene
+ * is the stylised UM campus between FSKTM and Faculty zone A, with an
+ * illustrative route.
  */
 export function HeroIllustration() {
-  const { start, destination } = HERO_POINTS
-  const nearest = demoZones[0]
+  const { start, destination, ground, parking } = HERO_POINTS
+  const zones = useFeaturedZones()
+  const totalFree = useFeaturedTotalFree()
+  const nearest = zones[0]!
 
   return (
     <div className="relative w-full" style={{ aspectRatio: `${W} / ${H}` }}>
@@ -57,8 +62,8 @@ export function HeroIllustration() {
         {HERO_FRAME.map((p) => (
           <circle key={p.x} cx={p.x} cy={p.y} r="11" fill="#a3c3f3" />
         ))}
-        <path
-          d="M170 1010 L760 1380 L2080 660 L1960 560 L760 1240 Z"
+        <polygon
+          points={HERO_SLAB.map((p) => `${p.x},${p.y + 62}`).join(' ')}
           fill="#4a6db0"
           opacity="0.5"
           filter="url(#hero-shadow)"
@@ -72,7 +77,7 @@ export function HeroIllustration() {
         width={W}
         height={H}
         fetchPriority="high"
-        alt="A smartphone lying flat with a miniature university campus on its screen. A glowing route leads past car parks to a building marked with a pink pin."
+        alt="A smartphone lying flat with a miniature of the Universiti Malaya campus on its screen. A glowing route leads to the car park beside FSKTM, which a pink pin marks."
         className="absolute inset-0 size-full"
       />
 
@@ -127,16 +132,16 @@ export function HeroIllustration() {
           <circle r="76" fill="#2f74ea" />
         </g>
         <path
-          transform={`matrix(65.9 -38.05 -65.9 -38.05 ${start.x} ${start.y})`}
+          transform={HERO_HEADING}
           d="M0.86 0 L-0.52 0.56 Q-0.62 0.58 -0.58 0.46 L-0.36 0 L-0.58 -0.46 Q-0.62 -0.58 -0.52 -0.56 Z"
           fill="#fff"
         />
 
-        <GroundPulse {...destination} r={118} color="var(--ps-rose)" />
+        <GroundPulse {...ground} r={118} color="var(--ps-rose)" />
       </svg>
 
-      <MapPin kind="parking" {...pct(HERO_POINTS.parkingNorth)} width={7.6} offset={1.4} />
-      <MapPin kind="parking" {...pct(HERO_POINTS.parkingSouth)} width={5.8} offset={2.6} />
+      <MapPin kind="parking" {...pct(parking[0]!)} width={7.6} offset={1.4} />
+      <MapPin kind="parking" {...pct(parking[1]!)} width={5.8} offset={2.6} />
       <MapPin kind="destination" {...pct(destination)} width={13} />
 
       {/* Floating widgets */}
@@ -146,10 +151,10 @@ export function HeroIllustration() {
             <ParkingBadge className="size-9 sm:size-11 2xl:size-[3.1rem]" />
             <p className="leading-tight">
               <span className="block text-xs font-bold text-navy sm:text-sm xl:text-base 2xl:text-[1.12rem]">
-                Live campus availability
+                Featured parking availability
               </span>
               <span className="ps-ink-gradient block font-heading text-3xl leading-[1.1] font-extrabold tracking-tight sm:text-4xl xl:text-5xl 2xl:text-[3.4rem]">
-                {demoTotalFree}
+                {totalFree}
               </span>
               <span className="block text-xs text-ink xl:text-sm 2xl:text-[1.02rem]">
                 Available spaces · Demo
@@ -169,7 +174,9 @@ export function HeroIllustration() {
             </svg>
             <p className="text-xs leading-snug text-ink xl:text-sm 2xl:text-[0.95rem]">
               <span className="block font-bold text-navy">{nearest.name}</span>
-              {freeBays(nearest)} of {nearest.totalBays} free · Demo
+              {availabilityLevel(nearest) === 'unverified'
+                ? 'Not verified · Demo'
+                : `${freeBays(nearest)} of ${nearest.totalBays} free · Demo`}
               <span className="mt-1.5 flex h-1.5 gap-1" aria-hidden="true">
                 <span className="flex-[11] rounded-full bg-royal" />
                 <span className="flex-[9] rounded-full bg-sky-soft/70" />

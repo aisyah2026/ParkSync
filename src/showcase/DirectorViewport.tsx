@@ -1,7 +1,7 @@
 import { CloudCog, Wifi } from 'lucide-react'
 import type { Ref, RefObject } from 'react'
 import type { MapInsets } from '../app/components/map/useMapCamera'
-import { conceptScene as scene } from '../campus/data/scene'
+import { campusScene as scene, driveOf } from '../campus/data/scene'
 import { AreaLayer } from '../campus/layers/AreaLayer'
 import { DetectionLayer } from '../campus/layers/DetectionLayer'
 import { AreaMarkers, HubMarker, LandmarkLabels, SensorNote } from '../campus/layers/markers'
@@ -9,17 +9,18 @@ import { HUB } from '../campus/layers/hub'
 import { RouteLayer } from '../campus/layers/RouteLayer'
 import { ConnectivityLayer, SensorLayer } from '../campus/layers/SensorLayer'
 import { TrafficLayer } from '../campus/layers/TrafficLayer'
-import { project } from '../campus/projection'
-import type { ScenePoint } from '../campus/types'
+import { pathCursor, project } from '../campus/projection'
+import type { ScenePoint, Viewpoint } from '../campus/types'
 import { CampusViewport } from '../campus/viewport/CampusViewport'
 import type { CameraHandle, Shot } from '../campus/viewport/shot'
+import { CinematicViewport } from './CinematicViewport'
 import { MapAnchor } from '../app/components/map/MapMarkers'
 import { destinations } from '../hooks/useParkingData'
 import type { ParkingArea } from '../types/parkingView'
 import { availabilityLevel } from '../utils/availability'
 import { shotView } from './data/cameraPresets'
-import { guidedTrip, searchStops, searchStopShares, searchTrip } from './data/comparison'
-import { sceneShare } from './timeline'
+import { GUIDED_SECONDS, guidedTrip, SEARCH_SECONDS, searchStops, searchStopShares, searchTrip } from './data/comparison'
+import { routeKey, sceneShare } from './timeline'
 import type { Director } from './useDirector'
 import { useShowcaseStore } from './useShowcaseStore'
 
@@ -40,23 +41,20 @@ function PlayedRoute({ director, shot }: { director: Director; shot: Shot }) {
   const { scenario, scene: current, index } = director
   const share = useShowcaseStore((state) => sceneShare(scenario, index, state.time))
   const { route } = current
-  const line = route && (route.kind === 'driving' ? scene.driving[route.areaId] : scene.walking[`${scenario.destinationId}|${route.areaId}`])
+  const line = route && (route.kind === 'driving' ? scene.driving[routeKey(route)] : scene.walking[`${scenario.destinationId}|${route.areaId}`])
   if (!route || !line) return null
   // A scene without start and end shares shows the route alone.
-  const at = route.from === undefined ? undefined : route.from + ((route.to ?? 1) - route.from) * share
+  // At road level the camera itself is the car.
+  const at = route.from === undefined || ['street', 'follow'].includes(current.shot.preset) ? undefined : route.from + ((route.to ?? 1) - route.from) * share
   return <RouteLayer view={shot.view} scale={shot.scale} line={line} kind={route.kind} share={at} />
 }
 
 function PlayedTrip({ kind, shot }: { kind: 'guided' | 'searching'; shot: Shot }) {
-  // Both cars drive at the same pace, so the longer line takes longer.
-  const share = useShowcaseStore((state) => Math.min(1, state.time / (kind === 'guided' ? 11.5 : SEARCH_SECONDS)))
+  const share = useShowcaseStore((state) => Math.min(1, state.time / (kind === 'guided' ? GUIDED_SECONDS : SEARCH_SECONDS)))
   return kind === 'guided'
     ? <RouteLayer view={shot.view} scale={shot.scale} line={guidedTrip} kind="driving" share={share} />
     : <RouteLayer view={shot.view} scale={shot.scale} line={searchTrip} kind="searching" share={share} vehicle="pink" />
 }
-
-/** Seconds the searching driver needs for the whole trip. */
-const SEARCH_SECONDS = 28
 
 /** Without ParkSync, a driver learns that an area is full only on arrival. */
 function FoundFull({ shot, areas }: { shot: Shot; areas: ParkingArea[] }) {
@@ -66,7 +64,16 @@ function FoundFull({ shot, areas }: { shot: Shot; areas: ParkingArea[] }) {
 
 /** The production viewport: the campus viewport with whatever the current scene needs. */
 export function DirectorViewport(props: DirectorViewportProps) {
-  return props.director.scenario.id === 'compare' ? <CompareViewport {...props} /> : <SceneViewport {...props} />
+  // The cinema scenario runs in the live 3D campus. The other seven use still
+  // pictures rendered from the same 3D campus, which any laptop can show.
+  if (props.director.scenario.id === 'cinema') return <CinematicViewport director={props.director} />
+  return (
+    <>
+      {props.director.scenario.id === 'compare' ? <CompareViewport {...props} /> : <SceneViewport {...props} />}
+      {/* The licence of the map outlines asks for this credit. */}
+      <p className="pointer-events-none absolute right-2 bottom-1 z-10 text-[11px] leading-none font-semibold text-navy/75">Map outlines © OpenStreetMap contributors, Overture Maps</p>
+    </>
+  )
 }
 
 function SceneViewport({ director, areas, clock, insets, dusk, zoom, markerSize, camera }: DirectorViewportProps) {
@@ -86,14 +93,15 @@ function SceneViewport({ director, areas, clock, insets, dusk, zoom, markerSize,
   const focusArea = shot.preset === 'area' ? (shot.target ?? scenario.areaId) : null
   const landmarkId = shot.preset === 'landmark' ? (shot.target ?? scenario.destinationId) : null
   const focus: ScenePoint | undefined = closeUp ? scene.closeUp.focusSensor : focusArea ? scene.areas[focusArea]?.centre : landmarkId ? scene.landmarks[landmarkId] : shot.preset === 'follow' ? FOLLOWED_CAR : undefined
+  const subject = shot.preset === 'aerial' && !settings.shot && !focus ? subjectOf(view, director) : null
   const network = overlays.sensors && (controls.showData || current.flow === 3 || (scenario.id === 'sensor' && view.wide))
   const sensors = overlays.sensors && (controls.showSensors || network || current.flow === 4)
 
   return (
     <CampusViewport
       view={view}
-      focus={focus}
-      zoom={zoom * settings.zoom}
+      focus={subject?.focus ?? focus}
+      zoom={zoom * settings.zoom * (subject?.zoom ?? 1)}
       insets={insets}
       dusk={dusk}
       markerSize={markerSize}
@@ -123,14 +131,29 @@ function SceneViewport({ director, areas, clock, insets, dusk, zoom, markerSize,
   )
 }
 
+/** What a wide scene is about: the destination, its area and the drive between them. The picture comes closer when they lie close together. */
+function subjectOf(view: Viewpoint, { scenario, scene: current }: Director): { focus: ScenePoint; zoom: number } | null {
+  const area = current.areaId && scene.areas[current.areaId]
+  if (!area) return null
+  const first = scenario.areaId !== current.areaId && scenario.alternativeId === current.areaId ? [scene.areas[scenario.areaId]!.centre] : []
+  const line = current.route?.kind === 'driving' ? scene.driving[routeKey(current.route)] ?? [] : []
+  const points = [area.centre, scene.landmarks[scenario.destinationId]!, ...first, ...line]
+  const [xs, ys] = [points.map((p) => p[0]), points.map((p) => p[1])]
+  const shown = points.map((p) => project(view, p)).filter((p) => p !== null)
+  const span = Math.max(...shown.map((p) => p.x)) - Math.min(...shown.map((p) => p.x))
+  return { focus: [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2], zoom: Math.min(1.7, Math.max(1, (view.width * 0.22) / Math.max(1, span))) }
+}
+
 function GatewayNote({ shot }: { shot: Shot }) {
   // The gateway stands outside this still, so the note sits where the signal leaves it.
-  const from = project(shot.view, [scene.closeUp.focusSensor[0] + 2.2, scene.closeUp.focusSensor[1] + 0.9, 2.1])
+  const [sensor, gateway] = [scene.closeUp.focusSensor, scene.closeUp.gateway]
+  const from = project(shot.view, [0, 1, 2].map((i) => sensor[i]! + (gateway[i]! - sensor[i]!) * 0.22 + (i === 2 ? 0.35 : 0)) as unknown as ScenePoint)
   return from && <MapAnchor point={from} front><span className="ps-panel ps-pop absolute flex h-10 -translate-1/2 items-center rounded-full px-4 text-sm font-bold whitespace-nowrap">To the gateway</span></MapAnchor>
 }
 
-/** The blue car in the follow still. */
-const FOLLOWED_CAR: ScenePoint = [19.1, 7.3, 0.2]
+/** The blue car in the follow still, 560 m into the drive to Faculty zone A. */
+const toFaculty = pathCursor(scene.driving['demo-faculty-a']!)
+const FOLLOWED_CAR: ScenePoint = toFaculty.at((toFaculty.length * 560) / driveOf('demo-faculty-a')!.metres).point
 
 /** Two copies of the same view, so the two trips can be watched side by side. */
 function CompareViewport({ director, areas, clock, insets, dusk, markerSize }: DirectorViewportProps) {
@@ -138,9 +161,10 @@ function CompareViewport({ director, areas, clock, insets, dusk, markerSize }: D
   const controls = useShowcaseStore((state) => state.controls)
   const camera = useShowcaseStore((state) => state.camera)
   const overlays = useShowcaseStore((state) => state.overlays)
-  const view = shotView(camera.shot?.preset === 'isometric' ? camera.shot : { preset: 'aerial' }, scenario, false, 0)
+  const view = shotView(camera.shot?.preset === 'aerial' ? camera.shot : { preset: 'isometric' }, scenario, false, 0)
   const cars = areas.filter((area) => [...searchStops, scenario.areaId].includes(area.id))
-  const centre: ScenePoint = [19.5, 11.5]
+  const [west, east] = [scene.start, scene.areas['demo-kk10']!.centre]
+  const centre: ScenePoint = [(west[0] + east[0]) / 2, (west[1] + east[1]) / 2]
   return (
     <div className="absolute inset-0 flex bg-white">
       {(['searching', 'guided'] as const).map((kind, i) => (
@@ -148,7 +172,7 @@ function CompareViewport({ director, areas, clock, insets, dusk, markerSize }: D
           <CampusViewport
             view={view}
             focus={centre}
-            zoom={1.14 * camera.zoom}
+            zoom={(view.id === 'isometric' ? 1 : 1.14) * camera.zoom}
             insets={{ top: insets.top + 40, bottom: insets.bottom + 120, left: i ? 0 : insets.left, right: i ? insets.right : 0 }}
             dusk={dusk}
             markerSize={markerSize}

@@ -1,11 +1,15 @@
-import { useCallback, useEffect, useMemo } from 'react'
-import { useStagingAreas, withOccupied, withPreview } from '../hooks/useParkingData'
+import { useCallback, useEffect, useRef } from 'react'
 import { useParkSyncStore } from '../stores/useParkSyncStore'
-import type { ParkingArea } from '../types/parkingView'
-import { availabilityLevel } from '../utils/availability'
+import { useSimulationStore } from '../simulation/useSimulationStore'
+import { replayScenarioTo } from '../simulation/scenarioController'
+import { reduceEvent } from '../simulation/reducer'
+import { registerReduceEventLoader } from './useShowcaseStore'
+registerReduceEventLoader(() => reduceEvent)
+import { projectAreas } from '../simulation/selectors'
+import { clockFromMillis } from '../simulation/clock'
 import { findScenario } from './data/scenarios'
 import { sceneIndexAt } from './timeline'
-import type { AreaChange, ScenarioId } from './types'
+import type { ScenarioId } from './types'
 import { useShowcaseStore } from './useShowcaseStore'
 
 /** Scenario, playhead and transport. Playback state is kept in the shared store. */
@@ -40,7 +44,17 @@ export function useDirector() {
     if (running) useParkSyncStore.getState().setSimulationStatus('running')
   }, [])
 
-  return { scenario, scene: scenario.scenes[index]!, index, playing, speed, play, pause, toggle: playing ? pause : play, seek, step, select, restart: () => seek(0) }
+  /**
+   * Real scenario restart (Part 6C correction B): clears the manual event
+   * history and replay state, restoring the scenario's deterministic initial
+   * state. Distinct from seeking to zero, which keeps the manual history so
+   * the playhead can scrub back through what the Director did.
+   */
+  const restart = useCallback(() => {
+    useShowcaseStore.getState().startScenario()
+  }, [])
+
+  return { scenario, scene: scenario.scenes[index]!, index, playing, speed, play, pause, toggle: playing ? pause : play, seek, step, select, restart }
 }
 
 export type Director = ReturnType<typeof useDirector>
@@ -74,28 +88,59 @@ export function usePlayback({ scenario, playing, speed, pause }: Director) {
   }, [])
 }
 
-function apply(area: ParkingArea, change: AreaChange | undefined): ParkingArea {
-  if (!change) return area
-  if (change === 'full' || change === 'unverified') return withPreview(area, change)
-  return withOccupied(area, 'occupied' in change ? change.occupied : area.totalBays * Math.min(0.97, Math.max(area.occupiedBays / area.totalBays, change.share)))
+/**
+ * The parking areas as the current scene shows them — now driven by the
+ * canonical simulation engine (Part 6B.4): the deterministic scenario
+ * controller replays the scenario's compiled events plus automatic traffic
+ * up to the playhead, so Director figures, the phone overlay and the normal
+ * interfaces all read the same canonical state. Memoised on the playhead
+ * (whole seconds): replay happens per position change, not per frame.
+ */
+export function useScenarioAreas(_director: Director) {
+  const areas = useSimulationStore((state) => state.areas)
+  // The replay hook (useDirectorScenario) owns replay and store commits;
+  // this hook simply reads the canonical projection, which is already the
+  // scenario position.
+  return areas
 }
 
-/**
- * The parking areas as the current scene shows them: the shared figures, with
- * the staged changes and any manual controls on top. Nothing is stored and
- * nothing runs by itself, so this is not a second simulation.
- */
-export function useScenarioAreas({ scenario, index }: Director) {
-  const shared = useStagingAreas()
-  const { demand, nudges, sensorsOnline } = useShowcaseStore((state) => state.controls)
-  return useMemo(() => {
-    const changes: Record<string, AreaChange> = Object.assign({}, ...scenario.scenes.slice(0, index + 1).map((scene) => scene.changes ?? {}))
-    return shared.map((area) => {
-      const staged = apply(area, changes[area.id])
-      if (availabilityLevel(staged) === 'unverified') return staged
-      if (!sensorsOnline && area.id === scenario.areaId) return withPreview(staged, 'unverified')
-      const extra = (nudges[area.id] ?? 0) + demand * area.totalBays
-      return extra ? withOccupied(staged, staged.occupiedBays + extra) : staged
-    })
-  }, [shared, scenario, index, demand, nudges, sensorsOnline])
+  /**
+   * Owns the scenario replay (Part 6B.4): whenever the whole-second playhead
+   * moves to a position the engine has not yet replayed — or a manual
+   * Director command was recorded, which changes the deterministic outcome at
+   * the SAME position — the deterministic scenario controller rebuilds the
+   * canonical state for that position and commits it to the simulation store.
+   * Seeking backward replays from the scenario's deterministic initial state;
+   * forward playback processes only newly due events. The ordinary
+   * autonomous runtime is paused while the scenario owns the simulation
+   * (single scheduler rule).
+   */
+  export function useDirectorScenario(scenario: ReturnType<typeof findScenario>) {
+    // Vehicles that arrive one by one need finer steps than a second.
+    const steps = scenario.scenes.some((scene) => scene.over) ? 4 : 1
+    const time = useShowcaseStore((state) => Math.floor(state.time * steps) / steps)
+    const replayedFor = useShowcaseStore((state) => state.replayedFor)
+    const stage = useShowcaseStore((state) => state.stage)
+    const manualEvents = useShowcaseStore((state) => state.manualEvents)
+    const manualCount = manualEvents.length
+    const replayedCountRef = useRef(manualCount)
+    useEffect(() => {
+      const sim = useSimulationStore.getState()
+      // Director owns the simulation while this page is mounted: the ordinary
+      // autonomous runtime must not tick in parallel.
+      sim.pause()
+      // A newly recorded manual event means the position must be replayed
+      // even though the playhead did not move: the deterministic history now
+      // produces a different state at this position.
+      const manualChanged = replayedCountRef.current !== manualCount
+      if (manualChanged) replayedCountRef.current = manualCount
+      if (replayedFor === time && !manualChanged) return
+      const result = replayScenarioTo(scenario, sim.sourceAreas, time, manualEvents)
+      useSimulationStore.setState({
+        state: result.state,
+        areas: projectAreas(result.state, sim.sourceAreas),
+        clock: clockFromMillis(result.state.clockMillis),
+      })
+      useShowcaseStore.getState().setReplayedFor(time)
+    }, [time, replayedFor, scenario, stage, manualCount, manualEvents])
 }

@@ -12,6 +12,7 @@ import { OccupancyMeter } from '../../components/parking/OccupancyMeter'
 import { PhoneMapPreview, PhonePreview } from '../../components/parking/PhonePreview'
 import { useCampusMapSource, useParkingOption } from '../../../hooks/useParkingData'
 import { availabilityLevel, formatDistance, freeSpaces } from '../../../utils/availability'
+import { COURT_BAY } from '../../components/landing/heroGeometry'
 import { paths } from './paths'
 
 const features = [
@@ -27,14 +28,18 @@ function MiniMap({ areaId, destinationId }: { areaId: string; destinationId: str
   const area = source.parking[areaId]
   const target = source.landmarks[destinationId]
   if (!area || !target) return null
-  const crop = { x: 1615, y: 640, width: 624, height: 1350 }
+  // Both places with room around them, in the shape of the phone.
+  const path = source.driving[areaId]
+  const middle = { x: (area.x + target.x) / 2, y: (area.y + target.y) / 2 }
+  const width = 560
+  const crop = { x: middle.x - width * 0.5, y: middle.y - width * 1.05, width, height: width * 2.163 }
   return (
     <svg viewBox={`${crop.x} ${crop.y} ${crop.width} ${crop.height}`} className="absolute inset-0 size-full" preserveAspectRatio="xMidYMid slice">
       <image href="/images/app/campus-map-1800.webp" width={source.image.width} height={source.image.height} />
       <g fill="none" strokeLinecap="round" strokeLinejoin="round">
-        <path d={source.driving[areaId]?.path} stroke="var(--ps-route)" strokeWidth="34" opacity="0.4" />
-        <path d={source.driving[areaId]?.path} pathLength={1} stroke="var(--ps-royal)" strokeWidth="17" className="ps-route-draw" />
-        <path d={source.driving[areaId]?.path} pathLength={1} stroke="#fff" strokeWidth="6" className="ps-route-flow" />
+        <path d={path?.path} stroke="var(--ps-route)" strokeWidth="34" opacity="0.4" />
+        <path d={path?.path} pathLength={1} stroke="var(--ps-royal)" strokeWidth="17" className="ps-route-draw" />
+        <path d={path?.path} pathLength={1} stroke="#fff" strokeWidth="6" className="ps-route-flow" />
       </g>
       <image href="/images/landing/pin-destination.webp" x={target.x - 55} y={target.y - 145} width="116" height="156" />
       <image href="/images/landing/pin-parking.webp" x={area.x - 42} y={area.y - 113} width="90" height="121" />
@@ -109,8 +114,8 @@ export function IntroPage() {
           <div className="mt-[var(--ps-section-gap)] grid items-center gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-16">
             <Reveal className="relative">
               <div className="relative mx-[-4%] lg:ml-[-7%]">
-                <img src="/images/landing/parking-court.webp" srcSet="/images/landing/parking-court-900.webp 900w, /images/landing/parking-court.webp 1700w" sizes="(min-width: 64rem) 52vw, 100vw" width={1700} height={1180} loading="lazy" alt="Miniature car park with one free bay glowing blue and a route leading to it." className="ps-art-shadow h-auto w-full" />
-                <MapPin kind="parking" x={52.5} y={62} width={9} offset={1} />
+                <img src="/images/landing/parking-court.webp" srcSet="/images/landing/parking-court-900.webp 900w, /images/landing/parking-court.webp 1700w" sizes="(min-width: 64rem) 52vw, 100vw" width={1700} height={1180} loading="lazy" alt="Miniature of Faculty zone A, the car park beside FSKTM. The cars are simulated." className="ps-art-shadow h-auto w-full" />
+                <MapPin kind="parking" {...COURT_BAY} width={9} offset={1} />
               </div>
               <GlassPanel className="ps-float-delayed relative mx-auto -mt-10 w-72 p-5 sm:absolute sm:right-0 sm:bottom-[2%] sm:mt-0">
                 <div className="flex items-center gap-3">

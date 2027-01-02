@@ -24,7 +24,7 @@ No backend server, authentication service, external AI API, paid mapping service
 
 ## Installation
 
-Node.js 22 or later is recommended (tested with 22.24).
+Node.js 22 is required (tested with 22.24).
 
 ```bash
 npm ci            # installs exactly what package-lock.json lists
@@ -50,7 +50,7 @@ npm run lint      # Lint with oxlint
 | `/app/parking/:destinationId` | Parking results | ✅ Approved, demonstration data |
 | `/app/parking/:destinationId/:areaId` | Parking details and predictions | ✅ Approved, demonstration data |
 | `…/bays`, `…/drive`, `…/parked`, `…/walk`, `…/arrived` | Bay choice, navigation and arrival | ✅ Approved, demonstration data |
-| `/campus` | Interactive Campus: views, landmarks, parking and layers | ✅ Approved (Part 6A.2c). Conceptual stills until Part 7 |
+| `/campus` | Interactive Campus: views, landmarks, parking and layers | ✅ Approved (Part 6A.2c). Live 3D campus, with a light view of the same campus |
 | `/showcase` | Director Mode — scenarios, camera, timeline and recording mode | ✅ Approved (Part 6A.2c). Preview playback until Part 8 |
 | `*` | 404 fallback | ✅ Implemented |
 
@@ -109,8 +109,8 @@ Part 6B adds `src/simulation/` for the engine. There is no `tests/` folder and n
 - Zustand store with LocalStorage persistence of user preferences (`parksync-preferences` key).
 - Branding: approved ParkSync logo in `public/branding/`.
 - Parking application under `/app`: a complete, clickable journey on demonstration data, read through `src/hooks/useParkingData.ts`.
-- Interactive Campus at `/campus` and Director Mode at `/showcase`, on conceptual stills in `public/images/campus/`. `docs/DEVELOPMENT_PROGRESS.md` lists which controls work and which are previews.
-- Landing page artwork in `public/images/landing/`, rendered from the Blender scenes in `tools/illustrations/`.
+- Interactive Campus at `/campus` and Director Mode at `/showcase`, on the geographically informed UM campus. `docs/DEVELOPMENT_PROGRESS.md` lists which controls work and which are previews.
+- Landing page artwork in `public/images/landing/`, rendered from the 3D campus with `tools/campus/`. Phones, pins and clouds come from `tools/illustrations/`.
 
 **Not yet implemented:** occupancy simulation engine, live 3D campus and camera movement, IoT simulations, and the real recommendation, prediction and routing logic behind the application screens.
 

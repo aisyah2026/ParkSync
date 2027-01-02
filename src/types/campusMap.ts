@@ -9,18 +9,14 @@ export interface MapPoint {
 export interface MapRoute {
   /** SVG path in the pixel space of the map artwork. */
   path: string
+  /** The same line as positions. */
+  line: MapPoint[]
   metres: number
 }
 
-/**
- * Everything the campus map needs to draw itself. The interface never assumes a
- * layout, so Phase 7 can supply a source projected from verified coordinates
- * and the screens stay as they are.
- */
+/** Everything the campus map needs to draw itself. The interface never assumes a layout. */
 export interface CampusMapSource {
   id: string
-  /** True while the layout is invented. The interface then labels it as conceptual. */
-  conceptual: boolean
   image: { src: string; srcSet?: string; width: number; height: number; alt: string }
   currentLocation: MapPoint
   landmarks: Record<string, MapPoint>
@@ -47,16 +43,15 @@ export interface NavigationSceneSource {
   marker?: { kind: 'destination' | 'parking'; point: MapPoint; width: number }
 }
 
-export type NavigationSceneId = 'drive' | 'approach' | 'walk'
 export type Manoeuvre = 'straight' | 'left' | 'right' | 'arrive'
 
 export interface NavigationStep {
   manoeuvre: Manoeuvre
-  /** Distance to the manoeuvre. */
+  /** Distance from the step before. All steps add up to the trip. */
   metres: number
   text: string
   detail: string
-  scene: NavigationSceneId
+  scene: NavigationSceneSource
   /** Share of the trip still to go, 1 to 0. */
   remaining: number
 }

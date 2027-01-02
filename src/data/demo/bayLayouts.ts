@@ -11,7 +11,7 @@ interface LayoutSpec {
   seed: number
 }
 
-/** Invented layouts. Real ones replace this file with the geography work in Phase 7. */
+/** Schematic layouts with simulated bays. They are not official UM layouts or counts. */
 export const layoutSpecs: Record<string, LayoutSpec> = {
   'demo-faculty-a': { arrangement: 'rows', sections: 4, perRow: 10, sectionName: 'Section', restricted: 4, unverified: 3, seed: 5 },
   'demo-chancellery-court': { arrangement: 'rows', sections: 2, perRow: 10, sectionName: 'Section', restricted: 4, unverified: 0, seed: 11 },

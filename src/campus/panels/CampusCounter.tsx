@@ -34,7 +34,7 @@ export function CampusCounter({ areas }: { areas: ParkingArea[] }) {
         })}
       </ul>
       <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-        Simulated, across {areas.length} invented areas.{unverified > 0 && ` ${unverified} without a verified reading ${unverified === 1 ? 'is' : 'are'} not counted.`}
+        Simulated, across {areas.length} areas with staged capacities.{unverified > 0 && ` ${unverified} without a verified reading ${unverified === 1 ? 'is' : 'are'} not counted.`}
       </p>
     </div>
   )

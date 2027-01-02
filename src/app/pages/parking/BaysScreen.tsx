@@ -11,6 +11,7 @@ import { PreviewMenu } from '../../components/parking/PreviewMenu'
 import { StatusLegend, type LegendItem } from '../../components/parking/StatusLegend'
 import { useMediaQuery } from '../../../hooks/useMediaQuery'
 import { useParkSyncStore } from '../../../stores/useParkSyncStore'
+import { recommendBay } from '../../../simulation/recommendation'
 import type { ParkingStatus } from '../../../types'
 import { availabilityLevel, freeSpaces } from '../../../utils/availability'
 import { paths } from './paths'
@@ -32,9 +33,16 @@ export function BaysScreen() {
   const portrait = !useMediaQuery('(min-width: 64rem)')
   const { destination, area, bay } = useJourney()
   const setParkingBay = useParkSyncStore((state) => state.setParkingBay)
+  const userRole = useParkSyncStore((state) => state.userRole)
+  const vehicleType = useParkSyncStore((state) => state.vehicleType)
   const layout = area?.layout
   const allBays = layout?.sections.flatMap((section) => section.rows.flat()) ?? []
-  const recommended = allBays.find((item) => item.id === layout?.recommendedBayId) ?? null
+  // Phase 6D.1 §3: the recommended bay is role-aware and vehicle-aware
+  // through the shared engine, never the layout's legacy recommendedBayId.
+  // The driver's explicit choice is passed back so it is kept when valid and
+  // never silently replaced when invalid (recommendBay returns null then).
+  const engineBay = area ? recommendBay(area, userRole, vehicleType, bay?.id ?? null) : null
+  const recommended = engineBay ? allBays.find((item) => item.id === engineBay.bayId) ?? null : null
   const chosen = bay ?? recommended
   const [sectionId, setSectionId] = useState(() => chosen?.label.charAt(0) ?? 'A')
 
@@ -62,7 +70,7 @@ export function BaysScreen() {
 
   return (
     <div className="ps-atmosphere relative flex min-h-dvh flex-col">
-      <AppBar actions={<PreviewMenu area={area} allowScreenStates={false} />} />
+      <AppBar actions={<PreviewMenu allowScreenStates={false} />} />
       <main className="mx-auto flex w-full max-w-[96rem] flex-1 flex-col gap-5 px-4 pt-[calc(var(--ps-appbar)+1.75rem)] pb-6 lg:flex-row lg:gap-6 lg:pb-4">
         <div className="flex min-w-0 flex-1 flex-col lg:order-2">
           <div className="flex items-start gap-2">
@@ -91,7 +99,7 @@ export function BaysScreen() {
               <div className="mt-4 flex flex-1 items-center">
                 <div className="w-full"><BayMap key={section.id} layout={layout} section={section} selectedBayId={bay?.id ?? null} onSelect={setParkingBay} portrait={portrait} /></div>
               </div>
-              <p className="mt-4 text-center text-sm text-ink">Conceptual layout with simulated bays. The real layout may differ.</p>
+              <p className="mt-4 text-center text-sm text-ink">Schematic plan with simulated bays. The real layout may differ.</p>
             </>
           ) : (
             <div className="mt-4 flex flex-1 items-center justify-center"><AggregateAreaView area={area} /></div>

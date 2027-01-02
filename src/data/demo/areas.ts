@@ -5,7 +5,7 @@ import { buildLayout } from './bayLayouts'
 import { forecast, typicalDay } from './predictions'
 
 /**
- * Demonstration parking areas. Every name, capacity, permission and reading is
+ * Demonstration parking areas. Every capacity, permission and reading is
  * invented. The first four are the areas already shown on the landing page and
  * keep the same figures. The simulation engine (Part 6B) replaces this file.
  */
@@ -49,8 +49,8 @@ export const demoAreas: ParkingArea[] = specs.map(({ trendPerHour, ...zone }) =>
     hasBayLevelData: Boolean(layout),
     layout,
     image: {
-      src: `/images/app/area-${zone.kind}.webp`,
-      srcSet: `/images/app/area-${zone.kind}-560.webp 560w, /images/app/area-${zone.kind}.webp 1100w`,
+      src: `/images/app/area-${zone.id.replace('demo-', '')}.webp`,
+      srcSet: `/images/app/area-${zone.id.replace('demo-', '')}-560.webp 560w, /images/app/area-${zone.id.replace('demo-', '')}.webp 1100w`,
       width: 1100,
       height: 777,
     },

@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { demoZones, freeBays } from '../../../data/demoZones'
+import { freeBays } from '../../../data/demoZones'
+import { useFeaturedZones } from '../../../hooks/useParkingData'
 import type { ParkingZone } from '../../../types'
 import { availabilityLevel, kindLabel } from '../../../utils/availability'
 import { Badge } from '../Badge'
@@ -10,13 +11,15 @@ import { MapPin } from '../MapPin'
 import { ParkingBadge } from '../ParkingBadge'
 import { availabilityStyle } from '../parking/availabilityStyle'
 import { Reveal } from '../Reveal'
+import { COURT_BAY } from './heroGeometry'
 
 const level = (zone: ParkingZone) => availabilityStyle[availabilityLevel(zone)]
 
 /** Illustrated car park with a selectable list of simulated zones. */
 export function AvailabilitySection() {
-  const [selectedId, setSelectedId] = useState(demoZones[0].id)
-  const selected = demoZones.find((zone) => zone.id === selectedId) ?? demoZones[0]
+  const zones = useFeaturedZones()
+  const [selectedId, setSelectedId] = useState(zones[0]!.id)
+  const selected = zones.find((zone) => zone.id === selectedId) ?? zones[0]!
   const selectedLevel = level(selected)
 
   return (
@@ -34,10 +37,10 @@ export function AvailabilitySection() {
             width={1700}
             height={1180}
             loading="lazy"
-            alt="Miniature car park where one free bay glows blue and a route line leads a white car to it."
+            alt="Miniature of Faculty zone A, the car park beside FSKTM, with parked cars, marked bays and trees. The cars are simulated."
             className="h-auto w-full drop-shadow-[0_34px_36px_rgb(74_112_178/0.24)]"
           />
-          <MapPin kind="parking" x={52.5} y={62} width={9} offset={1} />
+          <MapPin kind="parking" {...COURT_BAY} width={9} offset={1} />
           </div>
           <div className="ps-float relative z-10 mx-auto -mt-10 w-fit sm:absolute sm:right-[3%] sm:bottom-[5%] sm:mt-0 lg:max-xl:bottom-[-30%]">
             <GlassPanel className="w-72 p-5 sm:p-6" aria-live="polite">
@@ -49,16 +52,22 @@ export function AvailabilitySection() {
                 </p>
               </div>
               <p className="mt-3 font-heading text-4xl font-extrabold tracking-tight sm:text-5xl">
-                <span className="ps-ink-gradient">{freeBays(selected)}</span>
-                <span className="ml-2 font-body text-base font-medium tracking-normal text-ink">
-                  of {selected.totalBays} free
-                </span>
+                {selectedLevel.label === 'Not verified' ? (
+                  <span className="ps-ink-gradient">Not verified</span>
+                ) : (
+                  <>
+                    <span className="ps-ink-gradient">{freeBays(selected)}</span>
+                    <span className="ml-2 font-body text-base font-medium tracking-normal text-ink">
+                      of {selected.totalBays} free
+                    </span>
+                  </>
+                )}
               </p>
               <span className="mt-3 block h-2 overflow-hidden rounded-full bg-sky-soft/50" aria-hidden="true">
                 <span
                   className="block h-full rounded-full transition-[width] duration-700 ease-[var(--ps-ease-out)] motion-reduce:transition-none"
                   style={{
-                    width: `${(freeBays(selected) / selected.totalBays) * 100}%`,
+                    width: selectedLevel.label === 'Not verified' ? '100%' : `${(freeBays(selected) / selected.totalBays) * 100}%`,
                     backgroundColor: selectedLevel.color,
                   }}
                 />
@@ -77,7 +86,7 @@ export function AvailabilitySection() {
           </p>
 
           <div className="mt-8 divide-y divide-line border-y border-line" role="group" aria-label="Demo parking zones">
-            {demoZones.map((zone) => {
+            {zones.map((zone) => {
               const zoneLevel = level(zone)
               const active = zone.id === selected.id
               return (
@@ -100,15 +109,15 @@ export function AvailabilitySection() {
                     <Badge tone={zoneLevel.tone}>{zoneLevel.label}</Badge>
                   </span>
                   <span className="relative w-12 text-right font-heading text-2xl font-extrabold tabular-nums">
-                    {freeBays(zone)}
-                    <span className="sr-only"> free</span>
+                    {zoneLevel.label === 'Not verified' ? '?' : freeBays(zone)}
+                    <span className="sr-only">{zoneLevel.label === 'Not verified' ? ' not verified' : ' free'}</span>
                   </span>
                 </button>
               )
             })}
           </div>
           <p className="mt-4 text-sm text-ink-muted">
-            Zone names and numbers are placeholders for demonstration only.
+            Zone names and numbers are simulated for demonstration, not official UM data.
           </p>
           <ButtonLink to="/app" size="md" arrow className="mt-7">
             Open the parking app

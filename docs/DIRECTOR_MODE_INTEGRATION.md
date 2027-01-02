@@ -1,20 +1,29 @@
 # Director Mode integration (Phase 8)
 
-Director Mode (`/showcase`) stages a demonstration for the video team. It plays a **script over still pictures**. It is not a simulation, it does not move a camera through 3D, and it does not record video.
+Director Mode (`/showcase`) stages a demonstration for the video team. **Since Part 6B.4 it plays its approved scenarios through the canonical simulation engine**: each scenario's staged changes are compiled into valid simulation events (arrivals, departures, sensor events) and replayed deterministically from the scenario's seed and clock keyframe. Scenario 8 (`cinema`) moves a camera through the 3D campus. Director Mode does not record video itself.
+
+**Scenario controller (6B.4, `src/simulation/scenarioController.ts`):** `replayScenarioTo(scenario, areas, seconds)` rebuilds the canonical state for any presentation position — deterministic initial state at the scenario's clock keyframe, compiled scene events applied when due, automatic traffic per the scenario's demand intensity for free-running scenarios (scripted scenarios run compiled events only). Seeking backward replays from the initial state; forward playback and direct seeks produce identical canonical states. The mapping is one presentation second = one campus second from the scenario's clock keyframe.
+
+**Manual event history (6B.4a):** manual Director commands (arrivals, departures, sensor outages, recoveries, readings) are recorded in the showcase store's `manualEvents` history and merged into the scenario's compiled timeline at their timestamps. Replay applies them deterministically, so manual changes persist through playback, seek and replay. Scripted scenes re-assert their absolute occupancy targets, overriding manual departures at that scene's timestamp (documented deterministic semantics). Resetting or switching a scenario clears the manual history.
+
+**Map credit:** the `cinema` scenario shows "Map outlines © OpenStreetMap contributors, Overture Maps" in the corner, also in Present and Record mode. Do not cover or remove it.
+
+**Ownership (6B.4):** the presentation store (`useShowcaseStore`) owns the playhead, stage, camera and overlay switches and never holds parking figures; the simulation store remains the only occupancy authority. Mounting Director Mode pauses the ordinary autonomous runtime (single scheduler rule); the replay commits through the same atomic store pathway. Manual Director controls (arrival/departure buttons, sensors toggle) issue real validated events via `applyScenarioEvent`; rejected operations are displayed. The phone overlay reads the same canonical projection.
 
 ## 1. Scenarios
 
-All seven are plain data in `src/showcase/data/scenarios.ts`.
+All eight are plain data in `src/showcase/data/scenarios.ts` and `journeyCinema.ts`. Scenarios 1 to 7 use the approved 2D pictures. Scenario 8 is the main showcase.
 
 | # | Id | Name | Length | Shows |
 | --- | --- | --- | --- | --- |
 | 1 | `normal` | Normal operation | 32 s | An arrival, a departure, current counts |
 | 2 | `peak` | Peak hour | 36 s | Areas filling up |
 | 3 | `full` | Parking full | 40 s | An area fills on the way, and the driver picks an alternative |
-| 4 | `sensor` | Sensor failure | 38 s | Readings stop, and the area becomes not verified |
+| 4 | `sensor` | Sensor failure | 48 s | Readings stop, the area becomes not verified and is left out of suggestions, then the sensors reconnect |
 | 5 | `iot` | IoT visualisation | 48 s | One reading from the bay to the phone |
 | 6 | `journey` | Complete journey | 56 s | Search to front door |
 | 7 | `compare` | Before and after | 40 s | Two trips side by side, distances illustrative |
+| 8 | `cinema` | Cinematic 3D journey | 118 s | The full story in 3D, with the sensor sequence, the redirect to KK10 and the walk |
 
 A `Scene` has a start time, title, caption, camera shot, and optional staged changes, route, detection, event, data-flow stage, phone screen and Industry 5.0 principle (`src/showcase/types.ts`).
 
@@ -46,6 +55,13 @@ Options marked `simulated` in `overlayOptions.ts` force the notice to stay visib
 4. Esc leaves. Moving the pointer brings back an exit button, and the browser's own fullscreen exit also ends the mode.
 
 **Proposed for Phase 8, not built: a pure cinematic preset.** A preset is a value of type `OverlaySet`, and `setOverlays()` already accepts a whole set. A preset would switch off every overlay in one step and offer to restore the previous set. If moving vehicles or occupancy then come from the simulation, decide first how the recording discloses that, for example with a title card or an end card.
+
+## 3a. One campus since C4.2a
+
+- A fresh visit opens `cinema` (`DEFAULT_SCENARIO`). `?scenario=<id>` and an earlier choice win.
+- Scenarios 1 to 7 use pictures of the 3D campus through `shotView()`, with overlays from `campusScene`. Distances come from `driveOf()` and `walkOf()`, or from `Scenario.trips` after a change of plan.
+- `route.detour` starts a drive where the driver heard that Faculty zone A is full (`DETOUR_AT` in `campusAtlas.ts`).
+- Before and after draws both trips on the same mapped roads. The searching driver tries DTC loop and Faculty zone A before KK10. The stops are staged, so the distances are an example and not a measured saving.
 
 ## 4. Connecting the simulation
 

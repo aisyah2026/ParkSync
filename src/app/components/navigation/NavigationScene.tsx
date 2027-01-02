@@ -15,7 +15,7 @@ const pinArt = { destination: '/images/landing/pin-destination.webp', parking: '
 
 /**
  * Forward view with the route painted on the ground. The picture and geometry
- * come from a `NavigationSceneSource`, so a live 3D view can take over later.
+ * come from a `NavigationSceneSource`, made for the selected route.
  */
 export function NavigationScene({ scene, mode }: NavigationSceneProps) {
   const { ref, width, height } = useElementSize<HTMLDivElement>()
@@ -41,7 +41,7 @@ export function NavigationScene({ scene, mode }: NavigationSceneProps) {
             <stop offset="1" stopColor="#eaf2fe" stopOpacity="0" />
           </linearGradient>
         </defs>
-        <image href={width && width < 768 ? image.src.replace('.webp', '-1400.webp') : image.src} width={image.width} height={image.height} />
+        <image href={image.src} width={image.width} height={image.height} />
         <rect width={image.width} height={image.height * 0.4} fill="url(#nav-far)" />
         <path d={scene.ribbon} fill={colour.glow} opacity="0.6" filter="url(#nav-glow)" />
         {scene.head && <path d={scene.head} fill={colour.edge} stroke={colour.edge} strokeWidth="10" strokeLinejoin="round" />}

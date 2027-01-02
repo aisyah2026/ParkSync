@@ -92,7 +92,11 @@ export interface OccupancyEvent {
   level: 'bay' | 'zone'
   eventType: 'arrival' | 'departure'
   vehicleType?: VehicleType
-  /** Epoch millis; simulation clock may differ from real time. */
+  /**
+   * Simulated time in milliseconds after the fixed simulation origin
+   * (see src/simulation/clock.ts). Never the real system clock; the UI
+   * converts it with minutesAfterMidnight() and formatClock().
+   */
   timestamp: number
   sensorType?: SensorType
   sensorStatus?: SensorStatus
@@ -100,13 +104,24 @@ export interface OccupancyEvent {
   unverified: boolean
 }
 
+/**
+ * One point of an arrival-time forecast series. This is the prediction
+ * contract: charts draw a series of these, so a single-point prediction is
+ * expressed as a one-element series. The algorithm itself arrives in Part 6D;
+ * today's demonstration values already produce this shape.
+ */
 export interface ParkingPrediction {
   zoneId: string
+  /** Minutes after the simulation clock's midnight, same unit as the UI clock. */
   targetTime: number
-  /** Estimated occupancy 0..1. */
-  predictedOccupancy: number
-  confidence: number
-  /** e.g. 'peak-hour' | 'arrival-rate' — models implemented in a later part. */
+  /** Estimated free spaces at targetTime (0..totalBays). */
+  predictedFree: number
+  /** Likely range around predictedFree. */
+  low: number
+  high: number
+  /** 0..1 confidence, when the producing model supplies one. */
+  confidence?: number
+  /** e.g. 'peak-hour' | 'arrival-rate' — models implemented in Part 6D. */
   model: string
 }
 
@@ -140,11 +155,12 @@ export interface SimulationScenario {
   config?: Record<string, unknown>
 }
 
+/**
+ * Simulation playback status. Ownership (Part 6B.1): playback status, scenario
+ * id and speed live only in useParkSyncStore; the Director playhead lives only
+ * in useShowcaseStore; occupancy, sensor state and the simulation clock live
+ * only in the simulation store (src/simulation/useSimulationStore.ts). The
+ * former SimulationState interface, which duplicated three store fields, was
+ * removed — SimulationStateStatus remains the shared status vocabulary.
+ */
 export type SimulationStateStatus = 'idle' | 'running' | 'paused'
-
-export interface SimulationState {
-  status: SimulationStateStatus
-  scenarioId: string | null
-  /** Simulation speed multiplier (1 = real time). */
-  speed: number
-}

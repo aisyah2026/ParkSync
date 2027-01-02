@@ -13,9 +13,11 @@ import { ScenarioRail } from '../../showcase/panels/ScenarioRail'
 import { Timeline, Transport } from '../../showcase/panels/Timeline'
 import { ToolPanel } from '../../showcase/panels/ToolPanel'
 import { ScenarioPhone } from '../../showcase/phone/ScenarioPhone'
-import { useDirector, usePlayback, useScenarioAreas } from '../../showcase/useDirector'
+import { useDirector, usePlayback, useScenarioAreas, useDirectorScenario } from '../../showcase/useDirector'
 import { useDirectorKeys } from '../../showcase/useDirectorKeys'
 import { useShowcaseStore, type Stage } from '../../showcase/useShowcaseStore'
+import { findScenario } from '../../showcase/data/scenarios'
+import type { ScenarioId } from '../../showcase/types'
 import { Button } from '../components/Button'
 import { FloatingBar } from '../components/FloatingBar'
 import { Popover } from '../components/overlay/Popover'
@@ -33,6 +35,7 @@ export function DirectorPage() {
   const { ref: dock, height: dockHeight } = useElementSize<HTMLDivElement>()
   const director = useDirector()
   const { scenario, scene, playing, speed, select } = director
+  useDirectorScenario(scenario)
   const areas = useScenarioAreas(director)
   // Leaves out the playhead, so playing does not redraw the whole page thirty times a second.
   const { stage, setStage, tab, controls, camera, overlays } = useShowcaseStore(useShallow(({ stage, setStage, tab, controls, camera, overlays }) => ({ stage, setStage, tab, controls, camera, overlays })))
@@ -54,10 +57,21 @@ export function DirectorPage() {
   // Coming back to this page always starts in the workspace.
   useEffect(() => () => setStage('edit'), [setStage])
 
+  // Deep link (?scenario=cinema): select the scenario named in the URL once
+  // on mount, so the primary 3D demonstration is directly reachable for
+  // presentations and verification. Unknown ids are ignored.
+  useEffect(() => {
+    const requested = new URLSearchParams(window.location.search).get('scenario')
+    if (requested && requested !== scenario.id && findScenario(requested).id === requested) {
+      select(requested as ScenarioId)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   const editing = stage === 'edit'
   const clock = controls.clock ?? scenario.clock
   const compare = scenario.id === 'compare'
-  const scenarioData = useMemo(() => ({ areas, role: scenario.role, vehicle: scenario.vehicle }), [areas, scenario])
+  const scenarioData = useMemo(() => ({ areas, role: scenario.role, vehicle: scenario.vehicle, trips: scenario.trips }), [areas, scenario])
 
   const clean = { top: 24, right: 24, bottom: stage === 'present' ? 92 : 24, left: 24 }
   const insets = !editing ? clean
@@ -69,7 +83,7 @@ export function DirectorPage() {
   const phoneHeight = Math.min(room.height, (editing ? 540 : 700 * size))
   const showPhone = overlays.phone && scene.phone && !compare && room.width > 560
   const phoneWidth = showPhone ? phoneHeight * 0.508 : 0
-  const chosenId = scenario.alternativeId && scene.route?.areaId === scenario.alternativeId ? scenario.alternativeId : scenario.areaId
+  const chosenId = scenario.alternativeId && (scene.route?.areaId ?? scene.areaId) === scenario.alternativeId ? scenario.alternativeId : scenario.areaId
 
   return (
     <div ref={root} className="ps-parking-app bg-powder font-body text-navy">
@@ -93,7 +107,7 @@ export function DirectorPage() {
           {showPhone && scene.phone && (
             <div className="absolute right-0 bottom-0 drop-shadow-[0_24px_30px_rgb(40_66_120/0.32)]" style={{ width: phoneWidth }}>
               <ParkingScenarioContext.Provider value={scenarioData}>
-                <ScenarioPhone screen={scene.phone} scenario={scenario} areaId={scene.areaId ?? scenario.areaId} chosenId={chosenId} clock={clock} />
+                <ScenarioPhone screen={scene.phone} scenario={scenario} areaId={scene.areaId ?? scenario.areaId} chosenId={chosenId} clock={clock} index={director.index} />
               </ParkingScenarioContext.Provider>
             </div>
           )}

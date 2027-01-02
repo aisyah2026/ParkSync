@@ -1,4 +1,4 @@
-import { ChevronDown, Info, X } from 'lucide-react'
+import { ChevronDown, X } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { Outlet, useMatch, useNavigate } from 'react-router-dom'
 import { CampusMap, type MapRouteLayer } from '../../components/map/CampusMap'
@@ -14,6 +14,7 @@ import { useElementSize } from '../../../hooks/useElementSize'
 import { useDesignPreviewStore } from '../../../stores/useDesignPreviewStore'
 import type { ParkingZoneKind } from '../../../types'
 import { MapFilters } from './MapFilters'
+import { MapNote } from './MapNote'
 import { paths } from './paths'
 import type { MapScreenContext } from './useMapScreen'
 
@@ -86,7 +87,6 @@ export function MapLayout() {
 
   /** Height of whatever covers the bottom edge, for the buttons and notes that sit above it. */
   const edge = side ? (wide ? bottomPanel : 0) : insets.bottom
-  const demoArea = selectedArea ?? options.recommended?.area ?? null
 
   return (
     <main ref={ref} className="relative h-dvh overflow-hidden">
@@ -125,7 +125,7 @@ export function MapLayout() {
         {!locationOff && <LocationMarker point={source.currentLocation} heading={12} />}
       </CampusMap>
 
-      <AppBar actions={<PreviewMenu area={demoArea} />} />
+      <AppBar actions={<PreviewMenu />} />
 
       {stage === 'home' && (
         <div className="absolute inset-x-0 top-[calc(var(--ps-appbar)+5.4rem)] z-20 md:top-[calc(var(--ps-appbar)+1.75rem)] md:left-[calc(var(--ps-panel-width)+2rem)]">
@@ -133,7 +133,7 @@ export function MapLayout() {
         </div>
       )}
 
-      {/* Key and the note that the map is not real geography */}
+      {/* Key and what the map shows */}
       {(side || snap !== 'full') && (
         <div
           className="pointer-events-none absolute right-20 left-3 z-20 flex flex-col items-start gap-2 transition-[bottom] duration-300 md:right-19 md:left-[calc(var(--ps-panel-width)+2rem)]"
@@ -152,13 +152,7 @@ export function MapLayout() {
               <StatusLegend items={availabilityLegend} className="space-y-2 px-4 pb-4 whitespace-nowrap" />
             </details>
           )}
-          {source.conceptual && (
-            <p className="ps-panel flex min-h-11 items-center gap-2 rounded-full px-4 py-1.5 text-sm leading-tight text-ink max-md:absolute max-md:bottom-0 max-md:left-36 max-md:text-xs max-md:font-semibold">
-              <Info size={16} className="shrink-0 text-royal max-md:hidden" aria-hidden="true" />
-              <span className="md:hidden">Concept map</span>
-              <span className="hidden md:inline">Conceptual map with simulated data. Not the real campus layout.</span>
-            </p>
-          )}
+          <MapNote />
         </div>
       )}
 

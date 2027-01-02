@@ -1,0 +1,419 @@
+{
+  "attribution": "Geographical data © OpenStreetMap contributors, ODbL 1.0. The prototype displays this attribution in the geographical preview.",
+  "parking": [
+    {
+      "id": "demo-faculty-a",
+      "name": "Faculty zone A",
+      "landmark": "fsktm",
+      "lat": 3.1290714428571427,
+      "lon": 101.65095540714286,
+      "local": {
+        "x": -705.1077668171083,
+        "y": 974.6741217824492
+      },
+      "parkingType": "faculty",
+      "boundary": [
+        {
+          "x": -754.2172293139291,
+          "y": 959.0909255383225
+        },
+        {
+          "x": -740.7714688183055,
+          "y": 974.7916708672798
+        },
+        {
+          "x": -708.7170422697473,
+          "y": 982.019351082482
+        },
+        {
+          "x": -681.09272177931,
+          "y": 996.4635920047828
+        },
+        {
+          "x": -674.4087021118133,
+          "y": 998.087040176202
+        },
+        {
+          "x": -668.6351303057037,
+          "y": 994.5732756408447
+        },
+        {
+          "x": -666.4700408774263,
+          "y": 988.1573195113521
+        },
+        {
+          "x": -667.3693857167675,
+          "y": 982.1972632108608
+        },
+        {
+          "x": -673.6870056362469,
+          "y": 977.1490065682243
+        },
+        {
+          "x": -692.5621442340545,
+          "y": 966.674430010233
+        },
+        {
+          "x": -706.3743044792732,
+          "y": 962.5157340094903
+        },
+        {
+          "x": -738.6952035727044,
+          "y": 951.8632453231202
+        },
+        {
+          "x": -744.2911270150395,
+          "y": 952.7639254730192
+        },
+        {
+          "x": -754.2172293139291,
+          "y": 959.0909255383225
+        }
+      ],
+      "vehicleAccess": {
+        "lat": 3.1290714428571427,
+        "lon": 101.65095540714286,
+        "description": "Vehicle access from the adjacent campus road; exact gate positions are Phase 7C data."
+      },
+      "walkingAccess": {
+        "lat": 3.1290714428571427,
+        "lon": 101.65095540714286,
+        "description": "Walking access towards the associated landmark (fsktm)."
+      },
+      "verification": "A",
+      "notes": "Mapped open-air car park of FSKTM (OSM way 1230753327) supplies the boundary — verified (A). Source: Tempat Letak Kereta Terbuka Fakulti Sains Komputer dan Teknologi Maklumat Universiti Malaya."
+    },
+    {
+      "id": "demo-um-central",
+      "name": "UM Central lot",
+      "landmark": "umcentral",
+      "lat": 3.1206,
+      "lon": 101.6551,
+      "local": {
+        "x": -244.932680867584,
+        "y": 32.691353588685196
+      },
+      "parkingType": "outdoor-lot",
+      "vehicleAccess": {
+        "lat": 3.1206,
+        "lon": 101.6551,
+        "description": "Vehicle access from the adjacent campus road; exact gate positions are Phase 7C data."
+      },
+      "walkingAccess": {
+        "lat": 3.1206,
+        "lon": 101.6551,
+        "description": "Walking access towards the associated landmark (umcentral)."
+      },
+      "verification": "B",
+      "notes": "Count-only facility. Representative point in the vehicle area beside Kompleks Perdanasiswa; the nearest mapped parking is over a kilometre away (Parkir Staf Perpustakaan), so the placement is an estimate next to the mapped landmark (B). Source: Count-only facility. Representative point in the vehicle are."
+    },
+    {
+      "id": "demo-dtc-loop",
+      "name": "DTC loop",
+      "landmark": "dtc",
+      "lat": 3.12165,
+      "lon": 101.6551,
+      "local": {
+        "x": -244.932680867584,
+        "y": 149.44618783386954
+      },
+      "parkingType": "roadside",
+      "vehicleAccess": {
+        "lat": 3.12165,
+        "lon": 101.6551,
+        "description": "Vehicle access from the adjacent campus road; exact gate positions are Phase 7C data."
+      },
+      "walkingAccess": {
+        "lat": 3.12165,
+        "lon": 101.6551,
+        "description": "Walking access towards the associated landmark (dtc)."
+      },
+      "verification": "B",
+      "notes": "7B.1-revised CORRECTED: relocated to the ring road west of the DTC building — outside the DTC footprint (verified by polygon intersection), beside the mapped surface parking cluster (ways 924037457/1295000717). Estimated point (B). Source: 7B.1-revised CORRECTED: relocated to the ring road west of t."
+    },
+    {
+      "id": "demo-kk10",
+      "name": "KK10 bays",
+      "landmark": "kk10",
+      "lat": 3.13157688,
+      "lon": 101.6515471,
+      "local": {
+        "x": -639.4119745460276,
+        "y": 1253.266405902532
+      },
+      "parkingType": "residential-college",
+      "boundary": [
+        {
+          "x": -629.7856538613037,
+          "y": 1249.8104628088904
+        },
+        {
+          "x": -651.18117861336,
+          "y": 1262.820287196205
+        },
+        {
+          "x": -653.845904062091,
+          "y": 1258.4614400510734
+        },
+        {
+          "x": -632.4614823336581,
+          "y": 1245.429376647699
+        },
+        {
+          "x": -629.7856538613037,
+          "y": 1249.8104628088904
+        }
+      ],
+      "vehicleAccess": {
+        "lat": 3.13157688,
+        "lon": 101.6515471,
+        "description": "Vehicle access from the adjacent campus road; exact gate positions are Phase 7C data."
+      },
+      "walkingAccess": {
+        "lat": 3.13157688,
+        "lon": 101.6515471,
+        "description": "Walking access towards the associated landmark (kk10)."
+      },
+      "verification": "A",
+      "notes": "7B.1-revised CORRECTED: mapped parking polygon OSM way 1031066528 (11 pts, inside the Tun Ahmad Zaidi site) — no longer equal to the institutional boundary. Verified (A). Source: OSM way 1031066528."
+    },
+    {
+      "id": "demo-chancellery-court",
+      "name": "Chancellery court",
+      "landmark": "chancellery",
+      "lat": 3.12005,
+      "lon": 101.657,
+      "local": {
+        "x": -33.975249477631436,
+        "y": -28.465940539763512
+      },
+      "parkingType": "faculty",
+      "vehicleAccess": {
+        "lat": 3.12005,
+        "lon": 101.657,
+        "description": "Vehicle access from the adjacent campus road; exact gate positions are Phase 7C data."
+      },
+      "walkingAccess": {
+        "lat": 3.12005,
+        "lon": 101.657,
+        "description": "Walking access towards the associated landmark (chancellery)."
+      },
+      "verification": "B",
+      "notes": "CORRECTED 7A.1: geographically distinct from the Chancellery footprint — representative court position between the Chancellery and the mapped surface parking (OSM way 616896852, ~47 m away). Estimated point; NOT the building polygon. Source: CORRECTED 7A.1: geographically distinct from the Chancellery."
+    },
+    {
+      "id": "demo-law",
+      "name": "Law faculty bays",
+      "landmark": "law",
+      "lat": 3.1186,
+      "lon": 101.6612,
+      "local": {
+        "x": 432.3517041228719,
+        "y": -189.6988068784055
+      },
+      "parkingType": "faculty",
+      "vehicleAccess": {
+        "lat": 3.1186,
+        "lon": 101.6612,
+        "description": "Vehicle access from the adjacent campus road; exact gate positions are Phase 7C data."
+      },
+      "walkingAccess": {
+        "lat": 3.1186,
+        "lon": 101.6612,
+        "description": "Walking access towards the associated landmark (law)."
+      },
+      "verification": "B",
+      "notes": "Bays at the Law faculty; estimated from the mapped faculty and library (B). Source: Bays at the Law faculty; estimated from the mapped faculty a."
+    },
+    {
+      "id": "demo-kk2",
+      "name": "KK2 court",
+      "landmark": "kk2",
+      "lat": 3.1181,
+      "lon": 101.65715,
+      "local": {
+        "x": -17.320715419907092,
+        "y": -245.29634699514114
+      },
+      "parkingType": "residential-college",
+      "vehicleAccess": {
+        "lat": 3.1181,
+        "lon": 101.65715,
+        "description": "Vehicle access from the adjacent campus road; exact gate positions are Phase 7C data."
+      },
+      "walkingAccess": {
+        "lat": 3.1181,
+        "lon": 101.65715,
+        "description": "Walking access towards the associated landmark (kk2)."
+      },
+      "verification": "C",
+      "notes": "7B.1-revised: no parking polygon is mapped inside the Tuanku Bahiyah site in OSM (the nearby way 924037459 belongs to a neighbouring college). Explicit approximate representative court placed at the verified-inside site centroid area — labelled illustrative (C), never presented as verified. Source: 7B.1-revised: no parking polygon is mapped inside the Tuanku."
+    },
+    {
+      "id": "demo-ppum",
+      "name": "PPUM visitor lot",
+      "landmark": "ppum",
+      "lat": 3.1116052,
+      "lon": 101.6522554,
+      "local": {
+        "x": -560.7692647281261,
+        "y": -967.4861540958932
+      },
+      "parkingType": "outdoor-lot",
+      "vehicleAccess": {
+        "lat": 3.1116052,
+        "lon": 101.6522554,
+        "description": "Vehicle access from the adjacent campus road; exact gate positions are Phase 7C data."
+      },
+      "walkingAccess": {
+        "lat": 3.1116052,
+        "lon": 101.6522554,
+        "description": "Walking access towards the associated landmark (ppum)."
+      },
+      "verification": "A",
+      "notes": "Count-only facility. Mapped UMMC Parking Lot node supplies a verified representative point (A). Source: UMMC Parking Lot."
+    },
+    {
+      "id": "demo-sports",
+      "name": "Sports Centre lot",
+      "landmark": "sports",
+      "lat": 3.1294866399999997,
+      "lon": 101.66037368,
+      "local": {
+        "x": 340.60520691012573,
+        "y": 1020.842001395165
+      },
+      "parkingType": "outdoor-lot",
+      "boundary": [
+        {
+          "x": 337.3431388393661,
+          "y": 1001.4451315992894
+        },
+        {
+          "x": 344.0937766438698,
+          "y": 1001.1560243906616
+        },
+        {
+          "x": 345.50386052728805,
+          "y": 1049.9373060891264
+        },
+        {
+          "x": 338.7421196991609,
+          "y": 1050.2264132977048
+        },
+        {
+          "x": 337.3431388393661,
+          "y": 1001.4451315992894
+        }
+      ],
+      "vehicleAccess": {
+        "lat": 3.1294866399999997,
+        "lon": 101.66037368,
+        "description": "Vehicle access from the adjacent campus road; exact gate positions are Phase 7C data."
+      },
+      "walkingAccess": {
+        "lat": 3.1294866399999997,
+        "lon": 101.66037368,
+        "description": "Walking access towards the associated landmark (sports)."
+      },
+      "verification": "A",
+      "notes": "7B.1 CORRECTED: mapped parking polygon OSM way 924037447 (beside the sports centre building) supplies the geometry — no longer the whole institutional boundary. Count-only facility; yellow cross-hatched areas and circulation areas are environment features, not bays. Verified (A). Source: OSM way 924037447."
+    },
+    {
+      "id": "demo-lakeside",
+      "name": "Lakeside roadside",
+      "landmark": "sports",
+      "lat": 3.1194,
+      "lon": 101.6579,
+      "local": {
+        "x": 65.95195486555897,
+        "y": -100.74274269153959
+      },
+      "parkingType": "roadside",
+      "vehicleAccess": {
+        "lat": 3.1194,
+        "lon": 101.6579,
+        "description": "Vehicle access from the adjacent campus road; exact gate positions are Phase 7C data."
+      },
+      "walkingAccess": {
+        "lat": 3.1194,
+        "lon": 101.6579,
+        "description": "Walking access towards the associated landmark (sports)."
+      },
+      "verification": "B",
+      "notes": "Roadside bays along Tasik Varsiti (the lake sits between the sports campus and the hub). Positioned on the mapped lakeside road; the sports association documents the shared lake catchment, not adjacency (~1.4 km apart around the water). Estimated placement (B). Source: Roadside bays along Tasik Varsiti (the lake sits between the."
+    },
+    {
+      "id": "demo-moto-central",
+      "name": "Central motorcycle shelter",
+      "landmark": "umcentral",
+      "lat": 3.1205,
+      "lon": 101.6559,
+      "local": {
+        "x": -156.10849922954316,
+        "y": 21.57184556530844
+      },
+      "parkingType": "motorcycle",
+      "vehicleAccess": {
+        "lat": 3.1205,
+        "lon": 101.6559,
+        "description": "Vehicle access from the adjacent campus road; exact gate positions are Phase 7C data."
+      },
+      "walkingAccess": {
+        "lat": 3.1205,
+        "lon": 101.6559,
+        "description": "Walking access towards the associated landmark (umcentral)."
+      },
+      "verification": "C",
+      "notes": "Motorcycle shelter near the student hub; no OSM polygon — illustrative placement requiring confirmation (C). Source: Motorcycle shelter near the student hub; no OSM polygon — il."
+    },
+    {
+      "id": "demo-moto-fsktm",
+      "name": "FSKTM motorcycle shelter",
+      "landmark": "fsktm",
+      "lat": 3.128,
+      "lon": 101.6502,
+      "local": {
+        "x": -788.9807934025565,
+        "y": 855.5349473168368
+      },
+      "parkingType": "motorcycle",
+      "vehicleAccess": {
+        "lat": 3.128,
+        "lon": 101.6502,
+        "description": "Vehicle access from the adjacent campus road; exact gate positions are Phase 7C data."
+      },
+      "walkingAccess": {
+        "lat": 3.128,
+        "lon": 101.6502,
+        "description": "Walking access towards the associated landmark (fsktm)."
+      },
+      "verification": "C",
+      "notes": "7B.1: photographs show motorcycle parking beside Block A, but the nearest mapped motorcycle area (OSM way 995934930) is ~1.2 km away near the sports precinct — not the same facility. Illustrative placement beside Block A pending a mapped shelter (C). Source: 7B.1: photographs show motorcycle parking beside Block A, bu."
+    },
+    {
+      "id": "demo-moto-north",
+      "name": "North motorcycle shelter",
+      "landmark": "kk10",
+      "lat": 3.1298,
+      "lon": 101.6509,
+      "local": {
+        "x": -711.2596344696652,
+        "y": 1055.6860917371741
+      },
+      "parkingType": "motorcycle",
+      "vehicleAccess": {
+        "lat": 3.1298,
+        "lon": 101.6509,
+        "description": "Vehicle access from the adjacent campus road; exact gate positions are Phase 7C data."
+      },
+      "walkingAccess": {
+        "lat": 3.1298,
+        "lon": 101.6509,
+        "description": "Walking access towards the associated landmark (kk10)."
+      },
+      "verification": "C",
+      "notes": "Northern motorcycle shelter near KK10; illustrative placement (C). Source: Northern motorcycle shelter near KK10; illustrative placemen."
+    }
+  ]
+}

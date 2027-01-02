@@ -19,6 +19,14 @@ import { useDocumentTitle } from './hooks/useDocumentTitle'
 // Loaded on demand, so the landing page and the parking app stay light.
 const CampusPage = lazy(() => import('./app/pages/CampusPage').then((page) => ({ default: page.CampusPage })))
 const DirectorPage = lazy(() => import('./app/pages/DirectorPage').then((page) => ({ default: page.DirectorPage })))
+// Dev-only geographical preview (Phase 7A): technical inspection view, not
+// part of the approved public design; the component renders null in
+// production builds and the route is unreachable there.
+// Development builds only.
+const GeographyPreview = import.meta.env.DEV ? lazy(() => import('./geography/GeographyPreview').then((page) => ({ default: page.GeographyPreview }))) : null
+
+// Draws the still pictures of the campus for tools/campus/render.mjs. Development builds only.
+const CampusStill = import.meta.env.DEV ? lazy(() => import('./geography/CampusStill').then((page) => ({ default: page.CampusStill }))) : null
 
 /** A page that is downloaded on its own, with its own waiting and error screens. */
 const onDemand = (page: ReactNode, label: string) => (
@@ -54,6 +62,8 @@ export default function App() {
         </Route>
         <Route path="/campus" element={onDemand(<CampusPage />, 'Loading the campus…')} />
         <Route path="/showcase" element={onDemand(<DirectorPage />, 'Loading Director Mode…')} />
+        {GeographyPreview && <Route path="/dev/geography" element={onDemand(<GeographyPreview />, 'Loading the geographical preview…')} />}
+        {CampusStill && <Route path="/dev/still" element={onDemand(<CampusStill />, 'Loading…')} />}
         {/* Vercel serves index.html on unknown paths; redirect legacy/hash-style paths home. */}
         <Route path="/index.html" element={<Navigate to="/" replace />} />
         <Route path="*" element={<NotFoundPage />} />

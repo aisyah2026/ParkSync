@@ -2,6 +2,8 @@ import { ButtonLink } from '../ButtonLink'
 import { Cloud } from '../Cloud'
 import { MapPin } from '../MapPin'
 import { Reveal } from '../Reveal'
+import { MapCredit } from '../../../campus/MapCredit'
+import { DIORAMA_PINS } from './heroGeometry'
 
 const destinations = [
   'UM Chancellery',
@@ -49,11 +51,11 @@ export function CampusSection() {
                 width={2000}
                 height={1300}
                 loading="lazy"
-                alt="Floating miniature campus with a clock tower, white teaching buildings, tree-lined roads and a car park with two free bays."
+                alt="Floating miniature of FSKTM at Universiti Malaya, with its red roofs, the trees around it and the car park of Faculty zone A."
                 className="h-auto w-full drop-shadow-[0_46px_40px_rgb(74_112_178/0.26)]"
               />
-              <MapPin kind="parking" x={63.5} y={60} width={6.5} offset={0.6} />
-              <MapPin kind="destination" x={63} y={19.5} width={8} offset={2} />
+              <MapPin kind="parking" {...DIORAMA_PINS.parking} width={6.5} offset={0.6} />
+              <MapPin kind="destination" {...DIORAMA_PINS.destination} width={8} offset={2} />
             </div>
           </Reveal>
           <Cloud className="right-[-8%] bottom-[-3%] w-[52%] lg:w-[33%]" offset={3} distance={-40} />
@@ -61,7 +63,7 @@ export function CampusSection() {
         </div>
 
         <Reveal className="relative z-10 mt-14 lg:mt-12">
-          <h3 className="text-base font-bold">Planned destinations</h3>
+          <h3 className="text-base font-bold">Destinations on the campus</h3>
           <ul className="mt-3 flex flex-wrap gap-x-7 gap-y-2 text-[1.05rem] text-ink">
             {destinations.map((name) => (
               <li key={name} className="flex items-center gap-2.5">
@@ -71,8 +73,8 @@ export function CampusSection() {
             ))}
           </ul>
           <p className="mt-4 max-w-[70ch] text-sm text-ink-muted">
-            The model shown is conceptual. Real layouts, capacities and access rules need
-            verification before they appear in ParkSync.
+            The campus is geographically informed, stylised and illustrative. Parking data is simulated, and
+            routes are not GPS directions. <MapCredit />
           </p>
         </Reveal>
       </div>
